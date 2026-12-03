@@ -25,6 +25,7 @@ const BG = {
   amusement:   { ph: '游乐园', grad: '#f78fb3,#f3a683' },
   city_night:  { ph: '城市街道・夜', grad: '#2c2c54,#706fd3' },
   festival:    { ph: '节日活动会场', grad: '#ff9ff3,#feca57' },
+  arcade:      { ph: '电玩城', grad: '#6c5ce7,#fd79a8' },
   black:       { grad: '#000,#000' },
   white:       { grad: '#fff,#fff' },
 };

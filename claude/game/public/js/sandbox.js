@@ -6,7 +6,7 @@ import * as S from './sim.js';
 import { dateScene, nightText, taoyinReply } from './ai.js';
 import { consultSession, idOf, runFile } from './player.js';
 import { refreshHud, refreshToolbar } from './hud.js';
-import { openPhone, memberDetail } from './phone.js';
+import { openPhone, openThread, memberDetail } from './phone.js';
 
 const T = S.TUNING;
 
@@ -26,12 +26,13 @@ export async function sandboxLoop() {
 // ───────── 白天 ─────────
 function dayScreen() {
   return new Promise(resolve => {
-    U.clearSprites(); U.setBg('agency'); U.hideDialog(); refreshHud(); refreshToolbar();
+    G.view.time = ''; U.clearSprites(); U.setBg('agency'); U.hideDialog(); refreshHud(); refreshToolbar();
     save(0);
     const s = G.sim, nx = S.nextFixedEvent(s);
     const p = U.panel(`<h2>${S.dateLabel(s.day)}・营业中</h2>
       <p class="muted">行动点 ${s.ap}/${T.apPerDay}　神力 ✦${s.power}　心之锁 ${S.lockCount(s)}/3${nx ? `　下一个活动：${S.dateLabel(S.keyToDay(nx.date))} ${U.esc(nx.name)}` : ''}</p>
       ${s.blessed ? `<p class="tag">爱神祝福待命：${CAST[s.blessed].name}</p>` : ''}
+      ${briefingHtml(s)}
       <div class="actions">
         <button class="btn" data-a="consult" ${s.ap < 1 ? 'disabled' : ''}>约谈会员<small>1 行动点・AI 对话</small></button>
         <button class="btn" data-a="date" ${s.ap < 1 ? 'disabled' : ''}>安排见面<small>1 行动点・两人约会</small></button>
@@ -53,6 +54,22 @@ function dayScreen() {
       resolve('day');
     };
   });
+}
+// 小桃早间播报：不报数字，只给方向（数值都在 S.briefing 里算好）
+const NEED_TEXT = {
+  affinity: (a, b) => `${a}和${b}互相有好感了，但还没到「非你不可」。多让他们见见面吧！`,
+  spark: (a, b) => `${a}和${b}聊得挺好的，就是差一点心跳的感觉。换个刺激点的地方？`,
+  fake: (a, b) => `${a}和${b}之间的心动……有一部分是错觉哦！吓一跳不等于喜欢。`,
+  growth_a: (a, b) => `${a}自己心里那道锁还没松。光让他们见面没用，老板去约谈一下吧。`,
+  growth_b: (a, b) => `${b}自己心里那道锁还没松。光让他们见面没用，老板去约谈一下吧。`,
+  ready: (a, b) => `${a}和${b}……我有预感，就快了！`,
+};
+function briefingHtml(s) {
+  const lines = S.briefing(s).map(x => x.k === 'dm'
+    ? `📱 ${CAST[x.id].name}昨晚给你发了私信，还没回呢！（手机・聊天）`
+    : NEED_TEXT[x.need](CAST[x.a].name, CAST[x.b].name));
+  if (!lines.length) return '';
+  return `<div class="card brief"><b>小桃：</b>${lines.map(U.esc).join('<br>')}</div>`;
 }
 function waitPhoneClosed() { return new Promise(r => { const t = setInterval(() => { if (U.$('#phone').classList.contains('hidden')) { clearInterval(t); r(); } }, 200); }); }
 
@@ -168,7 +185,7 @@ export async function runActivity(venue, ids) {
 }
 
 async function doTaoyin() {
-  G.sim.ap -= 1; G.sim.bond += 5; G.sim.power = Math.min(T.powerMax, G.sim.power + 1); refreshHud();
+  G.sim.ap -= 1; G.sim.bond = Math.min(100, G.sim.bond + T.bond.taoyin); G.sim.power = Math.min(T.powerMax, G.sim.power + 1); refreshHud();
   U.setBg('agency'); U.showSprite('taoyin', 'ghost', 'center');
   await U.say('小桃', ['嘿嘿，老板今天终于想起我啦！', '陪我看看窗外嘛，就一会儿。', '我才没有很开心呢！……有一点点。'][Math.floor(Math.random() * 3)], { id: 'taoyin' });
   U.hideDialog();
@@ -180,7 +197,7 @@ async function doTaoyin() {
       return { from: 'taoyin', text: r };
     },
   });
-  U.toast('羁绊 +5　神力 +1');
+  U.toast(`羁绊 +${T.bond.taoyin}　神力 +1`);
   U.clearSprites();
 }
 
@@ -236,6 +253,7 @@ async function night() {
     const text = await nightText(ev);
     if (ev.type === 'group') { pushChat('group', ev.who, text); lines.push(`群聊・${CAST[ev.who].name}：${text}`); }
     if (ev.type === 'dm') lines.push(`小桃感应到：${CAST[ev.from].name} 给 ${CAST[ev.to].name} 发了消息——「${text}」`);
+    if (ev.type === 'ask') { pushChat(ev.who, ev.who, text); lines.push(`📱 ${CAST[ev.who].name} 私信了你：「${text}」`); }
     if (ev.type === 'misunderstand') lines.push(`小桃感应到：${CAST[ev.who].name} 好像误会了 ${CAST[ev.other].name} 什么……（信任下降）`);
   }
   U.showSprite('taoyin', 'ghost', 'center');
@@ -255,18 +273,44 @@ async function night() {
     if (s.couples.length === T.goal) await runFile('events', 'lock_full');
   }
 
+  // 作者场景：一晚最多一个（告白优先 → 会员心动事件 → 小桃羁绊事件）
+  if (!c) {
+    const h = S.heartEventCandidate(s, G.flags);
+    const b = !h && S.bondEventCandidate(s, G.flags);
+    if (h) {
+      G.flags._hid = h.id; G.flags._hp = h.partner;
+      G.flags.M = CAST[h.id].name; G.flags.P = CAST[h.partner].name;
+      await runFile('members', 'heart_' + h.id);
+      G.flags['heart_' + h.id] = 1;
+    } else if (b) {
+      await runFile('taoyin', b.id);
+      G.flags[b.id] = 1;
+    }
+    U.setBg('room', 'night'); U.clearSprites(); refreshHud();
+  }
+
   U.showSprite('taoyin', 'ghost', 'center');
   U.hideDialog();
-  const i = await U.choose(['和小桃聊两句再睡', '直接睡'], { title: '深夜' });
-  if (i === 0) {
-    await U.chatOverlay({
-      title: '深夜・小桃（AI）', rounds: 3, quick: ['今天怎么样？', '你觉得谁和谁有戏？', '晚安'],
-      onSend: async (text, history) => {
-        const r = await taoyinReply(history, text, '深夜私人时间，回顾今天的撮合，陪老板聊天');
-        pushChat('taoyin', 'player', text); pushChat('taoyin', 'taoyin', r); delete G.unread.taoyin;
-        return { from: 'taoyin', text: r };
-      },
-    });
+  while (true) {
+    const opts = [];
+    if (s.pending) opts.push(['reply', `回复${CAST[s.pending.id].name}的私信`]);
+    opts.push(['chat', '和小桃聊两句再睡'], ['sleep', '直接睡']);
+    const i = await U.choose(opts.map(o => o[1]), { title: '深夜' });
+    const k = opts[i][0];
+    if (k === 'reply') { U.hideDialog(); openThread(s.pending.id); await waitPhoneClosed(); continue; }
+    if (k === 'chat') {
+      await U.chatOverlay({
+        title: '深夜・小桃（AI）', rounds: 3, quick: ['今天怎么样？', '你觉得谁和谁有戏？', '晚安'],
+        onSend: async (text, history) => {
+          const r = await taoyinReply(history, text, '深夜私人时间，回顾今天的撮合，陪老板聊天');
+          pushChat('taoyin', 'player', text); pushChat('taoyin', 'taoyin', r); delete G.unread.taoyin;
+          return { from: 'taoyin', text: r };
+        },
+      });
+      s.bond = Math.min(100, s.bond + T.bond.nightChat);
+      U.toast(`羁绊 +${T.bond.nightChat}`);
+    }
+    break;
   }
   U.clearSprites(); U.hideDialog();
   await U.fx('black');

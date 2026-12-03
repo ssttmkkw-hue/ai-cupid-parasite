@@ -3,7 +3,8 @@ import { CAST, MEMBER_IDS, MEN, WOMEN } from './cast.js';
 import { G, pushChat } from './state.js';
 import { $, esc, avatar } from './ui.js';
 import * as S from './sim.js';
-import { taoyinReply } from './ai.js';
+import { taoyinReply, memberConsult } from './ai.js';
+import { refreshHud } from './hud.js';
 import { refreshToolbar } from './hud.js';
 
 let tab = 'chat';
@@ -15,6 +16,12 @@ export function openPhone(t) {
   if (t) tab = t;
   $('#phone').classList.remove('hidden');
   render();
+}
+export function openThread(id) {
+  tab = 'chat'; current = id;
+  $('#phone').classList.remove('hidden');
+  render();
+  $('#phone-body').innerHTML = threadView(id); bindSend(); $('#phone-body').scrollTop = 1e6;
 }
 export function closePhone() { $('#phone').classList.add('hidden'); refreshToolbar(); }
 
@@ -40,13 +47,17 @@ function chatList() {
 function threadView(t) {
   delete G.unread[t];
   const msgs = (G.chats[t] || []).map(m => {
+    if (m.from === 'sys') return `<div class="msg sys"><div class="bubble">${esc(m.text)}</div></div>`;
     const me = m.from === 'player';
     const name = me ? G.playerName : CAST[m.from]?.name || m.from;
     return `<div class="msg ${me ? 'me' : ''}">${avatar(m.from)}<div><div class="who">${esc(name)}</div><div class="bubble">${esc(m.text)}</div></div></div>`;
   }).join('') || '<p class="muted">还没有消息。</p>';
-  const canTalk = t === 'taoyin';
+  const pend = G.sim?.pending && G.sim.pending.id === t;
+  const canTalk = t === 'taoyin' || pend;
+  const tip = t === 'taoyin' ? `小桃私聊不花行动点（AI${G.flags.ai_offline ? '・离线' : ''}）。`
+    : `${CAST[t].name}在等你回复。只能回一条，不花行动点；说中了照样能松动障碍（效果打折）。不回的话，下个营业日信任会下降。`;
   return `<button class="btn small" data-back="1">← 返回</button><div class="msgs" style="margin-top:2cqw">${msgs}</div>
-    ${canTalk ? `<div class="input-row"><input id="ph-in" maxlength="80" placeholder="和小桃说点什么……"><button class="btn primary small" id="ph-send">发送</button></div><p class="muted">小桃私聊不花行动点（AI${G.flags.ai_offline ? '・离线' : ''}）。</p>` : '<p class="muted">私信回复功能：试验版先只读。想和会员聊，在营业时间用「约谈会员」。</p>'}`;
+    ${canTalk ? `<div class="input-row"><input id="ph-in" maxlength="80" placeholder="${t === 'taoyin' ? '和小桃说点什么……' : '回复' + esc(CAST[t].name) + '……'}"><button class="btn primary small" id="ph-send">发送</button></div><p class="muted">${tip}</p>` : '<p class="muted">会员只有主动来问你的时候才能回私信。想和会员聊，在营业时间用「约谈会员」。</p>'}`;
 }
 
 // ───────── 会员 ─────────
@@ -128,15 +139,27 @@ async function onBodyClick(e) {
 function bindSend() {
   const btn = $('#ph-send'); if (!btn) return;
   const input = $('#ph-in');
+  const t = current || 'taoyin';
+  const redraw = () => { $('#phone-body').innerHTML = threadView(t); bindSend(); $('#phone-body').scrollTop = 1e6; };
   const go = async () => {
-    const t = input.value.trim(); if (!t) return;
+    const text = input.value.trim(); if (!text) return;
     input.value = ''; btn.disabled = true;
-    pushChat('taoyin', 'player', t);
-    $('#phone-body').innerHTML = threadView('taoyin'); bindSend();
-    const reply = await taoyinReply(G.chats.taoyin.slice(0, -1), t);
+    if (t !== 'taoyin') {                       // 回复会员私信：一次性的简短约谈
+      const hist = (G.chats[t] || []).filter(m => m.from !== 'sys').slice(-6);
+      pushChat(t, 'player', text); redraw();
+      const r = await memberConsult(t, hist, text);
+      const res = S.answerDm(G.sim, r);
+      pushChat(t, t, r.reply); delete G.unread[t];
+      if (res && res.loosen > 0) pushChat(t, 'sys', `💗 说中了「${CAST[t].obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}`);
+      delete G.unread[t]; refreshHud(); refreshToolbar(); redraw();
+      return;
+    }
+    pushChat('taoyin', 'player', text);
+    redraw();
+    const reply = await taoyinReply(G.chats.taoyin.slice(0, -1), text);
     pushChat('taoyin', 'taoyin', reply); delete G.unread.taoyin;
-    if (/记住|我喜欢|我叫|我以前/.test(t)) { G.taoyinMemory.push(t.slice(0, 30)); if (G.taoyinMemory.length > 8) G.taoyinMemory.shift(); }
-    $('#phone-body').innerHTML = threadView('taoyin'); bindSend(); $('#phone-body').scrollTop = 1e6;
+    if (/记住|我喜欢|我叫|我以前/.test(text)) { G.taoyinMemory.push(text.slice(0, 30)); if (G.taoyinMemory.length > 8) G.taoyinMemory.shift(); }
+    redraw();
   };
   btn.onclick = go;
   input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };

@@ -122,6 +122,8 @@ button { font: inherit; cursor: pointer; border: 0; }
 .phone-top { display: flex; justify-content: space-between; align-items: center; padding: 3.5cqw 4cqw; background: linear-gradient(90deg, #ff9ec0, #ffc4a8); color: #fff; font-weight: bold; font-size: 4cqw; }
 .phone-top button { background: rgba(255,255,255,.3); color: #fff; border-radius: 50%; width: 7cqw; height: 7cqw; }
 #phone-body { flex: 1; overflow-y: auto; padding: 3cqw; background: #fff7fa; }
+#phone-body .muted { color: var(--ink-l); font-size: 3cqw; }
+#phone-body .input-row input { font-size: 3.4cqw; }
 #phone-tabs { display: flex; border-top: 1px solid #f0dce4; }
 #phone-tabs button { flex: 1; background: #fff; padding: 2.6cqw 0; font-size: 3cqw; color: var(--ink-l); }
 #phone-tabs button.on { color: var(--pink-d); font-weight: bold; }
@@ -159,3 +161,6 @@ button { font: inherit; cursor: pointer; border: 0; }
 .title-btns button:first-child { background: var(--pink); color: #fff; }
 .log-line { font-size: 3.3cqw; line-height: 1.6; margin: 1.6cqw 0; }
 .log-line b { color: var(--pink-d); }
+
+/* 小桃早间播报 */
+.card.brief { background: #fff4f8; border-left: 1.2cqw solid #f7a1c4; font-size: 3.1cqw; line-height: 1.6; }

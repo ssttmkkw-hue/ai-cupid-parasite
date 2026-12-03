@@ -139,6 +139,16 @@ async function exec(n) {
       for (const c of G.sim.couples) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
       return null;
     }
+    case 'heart': {              // 心动事件结算：沙盒在跑事件前把 _hid / _hp 写进 flags
+      const id = G.flags._hid, p = G.flags._hp;
+      if (id && G.sim.members[id]) {
+        S.heartEffect(G.sim, id, p);
+        G.flags['heart_' + id] = 1;
+        U.toast(`💗 ${CAST[id].name} 的心之锁松动了${p ? `（对 ${CAST[p].name} 心动上升）` : ''}`);
+      }
+      return null;
+    }
+    case 'bond': { const v = +a || 0; G.sim.bond = Math.max(0, Math.min(100, (G.sim.bond || 0) + v)); refreshHud(); return null; }
     case 'note': return null;
     default: console.warn('未知指令', n); return null;
   }

@@ -13,6 +13,9 @@ export const TUNING = {
   goal: 3,
   diminish: 125,               // 边际递减分母
   sparkDecay: 1,               // 每个营业日所有心动 -1（不见面就会淡）
+  dm: { trust: 28, chance: 0.2, ignorePenalty: 3, replyMul: 0.5 },   // 会员私信老板
+  heart: { growth: 40, affinity: 45, loosen: 8, spark: 6 },         // 心动事件
+  bond: { taoyin: 5, nightChat: 2 },                                 // 小桃羁绊
 };
 
 export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
@@ -162,7 +165,7 @@ export function groupActivity(s, ids, venue) {
 }
 
 // ───────── 约谈会员（AI 或离线判定后调用） ─────────
-export function applyConsult(s, id, res) {
+export function applyConsult(s, id, res, mul = 1) {
   const C = TUNING.consult, m = s.members[id];
   const blessed = s.blessed === id;
   if (blessed) s.blessed = null;
@@ -173,7 +176,7 @@ export function applyConsult(s, id, res) {
   let loosen = 0;
   const hit = res.obstacle_hit;
   if (hit >= 0 && hit < m.obst.length) {
-    loosen = Math.round(C.loosen[q] * (0.6 + m.trust / 250) * (blessed ? 1.6 : 1));
+    loosen = Math.round(C.loosen[q] * (0.6 + m.trust / 250) * (blessed ? 1.6 : 1) * mul);
     loosen = Math.min(loosen, blessed ? C.blessedCap : C.loosen[2]);
     m.obst[hit] = clamp(m.obst[hit] + loosen);
     if (!m.revealed.obst.includes(hit)) m.revealed.obst.push(hit);
@@ -181,6 +184,16 @@ export function applyConsult(s, id, res) {
   if (res.memory) { m.memories.push(String(res.memory).slice(0, 40)); if (m.memories.length > 6) m.memories.shift(); }
   s.log.push({ type: 'consult', day: s.day, id, hit, q, loosen, blessed });
   return { loosen, trust: m.trust, blessed };
+}
+
+// 回复会员的深夜私信：不花行动点，效果打折；回了就不算「已读不回」
+export function answerDm(s, res) {
+  const p = s.pending; if (!p) return null;
+  s.pending = null;
+  s.members[p.id].trust = clamp(s.members[p.id].trust + 2);
+  const r = applyConsult(s, p.id, res, TUNING.dm.replyMul);
+  s.log.push({ type: 'dm_answer', day: s.day, id: p.id });
+  return { ...r, id: p.id };
 }
 
 // 离线判定：按关键词找说中的障碍
@@ -269,13 +282,91 @@ export function nightDirector(s) {
       events.push({ type: 'misunderstand', who, other });
     }
   }
-  // 3) 群聊闲聊：随机一位会员冒泡
+  // 3) 会员私信老板求助：信任够了才会来问；没回复的话下个营业日信任下降（「已读不回」）
+  if (!s.pending) {
+    const askers = MEMBER_IDS.filter(id => available(s, id) && s.members[id].trust >= TUNING.dm.trust);
+    if (askers.length && rng(s) < TUNING.dm.chance) {
+      const id = askers[Math.floor(rng(s) * askers.length)];
+      const partner = bestPartner(s, id);
+      s.pending = { id, day: s.day, about: partner };
+      events.push({ type: 'ask', who: id, about: partner });
+    }
+  }
+  // 4) 群聊闲聊：随机一位会员冒泡
   if (rng(s) < 0.7) {
     const pool = MEMBER_IDS.filter(id => s.joined[id]);
     events.push({ type: 'group', who: pool[Math.floor(rng(s) * pool.length)] });
   }
   for (const e of events) s.log.push({ day: s.day, ...e, type: 'night_' + e.type });
   return events;
+}
+
+// ───────── 作者场景的触发（心动事件 / 小桃羁绊） ─────────
+// 对某会员来说，双向好感最高的异性
+export function bestPartner(s, id) {
+  let best = null, sc = -1;
+  for (const o of MEMBER_IDS) {
+    if (o === id || !isCross(id, o) || !available(s, o)) continue;
+    const v = Math.min(R(s, id, o).affinity, R(s, o, id).affinity);
+    if (v > sc) { sc = v; best = o; }
+  }
+  return best;
+}
+// 心动事件：关键障碍松到一半、且有一个双向好感不错的对象 → 触发该会员的专属场景（每人一次）
+export function heartEventCandidate(s, flags) {
+  const C = TUNING.heart;
+  let pick = null, sc = -1;
+  for (const id of MEMBER_IDS) {
+    if (!available(s, id) || flags['heart_' + id]) continue;
+    const g = keyGrowth(s, id);
+    if (g < C.growth) continue;
+    const p = bestPartner(s, id);
+    if (!p || Math.min(R(s, id, p).affinity, R(s, p, id).affinity) < C.affinity) continue;
+    if (g > sc) { sc = g; pick = { id, partner: p }; }
+  }
+  return pick;
+}
+// 心动事件的效果：关键障碍各 +loosen，对那个人的心动 +spark
+export function heartEffect(s, id, partner) {
+  const C = TUNING.heart;
+  CAST[id].obstacles.forEach((o, i) => { if (o.key) s.members[id].obst[i] = clamp(s.members[id].obst[i] + C.loosen); });
+  if (partner) applyDelta(s, id, partner, { spark: C.spark, affinity: 4 });
+  s.log.push({ type: 'heart', day: s.day, id, partner });
+}
+export const BOND_EVENTS = [
+  { bond: 25, after: '2026-10-15', id: 'tb_holiday', name: '爱神小姐的休息日' },
+  { bond: 50, after: '2026-12-01', id: 'tb_dark', name: '停电的晚上' },
+  { bond: 80, after: '2027-04-01', id: 'tb_human', name: '最大的布丁，加焦糖' },
+];
+// 按顺序触发：前一个没看过，后一个不会来
+export function bondEventCandidate(s, flags) {
+  const e = BOND_EVENTS.find(x => !flags[x.id]);
+  return e && s.bond >= e.bond && s.day >= keyToDay(e.after) ? e : null;
+}
+
+// 小桃的早间播报：不给数字，只给方向
+export function briefing(s) {
+  const out = [];
+  if (s.pending) out.push({ k: 'dm', id: s.pending.id });
+  let best = null;
+  for (const a of MEN) for (const b of WOMEN) {
+    if (!available(s, a) || !available(s, b)) continue;
+    const ra = R(s, a, b), rb = R(s, b, a);
+    const sc = ra.affinity + rb.affinity + ra.spark + rb.spark;
+    if (sc > 120 && (!best || sc > best.sc)) best = { a, b, sc };
+  }
+  if (best) {
+    const { a, b } = best, C = TUNING.confess;
+    const ga = keyGrowth(s, a), gb = keyGrowth(s, b);
+    const ra = R(s, a, b), rb = R(s, b, a);
+    let need;
+    if (Math.min(ra.affinity, rb.affinity) < C.affinity) need = 'affinity';
+    else if (Math.min(ra.spark, rb.spark) < C.spark) need = (ra.fake > 10 || rb.fake > 10) ? 'fake' : 'spark';
+    else need = ga <= gb ? 'growth_a' : 'growth_b';
+    if (need.startsWith('growth') && Math.min(ga, gb) >= C.growth) need = 'ready';
+    out.push({ k: 'pair', a, b, need });
+  }
+  return out;
 }
 
 // ───────── 推进日期 ─────────
@@ -285,6 +376,12 @@ export function advance(s, step = TUNING.stepDays) {
   const nx = nextFixedEvent(s);
   let target = s.day + step;
   if (nx && keyToDay(nx.date) <= target) target = keyToDay(nx.date);
+  // 私信是前一晚收到的，玩家有一整个营业日可以回；到这一晚还没回就算已读不回
+  if (s.pending && s.pending.day < s.day) {
+    const m = s.members[s.pending.id]; if (m) m.trust = clamp(m.trust - TUNING.dm.ignorePenalty);
+    s.log.push({ type: 'ignored', day: s.day, id: s.pending.id });
+    s.pending = null;
+  }
   s.day = target;
   s.ap = TUNING.apPerDay;
   for (const r of Object.values(s.rel)) { r.spark = clamp(r.spark - TUNING.sparkDecay); r.fake = clamp(r.fake - 3); }

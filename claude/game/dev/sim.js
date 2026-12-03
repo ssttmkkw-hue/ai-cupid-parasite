@@ -24,7 +24,8 @@ function play(seed, skill, focus) {
   const targets = [];
   for (const a of MEN) for (const b of WOMEN) if (CAST[a].potential.includes(b) || CAST[b].potential.includes(a)) targets.push([a, b]);
   targets.sort(() => S.rng(s) - 0.5);
-  const firsts = [];
+  const firsts = [], flags = {};
+  let asks = 0, answered = 0;
   while (true) {
     const ev = S.eventToday(s);
     if (ev?.id === 'ending') break;
@@ -45,11 +46,28 @@ function play(seed, skill, focus) {
       s.ap--;
     }
     if (s.power >= 7 && active.length) { const [a, b] = active[0]; S.boost(s, a, b); }
-    S.nightDirector(s);
-    { const c = S.nightConfession(s); if (c) { S.confess(s, c.a, c.b); firsts.push(S.dateLabel(s.day)); } }
+    const evs = S.nightDirector(s);
+    if (evs.some(e => e.type === 'ask')) asks++;
+    // 回复会员私信（八成会回；说中率随水平）
+    if (s.pending && S.rng(s) < 0.8) {
+      const id = s.pending.id;
+      const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
+      const hit = S.rng(s) < skill ? keys[Math.floor(S.rng(s) * keys.length)] : -1;
+      S.answerDm(s, { obstacle_hit: hit, advice_quality: S.rng(s) < skill ? 2 : 1, trust_delta: 1 });
+      answered++;
+    }
+    const c = S.nightConfession(s);
+    if (c) { S.confess(s, c.a, c.b); firsts.push(S.dateLabel(s.day)); }
+    else {
+      const h = S.heartEventCandidate(s, flags);
+      const b = !h && S.bondEventCandidate(s, flags);
+      if (h) { S.heartEffect(s, h.id, h.partner); flags['heart_' + h.id] = S.dateLabel(s.day); }
+      else if (b) flags[b.id] = S.dateLabel(s.day);
+    }
+    if (S.rng(s) < 0.5) s.bond = Math.min(100, s.bond + S.TUNING.bond.nightChat);
     S.advance(s);
   }
-  return { couples: s.couples.length, firsts, s };
+  return { couples: s.couples.length, firsts, s, flags, asks, answered };
 }
 
 for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['高手', 0.95, 3]]) {
@@ -59,10 +77,15 @@ for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['
   res.forEach(r => dist[Math.min(5, r.couples)]++);
   const ok = res.filter(r => r.couples >= 3).length;
   const first = res.filter(r => r.firsts[0]).map(r => r.firsts[0]);
+  const hearts = res.reduce((n, r) => n + Object.keys(r.flags).filter(k => k.startsWith('heart_')).length, 0) / RUNS;
+  const bonds = ['tb_holiday', 'tb_dark', 'tb_human'].map(k => k + ' ' + (res.filter(r => r.flags[k]).length / RUNS * 100).toFixed(0) + '%').join(' ');
+  const asks = res.reduce((n, r) => n + r.asks, 0) / RUNS;
+  console.log(`[${label}] 心动事件 平均 ${hearts.toFixed(1)}/10 人　羁绊 ${bonds}　私信求助 平均 ${asks.toFixed(1)} 次`);
   console.log(`[${label}] 达成三对 ${(ok / RUNS * 100).toFixed(0)}%  对数分布 ${dist.map((n, i) => i + ':' + n).join(' ')}  首对样例 ${first.slice(0, 5).join(' ')}`);
 }
 const one = play(7, 0.65, 3);
 console.log('样例一局：', one.s.couples.map(c => `${CAST[c.a].name}×${CAST[c.b].name}@${S.dateLabel(c.day)}(${CAST[c.by].name}先开口)`).join('，'));
+console.log('样例一局作者场景：', Object.entries(one.flags).map(([k, v]) => `${k.replace('heart_', '💗')}@${v}`).join('，'));
 
 // 诊断：普通玩家一局结束时，潜在对的数值
 if (process.argv[3] === 'diag') {

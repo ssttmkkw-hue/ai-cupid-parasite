@@ -144,6 +144,24 @@ function offlineDate(rep) {
   return L.concat(tail);
 }
 
+// 离线时会员深夜求助的预设消息（{P} = 在意的人）
+const ASK_OFF = {
+  chen_mo: ['老板。{P}说「下次一起吧」。是组队的意思吗。', '老板，在吗。想问个问题，不是游戏的。'],
+  gu_yanchuan: ['老板，{P}回了一个「哦」。我推演了三种可能，想听听你的判断。', '我还缺一些样本。要不要再观察两周再约？'],
+  lu_yang: ['老板！我今天头发塌了，被{P}看到了，是不是完了！', '老板，{P}会不会觉得我只是表面好看啊……'],
+  xu_zhiyuan: ['老板，{P}请我喝了咖啡，我该回什么礼比较好？', '我是不是太好说话了……{P}问我想去哪，我又说了「都可以」。'],
+  shen_yizhou: ['老板，{P}说想跟我一起去。我答应了，但有点不习惯。', '如果我主动约了一次，以后是不是就得一直约？'],
+  su_tang: ['老板！{P}那种很稳的人，会不会觉得我太闹了？', '心跳没有那么快的话，还算喜欢吗？'],
+  tang_keke: ['老板，{P}没有按我想的那样回消息……是我想太多了吗？', '漫画里这时候男主会追出来的。现实里不会吗？'],
+  qiao_yi: ['老板，我问你个事，不准笑。{P}最近在跟谁聊天？', '……我不是在意他。只是问问。'],
+  ruan_li: ['老板，我对大家都很好呀，为什么{P}说我「对谁都一样」？', '老板，怎么让一个人知道，他不一样？'],
+  song_mian: ['老板……{P}约我早上出门。早上耶。', '如果我真的认真了，会不会很累啊……'],
+};
+function askOffline(id, p) {
+  const l = ASK_OFF[id] || ['老板，在吗？想问你点事。'];
+  return l[Math.floor(Math.random() * l.length)].replace(/\{P\}/g, p || '那个人');
+}
+
 // ───────── 夜间导演：把事件写成消息 ─────────
 const DM_OFF = ['今天谢谢你。', '那个……你上次说的店，我去了。', '睡了吗？', '刚看到一个视频，感觉你会喜欢。', '下次活动你去吗？'];
 const GROUP_OFF = {
@@ -161,6 +179,12 @@ export async function nightText(ev) {
     const sys = `${WORLD}\n${persona(ev.who)}\n你在会员群里随便冒个泡。一句话，≤25字，符合人设。只输出这句话。`;
     try { return clean(await call([{ role: 'system', content: sys }, { role: 'user', content: '冒泡。' }], { tier: 'fast' })).slice(0, 50); }
     catch { const l = GROUP_OFF[ev.who]; return l[Math.floor(Math.random() * l.length)]; }
+  }
+  if (ev.type === 'ask') {        // 会员深夜私信老板求助（关于 ev.about）
+    const p = ev.about ? CAST[ev.about].name : null;
+    const sys = `${WORLD}\n${persona(ev.who)}\n深夜，你私信婚介所老板求助。${p ? `是关于${p}的事：你对ta有点在意，但被自己的老毛病卡住了。` : '是关于你自己恋爱上的困扰。'}用你的口吻提一个具体的小问题，像真人发微信那样，一到两句，≤45字。不要直接说出「障碍」这种词。只输出消息本身。`;
+    try { return clean(await call([{ role: 'system', content: sys }, { role: 'user', content: '发吧。' }], { tier: 'fast' })).slice(0, 80); }
+    catch { return askOffline(ev.who, p); }
   }
   return '';
 }
