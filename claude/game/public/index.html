@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>心动补习班 · 试验版</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="sprites"></div>
+  <div id="cg" class="hidden"></div>
+  <div id="hud" class="hidden">
+    <div class="hud-date"><span id="hud-date">10月1日</span> <span id="hud-time"></span></div>
+    <div class="hud-right">
+      <span id="hud-ap" class="pill hidden" title="行动点"></span>
+      <span id="hud-power" class="pill hidden" title="神力"></span>
+      <span id="hud-lock" class="pill hidden" title="心之锁"></span>
+    </div>
+  </div>
+  <div id="dialog" class="hidden">
+    <div id="nametag"></div>
+    <div id="text"></div>
+    <div id="next-ind">▼</div>
+  </div>
+  <div id="choices" class="hidden"></div>
+  <div id="panel" class="hidden"></div>
+  <div id="card" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="toolbar" class="hidden">
+    <button data-act="phone" id="btn-phone" class="hidden">📱</button>
+    <button data-act="log">记录</button>
+    <button data-act="fast" id="btn-fast">快进</button>
+    <button data-act="menu">菜单</button>
+  </div>
+  <div id="phone" class="hidden">
+    <div class="phone-frame">
+      <div class="phone-top"><span id="phone-title">手机</span><button id="phone-close">✕</button></div>
+      <div id="phone-body"></div>
+      <div id="phone-tabs"></div>
+    </div>
+  </div>
+  <div id="fx"></div>
+  <div id="title-screen">
+    <div class="title-art"></div>
+    <div class="title-box">
+      <h1>心动补习班</h1>
+      <p class="sub">试验版 · 剧本 ChatGPT 稿 · 美术 Codex 稿</p>
+      <div class="title-btns">
+        <button id="t-new">开始</button>
+        <button id="t-load">读取存档</button>
+        <button id="t-chapter">章节选择</button>
+      </div>
+      <p id="ai-status" class="sub"></p>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+// 《心动补习班》中后期试验沙盒：纯逻辑（无 DOM），浏览器和 dev/sim.js 共用。
+// 数值全是试验值，调参看 TUNING。
+import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
+
+export const TUNING = {
+  apPerDay: 3,
+  powerMax: 10, powerRegen: 2, powerOnCouple: 3,
+  stepDays: 3,                 // 每个营业日之间隔几天
+  confess: { affinity: 70, spark: 60, growth: 60 },
+  date: { affinity: 3, spark: 2, trust: 3, like: { affinity: 3, spark: 2 }, potentialSparkMul: 1.3 },
+  consult: { loosen: [0, 6, 12], blessedCap: 25, trustCap: 2 },
+  skill: { perceive: 2, bless: 2, boost: 3, boostSpark: 12 },
+  goal: 3,
+  diminish: 125,               // 边际递减分母
+  sparkDecay: 1,               // 每个营业日所有心动 -1（不见面就会淡）
+};
+
+export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
+export const FIXED_EVENTS = [
+  { date: '2026-10-04', id: 'ch5', name: '第一次约会，禁止谈恋爱！' },
+  { date: '2026-11-11', id: 'ev_1111', name: '单身的人也要过节！' },
+  { date: '2026-12-24', id: 'ev_xmas', name: '平安夜不想一个人' },
+  { date: '2027-01-01', id: 'ev_newyear', name: '新年愿望不许说出来' },
+  { date: '2027-02-06', id: 'ev_spring', name: '过年回家被催婚了' },
+  { date: '2027-02-14', id: 'ev_valentine', name: '巧克力是义理还是本命？' },
+  { date: '2027-05-01', id: 'ev_may', name: '五一出游，人山人海' },
+  { date: '2027-05-20', id: 'ev_520', name: '520，说出来就输了' },
+  { date: '2027-08-07', id: 'ev_qixi_eve', name: '七夕前夜' },
+  { date: '2027-08-08', id: 'ending', name: '七夕' },
+];
+
+// ───────── 工具 ─────────
+export function rng(state) {        // mulberry32，种子存在 state 里，保证可复现
+  let t = (state.seed = (state.seed + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(v)));
+export const dayToDate = d => new Date(START.getTime() + d * 864e5);
+export const dateKey = d => dayToDate(d).toISOString().slice(0, 10);
+export const dateLabel = d => { const x = dayToDate(d); return `${x.getUTCMonth() + 1}月${x.getUTCDate()}日`; };
+export const keyToDay = k => Math.round((new Date(k + 'T00:00:00Z') - START) / 864e5);
+const week = d => Math.floor(d / 7);
+const pk = (a, b) => a + '>' + b;
+export const isCross = (a, b) => CAST[a].gender !== CAST[b].gender;
+export const coupleKey = (a, b) => [a, b].sort().join('+');
+
+// ───────── 初始化 ─────────
+export function newSimState(seed = 20261001) {
+  const s = {
+    seed, day: 0, ap: TUNING.apPerDay, power: 6, bond: 10,
+    members: {}, rel: {}, couples: [], log: [], inbox: [], blessed: null, joined: {},
+  };
+  for (const id of MEMBER_IDS) {
+    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [] }, wk: -1, wkDates: 0, memories: [] };
+    s.joined[id] = true;
+  }
+  for (const a of MEMBER_IDS) for (const b of MEMBER_IDS) {
+    if (a === b || !isCross(a, b)) continue;
+    const pot = CAST[a].potential.includes(b);
+    s.rel[pk(a, b)] = { affinity: 12 + (pot ? 8 : 0), spark: 4 + (pot ? 4 : 0), trust: 10, fake: 0 };
+  }
+  return s;
+}
+
+export const R = (s, a, b) => s.rel[pk(a, b)];
+export function keyGrowth(s, id) {
+  const ob = CAST[id].obstacles, m = s.members[id];
+  const keys = ob.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
+  return Math.round(keys.reduce((t, i) => t + m.obst[i], 0) / keys.length);
+}
+export const inCouple = (s, id) => s.couples.some(c => c.a === id || c.b === id);
+export const available = (s, id) => s.joined[id] && !inCouple(s, id);
+
+// ───────── 隐藏判定 ─────────
+function ruleMatches(s, rule, self, partner, venue) {
+  const w = rule.when;
+  if (!w) return false;
+  if (w.tag && !(venue && VENUES[venue].tags.includes(w.tag))) return false;
+  if (w.partnerIn && !w.partnerIn.includes(partner)) return false;
+  if (w.freqOver != null && s.members[self].wkDates <= w.freqOver) return false;
+  return true;
+}
+
+function applyDelta(s, a, b, d, notes, fakeSpark = false) {
+  const r = R(s, a, b);
+  if (!r) return;
+  // 边际递减：越高越难涨（负值不递减）
+  const g = (cur, v) => v > 0 ? v * (1 - cur / TUNING.diminish) : v;
+  if (d.affinity) r.affinity = clamp(r.affinity + g(r.affinity, d.affinity));
+  if (d.trust) r.trust = clamp(r.trust + g(r.trust, d.trust));
+  if (d.spark) {
+    if (fakeSpark && d.spark > 0) r.fake = clamp(r.fake + d.spark);
+    else r.spark = clamp(r.spark + g(r.spark, d.spark));
+  }
+}
+
+// ───────── 安排见面 ─────────
+// 返回结果报告（引擎先算好，AI 只负责演出）
+export function simulateDate(s, a, b, venue, opts = {}) {
+  if (!isCross(a, b)) throw new Error('试验版只撮合异性会员');
+  const T = TUNING.date, v = VENUES[venue], notes = [], totals = {};
+  for (const id of [a, b]) {                          // 每周约会计数
+    const m = s.members[id];
+    if (m.wk !== week(s.day)) { m.wk = week(s.day); m.wkDates = 0; }
+    m.wkDates++;
+  }
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const before = { ...R(s, x, y) };
+    const pot = CAST[x].potential.includes(y);
+    const rnd = () => Math.floor(rng(s) * 3);
+    const base = { affinity: T.affinity + rnd(), spark: Math.round((T.spark + rnd()) * (pot ? T.potentialSparkMul : 1)), trust: T.trust };
+    if (v.tags.some(t => CAST[x].like.includes(t))) { base.affinity += T.like.affinity; base.spark += T.like.spark; }
+    applyDelta(s, x, y, base);
+    for (const rule of CAST[x].rules) {
+      if (rule.noFirstConfess) continue;
+      const hit = rule.when && (Object.keys(rule.when).length === 0 || ruleMatches(s, rule, x, y, venue));
+      if (!hit) continue;
+      if (rule.self) applyDelta(s, x, y, rule.self, notes, !!rule.fake);
+      if (rule.obst) for (const [i, n] of Object.entries(rule.obst)) s.members[x].obst[i] = clamp(s.members[x].obst[i] + n);
+      notes.push({ who: x, rule: rule.id, text: rule.text, revealed: s.members[x].revealed.rules.includes(rule.id) });
+    }
+    const after = R(s, x, y);
+    totals[x] = { affinity: after.affinity - before.affinity, spark: after.spark - before.spark, trust: after.trust - before.trust, fake: after.fake - before.fake };
+  }
+  // 小意外：一起狼狈一次反而更亲近
+  let mishap = null;
+  if (rng(s) < 0.18) {
+    mishap = ['突然下雨，两人挤在一把伞下', '点错了单，只好分着吃', '迷路走到了一条没去过的街', '排队排了一个小时'][Math.floor(rng(s) * 4)];
+    for (const [x, y] of [[a, b], [b, a]]) applyDelta(s, x, y, { trust: 4, spark: 2 });
+  }
+  const ra = R(s, a, b), rb = R(s, b, a);
+  const mood = (ra.spark + rb.spark) / 2 > 45 ? 'spark' : (ra.affinity + rb.affinity) / 2 > 45 ? 'warm' : totals[a].affinity < 2 || totals[b].affinity < 2 ? 'awkward' : 'normal';
+  const report = { day: s.day, a, b, venue, totals, notes, mishap, mood };
+  s.log.push({ type: 'date', ...report });
+  return report;
+}
+
+// ───────── 集体活动 ─────────
+export function groupActivity(s, ids, venue) {
+  const reports = [];
+  const pool = ids.filter(id => available(s, id));
+  for (const a of pool) for (const b of pool) {
+    if (a >= b || !isCross(a, b)) continue;
+    if (rng(s) < 0.55) continue;                     // 不是每对都会说上话
+    const snap = JSON.parse(JSON.stringify({ ra: R(s, a, b), rb: R(s, b, a), ma: s.members[a], mb: s.members[b] }));
+    const rep = simulateDate(s, a, b, venue);
+    // 集体活动效果减半（同时恢复每周约会计数：集体活动不算约会）
+    for (const [x, y, k] of [[a, b, 'ra'], [b, a, 'rb']]) {
+      const r = R(s, x, y), o = snap[k];
+      for (const f of ['affinity', 'spark', 'trust', 'fake']) r[f] = clamp(o[f] + (r[f] - o[f]) / 2);
+    }
+    s.members[a].wkDates = snap.ma.wkDates; s.members[a].wk = snap.ma.wk;
+    s.members[b].wkDates = snap.mb.wkDates; s.members[b].wk = snap.mb.wk;
+    s.log.pop();
+    reports.push(rep);
+  }
+  reports.sort((x, y) => (y.totals[y.a].spark + y.totals[y.b].spark) - (x.totals[x.a].spark + x.totals[x.b].spark));
+  s.log.push({ type: 'group', day: s.day, venue, ids: pool, top: reports.slice(0, 3).map(r => [r.a, r.b]) });
+  return reports;
+}
+
+// ───────── 约谈会员（AI 或离线判定后调用） ─────────
+export function applyConsult(s, id, res) {
+  const C = TUNING.consult, m = s.members[id];
+  const blessed = s.blessed === id;
+  if (blessed) s.blessed = null;
+  let q = Math.max(0, Math.min(2, res.advice_quality | 0));
+  if (blessed && res.obstacle_hit >= 0) q = Math.max(q, 1);
+  const td = Math.max(-C.trustCap, Math.min(C.trustCap, res.trust_delta | 0)) + 1;
+  m.trust = clamp(m.trust + td);
+  let loosen = 0;
+  const hit = res.obstacle_hit;
+  if (hit >= 0 && hit < m.obst.length) {
+    loosen = Math.round(C.loosen[q] * (0.6 + m.trust / 250) * (blessed ? 1.6 : 1));
+    loosen = Math.min(loosen, blessed ? C.blessedCap : C.loosen[2]);
+    m.obst[hit] = clamp(m.obst[hit] + loosen);
+    if (!m.revealed.obst.includes(hit)) m.revealed.obst.push(hit);
+  }
+  if (res.memory) { m.memories.push(String(res.memory).slice(0, 40)); if (m.memories.length > 6) m.memories.shift(); }
+  s.log.push({ type: 'consult', day: s.day, id, hit, q, loosen, blessed });
+  return { loosen, trust: m.trust, blessed };
+}
+
+// 离线判定：按关键词找说中的障碍
+export function offlineJudge(id, text) {
+  const ob = CAST[id].obstacles;
+  let best = -1, score = 0;
+  ob.forEach((o, i) => { const n = o.kw.filter(k => text.includes(k)).length; if (n > score) { score = n; best = i; } });
+  const advice = /(试试|可以|不如|要不要|其实|别|不用|应该|为什么不|勇敢|直接|告诉)/.test(text);
+  return { obstacle_hit: best, advice_quality: best >= 0 ? (advice ? (score >= 2 ? 2 : 1) : 1) : 0, trust_delta: advice ? 1 : 0 };
+}
+
+// ───────── 小桃技能 ─────────
+export function perceive(s, id) {
+  if (s.power < TUNING.skill.perceive) return { ok: false, why: '神力不足' };
+  const m = s.members[id], rules = CAST[id].rules;
+  const r = rules.find(r => !m.revealed.rules.includes(r.id));
+  s.power -= TUNING.skill.perceive;
+  if (r) { m.revealed.rules.push(r.id); return { ok: true, kind: 'rule', text: r.text }; }
+  const oi = CAST[id].obstacles.findIndex((o, i) => !m.revealed.obst.includes(i));
+  if (oi >= 0) { m.revealed.obst.push(oi); return { ok: true, kind: 'obst', text: CAST[id].obstacles[oi].t }; }
+  return { ok: true, kind: 'none', text: '已经看得很清楚了。' };
+}
+export function bless(s, id) {
+  if (s.power < TUNING.skill.bless) return { ok: false, why: '神力不足' };
+  s.power -= TUNING.skill.bless; s.blessed = id; return { ok: true };
+}
+export function boost(s, a, b) {
+  if (s.power < TUNING.skill.boost) return { ok: false, why: '神力不足' };
+  s.power -= TUNING.skill.boost;
+  const r = R(s, a, b); r.spark = clamp(r.spark + TUNING.skill.boostSpark);
+  return { ok: true, spark: r.spark };
+}
+
+// ───────── 告白判定 ─────────
+export function confessionCandidates(s) {
+  const C = TUNING.confess, out = [];
+  for (const a of MEN) for (const b of WOMEN) {
+    if (!available(s, a) || !available(s, b)) continue;
+    const ra = R(s, a, b), rb = R(s, b, a);
+    if (ra.affinity < C.affinity || rb.affinity < C.affinity) continue;
+    if (ra.spark < C.spark || rb.spark < C.spark) continue;
+    if (keyGrowth(s, a) < C.growth || keyGrowth(s, b) < C.growth) continue;
+    out.push({ a, b, score: ra.affinity + rb.affinity + ra.spark + rb.spark });
+  }
+  return out.sort((x, y) => y.score - x.score);
+}
+// 谁先开口：心动高的一方；有「先表白就输了」的一方不会先开口
+// 一晚最多一对告白
+export function nightConfession(s) { return confessionCandidates(s)[0] || null; }
+
+export function initiator(s, a, b) {
+  const nf = id => CAST[id].rules.some(r => r.noFirstConfess);
+  if (nf(a) && !nf(b)) return b;
+  if (nf(b) && !nf(a)) return a;
+  return R(s, a, b).spark >= R(s, b, a).spark ? a : b;
+}
+export function confess(s, a, b) {
+  const by = initiator(s, a, b);
+  s.couples.push({ a, b, day: s.day, by });
+  s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerOnCouple);
+  s.log.push({ type: 'couple', day: s.day, a, b, by });
+  return { by, count: s.couples.length };
+}
+
+// ───────── 夜间导演（NPC 自主互动，不碰核心障碍） ─────────
+export function nightDirector(s) {
+  const events = [];
+  const pairs = [];
+  for (const a of MEN) for (const b of WOMEN) if (available(s, a) && available(s, b)) pairs.push([a, b]);
+  // 1) 私下联系：双方都有点好感 → 一方主动发消息
+  const warm = pairs.filter(([a, b]) => R(s, a, b).affinity >= 35 && R(s, b, a).affinity >= 35);
+  if (warm.length && rng(s) < 0.6) {
+    const [a, b] = warm[Math.floor(rng(s) * warm.length)];
+    const from = rng(s) < 0.5 ? a : b, to = from === a ? b : a;
+    applyDelta(s, from, to, { affinity: 2 }); applyDelta(s, to, from, { affinity: 2, spark: 1 });
+    events.push({ type: 'dm', from, to });
+  }
+  // 2) 小误会：心动起来了，但「吃醋/读消息」的障碍还没松
+  const tense = pairs.filter(([a, b]) => R(s, a, b).spark >= 40 || R(s, b, a).spark >= 40);
+  if (tense.length && rng(s) < 0.3) {
+    const [a, b] = tense[Math.floor(rng(s) * tense.length)];
+    const who = [a, b].find(id => CAST[id].obstacles.some((o, i) => /吃醋|消息|推演/.test(o.t) && s.members[id].obst[i] < 40));
+    if (who) {
+      const other = who === a ? b : a;
+      applyDelta(s, who, other, { trust: -5 });
+      events.push({ type: 'misunderstand', who, other });
+    }
+  }
+  // 3) 群聊闲聊：随机一位会员冒泡
+  if (rng(s) < 0.7) {
+    const pool = MEMBER_IDS.filter(id => s.joined[id]);
+    events.push({ type: 'group', who: pool[Math.floor(rng(s) * pool.length)] });
+  }
+  for (const e of events) s.log.push({ day: s.day, ...e, type: 'night_' + e.type });
+  return events;
+}
+
+// ───────── 推进日期 ─────────
+export function nextFixedEvent(s) { return FIXED_EVENTS.find(e => keyToDay(e.date) > s.day); }
+export function eventToday(s) { return FIXED_EVENTS.find(e => keyToDay(e.date) === s.day); }
+export function advance(s, step = TUNING.stepDays) {
+  const nx = nextFixedEvent(s);
+  let target = s.day + step;
+  if (nx && keyToDay(nx.date) <= target) target = keyToDay(nx.date);
+  s.day = target;
+  s.ap = TUNING.apPerDay;
+  for (const r of Object.values(s.rel)) { r.spark = clamp(r.spark - TUNING.sparkDecay); r.fake = clamp(r.fake - 3); }
+  s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerRegen);
+  return eventToday(s);
+}
+export const lockCount = s => Math.min(TUNING.goal, s.couples.length);

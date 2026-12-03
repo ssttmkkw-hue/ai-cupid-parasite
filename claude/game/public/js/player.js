@@ -1,0 +1,265 @@
+// 剧本播放器：执行 dsl.js 解析出的节点
+import { parseScript, indexScenes } from './dsl.js';
+import { CAST, SPEAKER_ALIAS, displayName } from './cast.js';
+import { G, save, pushChat } from './state.js';
+import * as U from './ui.js';
+import * as S from './sim.js';
+import { taoyinReply, memberConsult } from './ai.js';
+import { refreshHud, refreshToolbar } from './hud.js';
+
+const cache = {};
+export async function loadFile(file) {
+  if (!cache[file]) {
+    const txt = await (await fetch(`story/${file}.txt?v=${Date.now()}`)).text();
+    const nodes = parseScript(txt, file);
+    cache[file] = { nodes, idx: indexScenes(nodes) };
+  }
+  return cache[file];
+}
+
+const sub = t => String(t).replace(/\{(\w+)\}/g, (m, k) => k === 'name' ? G.playerName : (G.flags[k] ?? m));
+export function idOf(name) {
+  name = name.trim();
+  if (CAST[name]) return name;
+  return SPEAKER_ALIAS[name] || null;
+}
+
+// 运行一个文件，从 label 开始；返回 { jump } / { sandbox } / { event }
+export async function runFile(file, label = null) {
+  const { nodes, idx } = await loadFile(file);
+  G.file = file;
+  let k = label && idx[label] != null ? idx[label] : 0;
+  for (; k < nodes.length; k++) {
+    const sig = await exec(nodes[k]);
+    if (!sig) continue;
+    if (sig.goto) {
+      if (idx[sig.goto] == null) throw new Error(`${file} 找不到场景 ${sig.goto}`);
+      k = idx[sig.goto] - 1; continue;
+    }
+    return sig;
+  }
+  return { done: true };
+}
+
+async function execList(list) {
+  for (const n of list) { const sig = await exec(n); if (sig) return sig; }
+  return null;
+}
+
+// ───────── 条件 ─────────
+function val(tok) {
+  tok = tok.trim();
+  if (/^-?\d+(\.\d+)?$/.test(tok)) return +tok;
+  if (/^["'].*["']$/.test(tok)) return tok.slice(1, -1);
+  if (tok === 'lock') return S.lockCount(G.sim);
+  if (tok === 'couples') return G.sim.couples.length;
+  if (tok === 'power') return G.sim.power;
+  if (tok === 'bond') return G.sim.bond;
+  if (tok.startsWith('joined.')) return G.sim.joined[idOf(tok.slice(7))] ? 1 : 0;
+  return G.flags[tok] ?? 0;
+}
+export function cond(expr) {
+  return expr.split('||').some(part => part.split('&&').every(c => {
+    c = c.trim();
+    if (c.startsWith('!')) return !val(c.slice(1));
+    const m = c.match(/^(.+?)(==|!=|>=|<=|>|<)(.+)$/);
+    if (!m) return !!val(c);
+    const a = val(m[1]), b = val(m[3]);
+    return { '==': a == b, '!=': a != b, '>=': a >= b, '<=': a <= b, '>': a > b, '<': a < b }[m[2]];
+  }));
+}
+function applySet(str) {
+  for (const p of str.split(/[\s,，]+/).filter(Boolean)) {
+    const m = p.match(/^([\w.一-龥]+)(\+=|=)(.+)$/);
+    if (!m) { G.flags[p] = 1; continue; }
+    const v = /^-?\d+$/.test(m[3]) ? +m[3] : m[3];
+    G.flags[m[1]] = m[2] === '+=' ? (G.flags[m[1]] || 0) + v : v;
+  }
+}
+
+// ───────── 执行一个节点 ─────────
+async function exec(n) {
+  const a = sub((n.args || '').trim());
+  switch (n.op) {
+    case 'chapter': G.view.chapter = n.title; return null;
+    case 'scene': G.label = n.label; save(0); return null;
+    case 'say': return sayNode(n);
+    case 'narr': await U.say('', sub(n.text), { kind: 'narr' }); return null;
+    case 'stage': await U.say('', sub(n.text), { kind: 'stage' }); return null;
+
+    case 'bg': { const [k, mod] = a.split(/\s+/); U.setBg(k, mod || ''); return null; }
+    case 'show': { const [who, pos] = a.split(/\s+/); const [nm, form] = who.split(':'); U.showSprite(idOf(nm), form || '', pos || 'center'); return null; }
+    case 'hide': a.split(/\s+/).forEach(nm => U.hideSprite(idOf(nm))); return null;
+    case 'clear': U.clearSprites(); return null;
+    case 'fx': await U.fx(a); return null;
+    case 'wait': await U.sleep(U.UI.fast ? 30 : +a || 500); return null;
+    case 'title': U.hideDialog(); await U.card('', sub(a)); return null;
+    case 'card': { U.hideDialog(); const [c1, c2, c3] = a.split('|'); await U.card(c1 || '', sub(c2 || ''), sub(c3 || '')); return null; }
+    case 'ui': U.toast(sub(a)); return null;
+    case 'unlock': a.split(/\s+/).forEach(x => G.unlocked[x] = true); refreshToolbar(); refreshHud(); return null;
+    case 'set': applySet(a); return null;
+    case 'time': G.view.time = a; refreshHud(); return null;
+    case 'date': G.sim.day = +a; refreshHud(); return null;
+    case 'power': G.sim.power = +a; refreshHud(); return null;
+    case 'rel': {               // @rel 许知远>唐可可 affinity 5   或  A<>B
+      const [pair, field, num] = a.split(/\s+/);
+      const both = pair.includes('<>'); const [x, y] = pair.split(/<>|>/).map(idOf);
+      for (const [p, q] of both ? [[x, y], [y, x]] : [[x, y]]) { const r = S.R(G.sim, p, q); if (r) r[field] = Math.max(0, Math.min(100, r[field] + +num)); }
+      return null;
+    }
+    case 'trust': { const [nm, num] = a.split(/\s+/); const m = G.sim.members[idOf(nm)]; m.trust = Math.max(0, Math.min(100, m.trust + +num)); return null; }
+    case 'obst': { const [nm, i, num] = a.split(/\s+/); const m = G.sim.members[idOf(nm)]; m.obst[+i] = Math.max(0, Math.min(100, m.obst[+i] + +num)); return null; }
+    case 'leave': G.sim.joined[idOf(a)] = false; return null;
+    case 'join': G.sim.joined[idOf(a)] = true; return null;
+    case 'cg': { const [t, d] = a.split('|'); U.showCg(t, d); return null; }
+    case 'cgend': U.hideCg(); return null;
+    case 'phone': {              // @phone 苏糖：内容   （私聊消息提示）
+      const m = a.match(/^(.+?)[：:](.*)$/);
+      const who = m[1].trim(), id = idOf(who);
+      if (id) pushChat(id, id, sub(m[2].trim()));
+      await U.say('📱 ' + (id ? displayName(id, G) : who), sub(m[2].trim()), { kind: 'say', id, color: '#8e7cc3' });
+      return null;
+    }
+    case 'name': await askName(); return null;
+    case 'end': { U.hideDialog(); U.clearSprites(); const [c2, c3] = a.split('|'); await U.card('CHAPTER END', sub(c2 || ''), sub(c3 || '')); return null; }
+    case 'goto': return { goto: a };
+    case 'jump': { const [f, l] = a.split(/\s+/); return { jump: f, label: l || null }; }
+    case 'sandbox': return { sandbox: true };
+    case 'return': return { done: true };
+
+    case 'if': return execList(cond(n.cond) ? n.then : n.else);
+    case 'choice': return choiceNode(n);
+    case 'investigate': return investigateNode(n);
+    case 'chat': return chatNode(n);
+    case 'aichat': return aiChatNode(a);
+    case 'consult': return consultNode(a);
+    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
+    case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }
+    case 'couples': {            // 剧情里列出已成的情侣
+      for (const c of G.sim.couples) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
+      return null;
+    }
+    case 'note': return null;
+    default: console.warn('未知指令', n); return null;
+  }
+}
+
+async function sayNode(n) {
+  n = { ...n, who: n.who.replace(/\{(\w+)\}/g, (m, k) => G.flags[k] ?? m) };
+  const id = idOf(n.who);
+  let name = n.who;
+  if (id === 'player') name = G.playerName;
+  else if (id) name = n.who === '桃音' ? '桃音' : CAST[id].name;
+  if (n.who === '？？？') name = '？？？';
+  const kind = n.tag === '内心' ? 'inner' : 'say';
+  if (n.tag && n.tag !== '内心') name += `（${n.tag}）`;
+  await U.say(name, sub(n.text), { kind, id: n.who === '？？？' ? 'taoyin' : id });
+  return null;
+}
+
+async function choiceNode(n) {
+  U.hideDialog();
+  const i = await U.choose(n.options.map(o => sub(o.text)), { title: n.args || '' });
+  const o = n.options[i];
+  if (o.set) applySet(o.set);
+  return execList(o.body);
+}
+
+async function investigateNode(n) {
+  const seen = new Set();
+  while (seen.size < n.options.length) {
+    U.hideDialog();
+    const i = await U.choose(n.options.map(o => '🔍 ' + sub(o.text)), { title: n.args || '调查（全部看完继续）', done: [...seen] });
+    seen.add(i);
+    const sig = await execList(n.options[i].body);
+    if (sig) return sig;
+  }
+  return null;
+}
+
+// 群聊/私聊回放：一条一条点着看
+async function chatNode(n) {
+  U.hideDialog();
+  const title = sub(n.args || '会员群');
+  const wrap = document.createElement('div');
+  wrap.className = 'chat-overlay';
+  wrap.innerHTML = `<div class="co-head"><span>${U.esc(title)}</span><span>点击继续</span></div><div class="co-body"><div class="msgs"></div></div>`;
+  document.querySelector('#stage').appendChild(wrap);
+  const msgs = wrap.querySelector('.msgs');
+  for (const l of n.body) {
+    if (l.op === 'say') {
+      const id = idOf(l.who) || l.who;
+      const me = id === 'player';
+      const txt = sub(l.text);
+      pushChat('group', id, txt);
+      msgs.insertAdjacentHTML('beforeend', `<div class="msg ${me ? 'me' : ''}">${U.avatar(id)}<div><div class="who">${U.esc(me ? G.playerName : CAST[id]?.name || l.who)}</div><div class="bubble">${U.esc(txt)}</div></div></div>`);
+    } else if (l.op === 'narr' || l.op === 'stage') {
+      msgs.insertAdjacentHTML('beforeend', `<div class="msg sys"><div class="bubble">${U.esc(sub(l.text))}</div></div>`);
+    } else { const sig = await exec(l); if (sig) { wrap.remove(); return sig; } continue; }
+    wrap.querySelector('.co-body').scrollTop = 1e6;
+    if (U.UI.fast) await U.sleep(60); else await new Promise(r => { wrap.onclick = () => { wrap.onclick = null; r(); }; });
+  }
+  wrap.remove();
+  delete G.unread.group;
+  return null;
+}
+
+// @aichat taoyin 3 话题 | 预设1/预设2/预设3
+async function aiChatNode(a) {
+  const [head, quickStr] = a.split('|');
+  const [who, rounds, ...topic] = head.trim().split(/\s+/);
+  const id = idOf(who);
+  U.hideDialog();
+  const quick = quickStr ? quickStr.split('/').map(s => s.trim()).filter(Boolean) : [];
+  await U.chatOverlay({
+    title: `和${CAST[id].name}聊天（AI）`, rounds: +rounds || 3, quick, autoClose: false,
+    onSend: async (text, history) => {
+      const reply = await taoyinReply(history, text, topic.join(' '));
+      pushChat(id, 'player', text); pushChat(id, id, reply);
+      if (!G.flags.first_question) { G.flags.first_question = text.slice(0, 30); G.taoyinMemory.push('老板第一次问我：' + text.slice(0, 30)); }
+      return { from: id, text: reply };
+    },
+  });
+  delete G.unread[id];
+  return null;
+}
+
+// @consult 苏糖 3  （剧情里的会员约谈教学）
+async function consultNode(a) {
+  const [nm, rounds] = a.split(/\s+/);
+  const id = idOf(nm);
+  U.hideDialog();
+  await consultSession(id, +rounds || 3);
+  return null;
+}
+export async function consultSession(id, rounds = 3) {
+  const c = CAST[id];
+  const blessed = G.sim.blessed === id;
+  return U.chatOverlay({
+    title: `约谈：${c.name}${blessed ? '（爱神祝福中）' : ''}`, rounds,
+    intro: [{ from: id, text: c.offline[0] }],
+    quick: [`你理想的恋爱是什么样？`, `最近有在意的人吗？`, `你自己想要什么？`],
+    onSend: async (text, history) => {
+      const r = await memberConsult(id, history, text);
+      const res = S.applyConsult(G.sim, id, r);
+      refreshHud();
+      let note = '';
+      if (r.obstacle_hit >= 0 && res.loosen > 0) note = `💗 说中了「${c.obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`;
+      else if (r.obstacle_hit >= 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」，但还没听进去`;
+      if (r.offline) note += (note ? '　' : '') + '〔离线判定〕';
+      return { from: id, text: r.reply, note };
+    },
+  });
+}
+
+async function askName() {
+  U.hideDialog();
+  const p = U.panel(`<h2>男主的名字</h2><p class="muted">ChatGPT 稿里只有「林先生」，名字待定。默认「林朝」。</p>
+    <div class="input-row"><input id="nm" maxlength="6" value="${U.esc(G.playerName)}"><button class="btn primary small" id="nm-ok">确定</button></div>`);
+  await new Promise(res => {
+    const ok = () => { const v = p.querySelector('#nm').value.trim(); if (v) G.playerName = v; res(); };
+    p.querySelector('#nm-ok').onclick = ok;
+    p.querySelector('#nm').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
+  });
+  U.closePanel();
+}

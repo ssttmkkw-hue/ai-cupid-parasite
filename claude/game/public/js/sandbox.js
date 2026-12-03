@@ -1,0 +1,282 @@
+// 中后期试验沙盒：营业日循环（行动点、约谈、见面、活动、小桃技能、夜间结算）
+import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
+import { G, save, pushChat } from './state.js';
+import * as U from './ui.js';
+import * as S from './sim.js';
+import { dateScene, nightText, taoyinReply } from './ai.js';
+import { consultSession, idOf, runFile } from './player.js';
+import { refreshHud, refreshToolbar } from './hud.js';
+import { openPhone, memberDetail } from './phone.js';
+
+const T = S.TUNING;
+
+export async function sandboxLoop() {
+  G.mode = 'sandbox'; G.view.time = '';
+  G.unlocked.lock = G.unlocked.power = G.unlocked.members = G.unlocked.phone = G.unlocked.group = true;
+  refreshHud(); refreshToolbar();
+  while (true) {
+    const r = await dayScreen();
+    if (r === 'night') {
+      const end = await night();
+      if (end) return end;
+    }
+  }
+}
+
+// ───────── 白天 ─────────
+function dayScreen() {
+  return new Promise(resolve => {
+    U.clearSprites(); U.setBg('agency'); U.hideDialog(); refreshHud(); refreshToolbar();
+    save(0);
+    const s = G.sim, nx = S.nextFixedEvent(s);
+    const p = U.panel(`<h2>${S.dateLabel(s.day)}・营业中</h2>
+      <p class="muted">行动点 ${s.ap}/${T.apPerDay}　神力 ✦${s.power}　心之锁 ${S.lockCount(s)}/3${nx ? `　下一个活动：${S.dateLabel(S.keyToDay(nx.date))} ${U.esc(nx.name)}` : ''}</p>
+      ${s.blessed ? `<p class="tag">爱神祝福待命：${CAST[s.blessed].name}</p>` : ''}
+      <div class="actions">
+        <button class="btn" data-a="consult" ${s.ap < 1 ? 'disabled' : ''}>约谈会员<small>1 行动点・AI 对话</small></button>
+        <button class="btn" data-a="date" ${s.ap < 1 ? 'disabled' : ''}>安排见面<small>1 行动点・两人约会</small></button>
+        <button class="btn" data-a="group" ${s.ap < 2 ? 'disabled' : ''}>组织活动<small>2 行动点・最多 6 人</small></button>
+        <button class="btn" data-a="taoyin" ${s.ap < 1 ? 'disabled' : ''}>陪小桃<small>1 行动点・羁绊 / 神力</small></button>
+        <button class="btn" data-a="skill">小桃技能<small>花神力，不花行动点</small></button>
+        <button class="btn" data-a="phone">看手机<small>会员档案・姻缘</small></button>
+      </div>
+      <div class="actions" style="grid-template-columns:1fr"><button class="btn primary" data-a="end">${s.ap ? '提前打烊' : '打烊・进入夜晚'}</button></div>
+      <p class="muted" style="margin-top:3cqw">试验版：中后期玩法未定稿，数值都是试验值。</p>`);
+    p.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+      p.onclick = null;
+      const a = b.dataset.a;
+      if (a === 'end') { U.closePanel(); return resolve('night'); }
+      if (a === 'phone') { U.closePanel(); openPhone('members'); await waitPhoneClosed(); return resolve('day'); }
+      U.closePanel();
+      await ({ consult: doConsult, date: doDate, group: doGroup, taoyin: doTaoyin, skill: doSkill })[a]();
+      resolve('day');
+    };
+  });
+}
+function waitPhoneClosed() { return new Promise(r => { const t = setInterval(() => { if (U.$('#phone').classList.contains('hidden')) { clearInterval(t); r(); } }, 200); }); }
+
+// 选人面板
+function pickMembers({ title, max = 1, filter = () => true, hint = '' }) {
+  return new Promise(resolve => {
+    const sel = new Set();
+    const draw = () => {
+      const p = U.panel(`<h2>${U.esc(title)}</h2>${hint ? `<p class="muted">${U.esc(hint)}</p>` : ''}
+        <h3>男会员</h3><div class="grid">${MEN.map(cell).join('')}</div>
+        <h3>女会员</h3><div class="grid">${WOMEN.map(cell).join('')}</div>
+        <div class="actions"><button class="btn" data-x="cancel">取消</button><button class="btn primary" data-x="ok" ${sel.size ? '' : 'disabled'}>确定（${sel.size}/${max}）</button></div>`);
+      p.onclick = e => {
+        const c = e.target.closest('[data-id]');
+        if (c) { const id = c.dataset.id; sel.has(id) ? sel.delete(id) : (sel.size < max ? sel.add(id) : max === 1 && (sel.clear(), sel.add(id))); draw(); return; }
+        const x = e.target.closest('[data-x]'); if (!x) return;
+        U.closePanel(); resolve(x.dataset.x === 'ok' ? [...sel] : null);
+      };
+    };
+    const cell = id => {
+      const ok = S.available(G.sim, id) && filter(id);
+      return `<div class="pick ${sel.has(id) ? 'sel' : ''} ${ok ? '' : 'off'}" data-id="${id}">${U.avatar(id)}<div>${CAST[id].name}</div></div>`;
+    };
+    draw();
+  });
+}
+function pickVenue(a, b) {
+  return new Promise(resolve => {
+    const likes = id => CAST[id].like;
+    const p = U.panel(`<h2>选地点</h2><p class="muted">喜好标签会加分；隐藏判定要靠感知才看得见。</p>
+      <div class="grid g2">${Object.entries(VENUES).map(([k, v]) => {
+        const hits = [a, b].filter(Boolean).filter(id => v.tags.some(t => likes(id).includes(t))).map(id => CAST[id].name);
+        return `<button class="btn small" data-v="${k}">${v.name}${hits.length ? `<br><small>${hits.join('、')}喜欢</small>` : ''}</button>`;
+      }).join('')}</div><div class="actions" style="grid-template-columns:1fr"><button class="btn" data-v="">取消</button></div>`);
+    p.onclick = e => { const b2 = e.target.closest('[data-v]'); if (!b2) return; U.closePanel(); resolve(b2.dataset.v || null); };
+  });
+}
+
+// ───────── 行动 ─────────
+async function doConsult() {
+  const ids = await pickMembers({ title: '约谈哪位会员？', hint: '说中他/她的恋爱障碍，障碍才会松动。先在手机里看档案，或用小桃的感知。' });
+  if (!ids) return;
+  G.sim.ap -= 1; refreshHud();
+  U.setBg('agency_desk'); U.showSprite(ids[0], '', 'center');
+  await consultSession(ids[0], 4);
+  U.clearSprites();
+}
+
+async function doDate() {
+  const m = await pickMembers({ title: '安排见面：先选一位男会员', filter: id => CAST[id].gender === 'm' });
+  if (!m) return;
+  const f = await pickMembers({ title: `和 ${CAST[m[0]].name} 见面的女会员`, filter: id => CAST[id].gender === 'f' });
+  if (!f) return;
+  const v = await pickVenue(m[0], f[0]);
+  if (!v) return;
+  G.sim.ap -= 1; refreshHud();
+  const rep = S.simulateDate(G.sim, m[0], f[0], v);
+  await playDate(rep);
+  await dateReport(rep);
+}
+
+async function playDate(rep) {
+  U.setBg(VENUES[rep.venue].name);
+  U.clearSprites(); U.showSprite(rep.a, '', 'l2'); U.showSprite(rep.b, '', 'r2');
+  await U.say('', `${CAST[rep.a].name}和${CAST[rep.b].name}在${VENUES[rep.venue].name}见面了。`, { kind: 'stage' });
+  const lines = await dateScene(rep);
+  for (const l of lines) {
+    const id = idOf(l.who);
+    await U.say(id ? CAST[id].name : l.who, l.text, { id, kind: l.who ? 'say' : 'narr' });
+  }
+  U.hideDialog();
+}
+
+function fmt(d) {
+  const p = (k, n) => d[k] ? `${n}${d[k] > 0 ? '+' : ''}${d[k]}` : '';
+  return [p('affinity', '好感'), p('spark', '心动'), p('trust', '信任'), d.fake ? `错觉+${d.fake}` : ''].filter(Boolean).join(' ') || '没什么变化';
+}
+async function dateReport(rep) {
+  const s = G.sim;
+  const note = rep.notes.map(n => {
+    const known = s.members[n.who].revealed.rules.includes(n.rule);
+    return `<li>${CAST[n.who].name}：${known ? U.esc(n.text) : '<span class="muted">好像有什么特别的反应……（感知后可见）</span>'}</li>`;
+  }).join('');
+  const p = U.panel(`<h2>见面报告</h2><p>${CAST[rep.a].name} × ${CAST[rep.b].name}・${VENUES[rep.venue].name}</p>
+    ${rep.mishap ? `<p class="tag">小意外：${U.esc(rep.mishap)}</p>` : ''}
+    <div class="card">${CAST[rep.a].name}→${CAST[rep.b].name}：${fmt(rep.totals[rep.a])}<br>${CAST[rep.b].name}→${CAST[rep.a].name}：${fmt(rep.totals[rep.b])}</div>
+    ${note ? `<h3>隐藏判定</h3><ul>${note}</ul>` : ''}
+    <div class="actions" style="grid-template-columns:1fr"><button class="btn primary">好</button></div>`);
+  await new Promise(r => { p.querySelector('.btn.primary').onclick = r; });
+  U.closePanel(); U.clearSprites();
+}
+
+async function doGroup() {
+  const ids = await pickMembers({ title: '组织小活动：选 3–6 位会员', max: 6 });
+  if (!ids || ids.length < 2) return;
+  const v = await pickVenue();
+  if (!v) return;
+  G.sim.ap -= 2; refreshHud();
+  await runActivity(v, ids);
+}
+
+export async function runActivity(venue, ids) {
+  ids = ids || MEMBER_IDS.filter(id => S.available(G.sim, id));
+  const reps = S.groupActivity(G.sim, ids, venue);
+  U.setBg(VENUES[venue].name);
+  await U.say('', `大家在${VENUES[venue].name}玩了一整天。`, { kind: 'stage' });
+  if (reps[0]) await playDate(reps[0]);
+  const p = U.panel(`<h2>活动报告・${VENUES[venue].name}</h2><p class="muted">参加：${ids.map(id => CAST[id].name).join('、')}</p>
+    ${reps.slice(0, 4).map(r => `<div class="card"><b>${CAST[r.a].name} × ${CAST[r.b].name}</b><br><span class="muted">${fmt(r.totals[r.a])}／${fmt(r.totals[r.b])}</span></div>`).join('') || '<p>大家各玩各的，没什么火花。</p>'}
+    <div class="actions" style="grid-template-columns:1fr"><button class="btn primary">好</button></div>`);
+  await new Promise(r => { p.querySelector('.btn.primary').onclick = r; });
+  U.closePanel(); U.clearSprites();
+}
+
+async function doTaoyin() {
+  G.sim.ap -= 1; G.sim.bond += 5; G.sim.power = Math.min(T.powerMax, G.sim.power + 1); refreshHud();
+  U.setBg('agency'); U.showSprite('taoyin', 'ghost', 'center');
+  await U.say('小桃', ['嘿嘿，老板今天终于想起我啦！', '陪我看看窗外嘛，就一会儿。', '我才没有很开心呢！……有一点点。'][Math.floor(Math.random() * 3)], { id: 'taoyin' });
+  U.hideDialog();
+  await U.chatOverlay({
+    title: '陪小桃（AI）', rounds: 2, quick: ['今天辛苦了', '你想去哪里玩？', '布丁还记得吗？'],
+    onSend: async (text, history) => {
+      const r = await taoyinReply(history, text, '老板专门抽时间陪她，她很开心但嘴硬');
+      pushChat('taoyin', 'player', text); pushChat('taoyin', 'taoyin', r); delete G.unread.taoyin;
+      return { from: 'taoyin', text: r };
+    },
+  });
+  U.toast('羁绊 +5　神力 +1');
+  U.clearSprites();
+}
+
+async function doSkill() {
+  const s = G.sim;
+  const p = U.panel(`<h2>小桃技能</h2><p class="muted">神力 ✦${s.power}</p>
+    <div class="actions" style="grid-template-columns:1fr">
+      <button class="btn" data-k="perceive" ${s.power < T.skill.perceive ? 'disabled' : ''}>姻缘感知・会员（${T.skill.perceive}）<small>揭示一条隐藏判定或障碍</small></button>
+      <button class="btn" data-k="pair" ${s.power < T.skill.perceive ? 'disabled' : ''}>姻缘感知・一对（${T.skill.perceive}）<small>看清两人的双向好感、心动和「错觉」</small></button>
+      <button class="btn" data-k="bless" ${s.power < T.skill.bless ? 'disabled' : ''}>爱神祝福（${T.skill.bless}）<small>下一次约谈这位会员，建议一定被认真听</small></button>
+      <button class="btn" data-k="boost" ${s.power < T.skill.boost ? 'disabled' : ''}>心动助力（${T.skill.boost}）<small>A 对 B 心动 +${T.skill.boostSpark}（不松动障碍）</small></button>
+      <button class="btn" data-k="">返回</button></div>`);
+  const k = await new Promise(r => { p.onclick = e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) r(b.dataset.k); }; });
+  U.closePanel();
+  if (!k) return;
+  U.showSprite('taoyin', 'ghost', 'center');
+  if (k === 'perceive') {
+    const ids = await pickMembers({ title: '感知哪位会员？' }); if (!ids) return U.clearSprites();
+    const r = S.perceive(s, ids[0]);
+    await U.say('小桃', `经姻缘感知——${CAST[ids[0]].name}：${r.text}`, { id: 'taoyin' });
+  } else if (k === 'pair') {
+    const ids = await pickMembers({ title: '选一男一女', max: 2 });
+    if (!ids || ids.length < 2 || !S.isCross(ids[0], ids[1])) { U.toast('要选一男一女'); return U.clearSprites(); }
+    s.power -= T.skill.perceive;
+    const key = S.coupleKey(ids[0], ids[1]);
+    const known = G.flags.known_pairs ? G.flags.known_pairs.split(',') : [];
+    if (!known.includes(key)) known.push(key);
+    G.flags.known_pairs = known.join(',');
+    const [a, b] = CAST[ids[0]].gender === 'm' ? ids : [ids[1], ids[0]];
+    const ra = S.R(s, a, b), rb = S.R(s, b, a);
+    await U.say('小桃', `${CAST[a].name}→${CAST[b].name}：好感 ${ra.affinity}、心动 ${ra.spark}${ra.fake ? `、错觉 ${ra.fake}` : ''}。${CAST[b].name}→${CAST[a].name}：好感 ${rb.affinity}、心动 ${rb.spark}${rb.fake ? `、错觉 ${rb.fake}` : ''}。`, { id: 'taoyin' });
+    await U.say('小桃', `关键障碍松动：${CAST[a].name} ${S.keyGrowth(s, a)}，${CAST[b].name} ${S.keyGrowth(s, b)}。`, { id: 'taoyin' });
+  } else if (k === 'bless') {
+    const ids = await pickMembers({ title: '祝福哪位会员？' }); if (!ids) return U.clearSprites();
+    S.bless(s, ids[0]);
+    await U.say('小桃', `爱神祝福，准备完毕！下次约谈${CAST[ids[0]].name}的时候，好好说哦！不合理的建议可没用！`, { id: 'taoyin' });
+  } else if (k === 'boost') {
+    const a = await pickMembers({ title: '谁的心动？（A）' }); if (!a) return U.clearSprites();
+    const b = await pickMembers({ title: `${CAST[a[0]].name} 对谁心动？（B）`, filter: id => S.isCross(a[0], id) }); if (!b) return U.clearSprites();
+    S.boost(s, a[0], b[0]);
+    await U.say('小桃', '心动助力！……先说好，好感不等于爱情！你会向布丁告白吗？', { id: 'taoyin' });
+  }
+  refreshHud(); U.hideDialog(); U.clearSprites();
+}
+
+// ───────── 夜晚 ─────────
+async function night() {
+  const s = G.sim;
+  U.setBg('room', 'night'); U.clearSprites(); refreshHud();
+  const evs = S.nightDirector(s);
+  const lines = [];
+  for (const ev of evs) {
+    const text = await nightText(ev);
+    if (ev.type === 'group') { pushChat('group', ev.who, text); lines.push(`群聊・${CAST[ev.who].name}：${text}`); }
+    if (ev.type === 'dm') lines.push(`小桃感应到：${CAST[ev.from].name} 给 ${CAST[ev.to].name} 发了消息——「${text}」`);
+    if (ev.type === 'misunderstand') lines.push(`小桃感应到：${CAST[ev.who].name} 好像误会了 ${CAST[ev.other].name} 什么……（信任下降）`);
+  }
+  U.showSprite('taoyin', 'ghost', 'center');
+  await U.say('小桃', lines.length ? '老板！今晚的情报来啦！' : '今晚好安静啊……大家都睡了吗？', { id: 'taoyin' });
+  for (const l of lines) await U.say('', l, { kind: 'stage' });
+
+  // 告白判定
+  const c = S.nightConfession(s);
+  if (c) {
+    const by = S.initiator(s, c.a, c.b), other = by === c.a ? c.b : c.a;
+    G.flags.A = CAST[c.a].name; G.flags.B = CAST[c.b].name; G.flags.BY = CAST[by].name; G.flags.OTHER = CAST[other].name;
+    G.vars.confess = { a: c.a, b: c.b, by, other };
+    S.confess(s, c.a, c.b);
+    refreshHud();
+    await runFile('events', 'confess');
+    U.setBg('room', 'night');
+    if (s.couples.length === T.goal) await runFile('events', 'lock_full');
+  }
+
+  U.showSprite('taoyin', 'ghost', 'center');
+  U.hideDialog();
+  const i = await U.choose(['和小桃聊两句再睡', '直接睡'], { title: '深夜' });
+  if (i === 0) {
+    await U.chatOverlay({
+      title: '深夜・小桃（AI）', rounds: 3, quick: ['今天怎么样？', '你觉得谁和谁有戏？', '晚安'],
+      onSend: async (text, history) => {
+        const r = await taoyinReply(history, text, '深夜私人时间，回顾今天的撮合，陪老板聊天');
+        pushChat('taoyin', 'player', text); pushChat('taoyin', 'taoyin', r); delete G.unread.taoyin;
+        return { from: 'taoyin', text: r };
+      },
+    });
+  }
+  U.clearSprites(); U.hideDialog();
+  await U.fx('black');
+  const ev = S.advance(s);
+  refreshHud();
+  G.flags.lockn = S.lockCount(s); G.flags.need = T.goal - S.lockCount(s);
+  if (ev) {
+    if (ev.id === 'ending') { await runFile('events', 'ending'); return 'ending'; }
+    if (ev.id === 'ch5') await runFile('ch5');
+    else await runFile('events', ev.id);
+  }
+  return null;
+}

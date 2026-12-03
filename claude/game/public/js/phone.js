@@ -1,0 +1,143 @@
+// 手机：聊天 / 会员 / 姻缘 / 日程 / 神力（随剧情解锁）
+import { CAST, MEMBER_IDS, MEN, WOMEN } from './cast.js';
+import { G, pushChat } from './state.js';
+import { $, esc, avatar } from './ui.js';
+import * as S from './sim.js';
+import { taoyinReply } from './ai.js';
+import { refreshToolbar } from './hud.js';
+
+let tab = 'chat';
+const TABS = [
+  ['chat', '聊天', 'phone'], ['members', '会员', 'members'], ['lock', '姻缘', 'lock'], ['cal', '日程', 'phone'], ['power', '神力', 'power'],
+];
+
+export function openPhone(t) {
+  if (t) tab = t;
+  $('#phone').classList.remove('hidden');
+  render();
+}
+export function closePhone() { $('#phone').classList.add('hidden'); refreshToolbar(); }
+
+function render() {
+  $('#phone-tabs').innerHTML = TABS.filter(([, , need]) => G.unlocked[need]).map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
+  $('#phone-tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); } };
+  $('#phone-title').textContent = { chat: '聊天', members: '会员档案', lock: '姻缘', cal: '日程', power: '神力' }[tab];
+  const body = $('#phone-body');
+  body.innerHTML = ({ chat: chatList, members: memberList, lock: lockView, cal: calView, power: powerView }[tab])();
+  body.onclick = onBodyClick;
+}
+
+// ───────── 聊天 ─────────
+function chatList() {
+  const threads = ['taoyin', ...(G.unlocked.group ? ['group'] : []), ...MEMBER_IDS.filter(id => G.chats[id]?.length)];
+  return threads.map(t => {
+    const last = (G.chats[t] || []).slice(-1)[0];
+    const name = t === 'group' ? (G.flags.group_name || '会员群') : CAST[t].name;
+    const av = t === 'group' ? `<div class="avatar noart" style="--c:#ffb3c7" data-n="群"></div>` : avatar(t);
+    return `<div class="thread" data-th="${t}">${av}<div><div class="t-name">${esc(name)}</div><div class="t-last">${esc(last ? last.text : '（还没有消息）')}</div></div>${G.unread[t] ? '<span class="dot"></span>' : ''}</div>`;
+  }).join('');
+}
+function threadView(t) {
+  delete G.unread[t];
+  const msgs = (G.chats[t] || []).map(m => {
+    const me = m.from === 'player';
+    const name = me ? G.playerName : CAST[m.from]?.name || m.from;
+    return `<div class="msg ${me ? 'me' : ''}">${avatar(m.from)}<div><div class="who">${esc(name)}</div><div class="bubble">${esc(m.text)}</div></div></div>`;
+  }).join('') || '<p class="muted">还没有消息。</p>';
+  const canTalk = t === 'taoyin';
+  return `<button class="btn small" data-back="1">← 返回</button><div class="msgs" style="margin-top:2cqw">${msgs}</div>
+    ${canTalk ? `<div class="input-row"><input id="ph-in" maxlength="80" placeholder="和小桃说点什么……"><button class="btn primary small" id="ph-send">发送</button></div><p class="muted">小桃私聊不花行动点（AI${G.flags.ai_offline ? '・离线' : ''}）。</p>` : '<p class="muted">私信回复功能：试验版先只读。想和会员聊，在营业时间用「约谈会员」。</p>'}`;
+}
+
+// ───────── 会员 ─────────
+function memberList() {
+  return MEMBER_IDS.filter(id => G.flags['met_' + id] || G.mode === 'sandbox').map(id => {
+    const c = CAST[id], m = G.sim.members[id];
+    const st = !G.sim.joined[id] ? '<span class="tag gray">已退会</span>' : S.inCouple(G.sim, id) ? '<span class="tag">交往中 ♥</span>' : '';
+    return `<div class="thread" data-mem="${id}">${avatar(id)}<div><div class="t-name">${esc(c.name)} <small class="muted">${c.age}・${esc(c.job)}</small> ${st}</div><div class="t-last">「${esc(c.quote)}」</div></div></div>`;
+  }).join('') || '<p class="muted">还没有见到会员。</p>';
+}
+export function memberDetail(id) {
+  const c = CAST[id], m = G.sim.members[id];
+  const ob = c.obstacles.map((o, i) => {
+    const known = m.revealed.obst.includes(i);
+    return `<div class="row spread"><span>${known ? esc(o.t) : '？？？'}${o.key && known ? ' <span class="tag">关键</span>' : ''}</span><span class="muted">${known ? m.obst[i] : ''}</span></div><div class="bar"><i style="width:${known ? m.obst[i] : 0}%"></i></div>`;
+  }).join('');
+  const rules = c.rules.filter(r => m.revealed.rules.includes(r.id)).map(r => `<li>${esc(r.text)}</li>`).join('') || '<li class="muted">还没有感知到。（小桃的「姻缘感知」可以揭示）</li>';
+  return `<button class="btn small" data-back="1">← 返回</button>
+    <div class="card"><div class="row"><div style="width:18cqw;flex:none">${avatar(id)}</div><div><b style="font-size:4.4cqw">${esc(c.name)}</b><br><span class="muted">${c.age}岁・${esc(c.job)}・${esc(c.type)}</span></div></div>
+    <p>「${esc(c.quote)}」</p><p class="muted">${esc(c.persona)}</p>
+    <div class="row spread"><span>对你的信任</span><span class="muted">${m.trust}</span></div><div class="bar b3"><i style="width:${m.trust}%"></i></div></div>
+    <h3>复合恋爱障碍</h3><div class="card">${ob}<p class="muted">关键障碍平均松动 ≥ ${S.TUNING.confess.growth} 才可能告白。约谈时说中障碍会让它松动。</p></div>
+    <h3>隐藏判定</h3><div class="card"><ul style="margin:0;padding-left:5cqw">${rules}</ul></div>
+    ${m.memories.length ? `<h3>记住的事</h3><div class="card">${m.memories.map(x => `<span class="tag gray">${esc(x)}</span>`).join('')}</div>` : ''}
+    <p class="muted">潜在对象（作者建议，非强制）：${c.potential.map(p => CAST[p].name).join('、')}</p>`;
+}
+
+// ───────── 姻缘 ─────────
+function lockView() {
+  const n = S.lockCount(G.sim);
+  const couples = G.sim.couples.map(c => `<div class="card">♥ ${CAST[c.a].name} × ${CAST[c.b].name} <span class="muted">${S.dateLabel(c.day)}，${CAST[c.by].name}先开口</span></div>`).join('');
+  const known = G.flags.known_pairs ? G.flags.known_pairs.split(',') : [];
+  const pairs = [];
+  for (const a of MEN) for (const b of WOMEN) {
+    const ra = S.R(G.sim, a, b), rb = S.R(G.sim, b, a);
+    const k = S.coupleKey(a, b);
+    if (!known.includes(k) && ra.affinity < 30 && rb.affinity < 30) continue;
+    const exact = known.includes(k);
+    const f = v => exact ? v : v >= 60 ? '高' : v >= 35 ? '中' : '低';
+    pairs.push({ a, b, sum: ra.affinity + rb.affinity + ra.spark + rb.spark, html: `<div class="card"><b>${CAST[a].name} × ${CAST[b].name}</b>${exact ? ' <span class="tag">已感知</span>' : ''}
+      <div class="muted">${CAST[a].name}→ 好感 ${f(ra.affinity)}・心动 ${f(ra.spark)}${exact && ra.fake ? `（错觉 ${ra.fake}）` : ''}</div>
+      <div class="muted">${CAST[b].name}→ 好感 ${f(rb.affinity)}・心动 ${f(rb.spark)}${exact && rb.fake ? `（错觉 ${rb.fake}）` : ''}</div></div>` });
+  }
+  pairs.sort((x, y) => y.sum - x.sum);
+  return `<div class="lock">${[0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">♥</span>`).join('')}</div>
+    <p style="text-align:center" class="muted">七夕之约 ${n}/3・距离七夕还有 ${S.keyToDay('2027-08-08') - G.sim.day} 天</p>
+    ${couples}<h3>正在发展的关系</h3>${pairs.map(p => p.html).join('') || '<p class="muted">还看不出什么。安排见面、组织活动之后，这里会出现苗头。</p>'}
+    <p class="muted">告白条件（试验值）：双方好感 ≥ ${S.TUNING.confess.affinity}、心动 ≥ ${S.TUNING.confess.spark}，且双方关键障碍松动 ≥ ${S.TUNING.confess.growth}。「错觉」是刺激带来的假心动，不算数。</p>`;
+}
+
+// ───────── 日程 ─────────
+function calView() {
+  return `<p>今天：<b>${S.dateLabel(G.sim.day)}</b></p>` + S.FIXED_EVENTS.map(e => {
+    const d = S.keyToDay(e.date), past = d < G.sim.day;
+    return `<div class="card" style="${past ? 'opacity:.45' : ''}"><b>${S.dateLabel(d)}</b>　${esc(e.name)}</div>`;
+  }).join('');
+}
+
+// ───────── 神力 ─────────
+function powerView() {
+  const T = S.TUNING;
+  return `<div class="card"><b style="font-size:5cqw">✦ ${G.sim.power} / ${T.powerMax}</b><p class="muted">每个营业日 +${T.powerRegen}，每成一对 +${T.powerOnCouple}。</p></div>
+    <div class="card"><b>姻缘感知</b>（${T.skill.perceive}）<p class="muted">看见会员自己都没意识到的隐藏判定或障碍。</p></div>
+    <div class="card"><b>爱神祝福</b>（${T.skill.bless}）<p class="muted">下一次约谈，你的建议一定会被认真听。不合理的建议依然没用。</p></div>
+    <div class="card"><b>心动助力</b>（${T.skill.boost}）<p class="muted">让 A 对 B 心动 +${T.skill.boostSpark}。小桃：「好感不等于爱情！你会向布丁告白吗？」</p></div>
+    <p class="muted">技能在营业时间的「小桃技能」里使用。</p>`;
+}
+
+// ───────── 点击 ─────────
+let current = null;
+async function onBodyClick(e) {
+  const body = $('#phone-body');
+  if (e.target.closest('[data-back]')) { current = null; render(); return; }
+  const th = e.target.closest('[data-th]');
+  if (th) { current = th.dataset.th; body.innerHTML = threadView(current); bindSend(); body.scrollTop = 1e6; return; }
+  const mem = e.target.closest('[data-mem]');
+  if (mem) { body.innerHTML = memberDetail(mem.dataset.mem); return; }
+}
+function bindSend() {
+  const btn = $('#ph-send'); if (!btn) return;
+  const input = $('#ph-in');
+  const go = async () => {
+    const t = input.value.trim(); if (!t) return;
+    input.value = ''; btn.disabled = true;
+    pushChat('taoyin', 'player', t);
+    $('#phone-body').innerHTML = threadView('taoyin'); bindSend();
+    const reply = await taoyinReply(G.chats.taoyin.slice(0, -1), t);
+    pushChat('taoyin', 'taoyin', reply); delete G.unread.taoyin;
+    if (/记住|我喜欢|我叫|我以前/.test(t)) { G.taoyinMemory.push(t.slice(0, 30)); if (G.taoyinMemory.length > 8) G.taoyinMemory.shift(); }
+    $('#phone-body').innerHTML = threadView('taoyin'); bindSend(); $('#phone-body').scrollTop = 1e6;
+  };
+  btn.onclick = go;
+  input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+}

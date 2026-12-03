@@ -1,0 +1,169 @@
+// AI 接入：/api/chat 代理到网关；不通时全部走离线兜底。
+// 原则：AI 只负责「说什么」，数值由 sim.js 决定；会员约谈的 JSON 只取白名单字段并夹紧。
+import { CAST, VENUES, displayName } from './cast.js';
+import { G } from './state.js';
+import { dateLabel, offlineJudge, R, keyGrowth } from './sim.js';
+
+export const AI = { online: false, model: null, reason: '' };
+
+export async function checkAI() {
+  try {
+    const r = await fetch('/api/status', { signal: AbortSignal.timeout(4000) });
+    const j = await r.json();
+    AI.online = !!j.ai; AI.model = j.model; AI.reason = j.reason || '';
+  } catch { AI.online = false; AI.reason = '没有连上本地服务（静态打开时只能离线）'; }
+  return AI;
+}
+
+async function call(messages, { json = false, tier, temperature = 0.85 } = {}) {
+  if (!AI.online) throw new Error('offline');
+  const r = await fetch('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages, json, tier, temperature }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return json ? j.data : j.content;
+}
+
+const WORLD = `游戏《心动补习班》：轻快的日式恋爱喜剧。30岁母胎单身的男主（玩家）继承了奶奶的婚介所，见习爱神小桃住在他手机里。他们要在明年七夕前促成三对会员双向告白，否则小桃会消失。会员都是成年年轻人，各有夸张的恋爱观。基调：浪漫、好笑、治愈；不谈彩礼房车、不谈婚姻现实、不搞性别对立。内容健全：不写身体部位、贴身衣物和暗示性描写。`;
+const STYLE = `说话要短（每次1–3句，总共不超过60字），口语，像动画对白。不要旁白，不要写括号里的动作描写，不要换行，不要列表，不要 emoji 以外的符号装饰。`;
+
+function persona(id) {
+  const c = CAST[id];
+  return `你扮演${c.name}（${c.age}岁，${c.job}，${c.type}）。口头禅：「${c.quote}」。${c.persona}`;
+}
+
+// ───────── 小桃聊天 ─────────
+const TAOYIN_OFFLINE = [
+  [/布丁/, '布丁！焦糖的！……咳，我只是随便说说。'],
+  [/奶奶|外婆/, '奶奶啊……她每天都来上香。嗯，我们换个话题！'],
+  [/工资|钱/, '爱神没有工资！只有业绩！……业绩也是零。'],
+  [/多大|年龄|几岁/, '问女孩子年龄很失礼的！总之比你大！'],
+  [/可爱|漂亮|好看/, '哼哼，你终于发现了吗？'],
+  [/消失|七夕/, '区区三对而已！有本爱神在，还不是轻轻松松？'],
+  [/喜欢|恋爱/, '恋爱这种事，课本上写得可清楚了！理论知识也是知识！'],
+  [/累|困|休息/, '那今天就早点睡吧，老板。明天也要加油哦。'],
+  [/谁|会员|撮合/, '先看会员档案！然后用我的姻缘感知！我很贵的！'],
+  [/爱神|天界|神/, '我可是货真价实的爱神！……见习的。'],
+];
+const TAOYIN_GENERIC = ['嘿嘿，这个嘛——秘密！', '老板，你就不能问点浪漫的问题吗！', '嗯嗯，我记住啦！', '你这个人真的很奇怪诶。', '……我们换个话题！'];
+
+// 最近发生的事（给小桃当记忆，防止她编造）
+function recentFacts() {
+  const s = G.sim, N = id => CAST[id]?.name || id;
+  const out = s.log.filter(e => e.day >= s.day - 3).slice(-8).map(e => {
+    if (e.type === 'date') return `安排了${N(e.a)}和${N(e.b)}在${VENUES[e.venue].name}见面（${MOOD_TEXT[e.mood]}${e.mishap ? '，' + e.mishap : ''}）`;
+    if (e.type === 'consult') return `老板约谈了${N(e.id)}${e.hit >= 0 ? '，说中了「' + CAST[e.id].obstacles[e.hit].t + '」' : ''}`;
+    if (e.type === 'group') return `组织了集体活动（${VENUES[e.venue].name}）`;
+    if (e.type === 'couple') return `${N(e.a)}和${N(e.b)}告白成功了！`;
+    return '';
+  }).filter(Boolean);
+  return [...new Set(out)].join('；');
+}
+
+export async function taoyinReply(history, userText, topic = '') {
+  const mem = G.taoyinMemory.slice(-5).join('；');
+  const facts = recentFacts();
+  const s = G.sim;
+  const sys = `${WORLD}\n${persona0()}\n${STYLE}\n现在是${dateLabel(s.day)}（心之锁 ${s.couples.length}/3，不用主动提起）。${topic ? '本次聊天话题范围：' + topic + '。' : ''}${mem ? '你记得老板说过：' + mem + '。' : ''}不要解释自己为什么会消失、和奶奶的过去（嘴硬带过）。老板的名字是${G.playerName}。${facts ? '最近发生的事（只能根据这些说，不要编造细节）：' + facts + '。' : '最近还没安排什么会员活动，不要编造会员之间发生的事。'}`;
+  try {
+    const msgs = [{ role: 'system', content: sys }, ...history.slice(-10).map(h => ({ role: h.from === 'player' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: userText }];
+    const out = await call(msgs, { tier: 'fast' });
+    return clean(out);
+  } catch {
+    const hit = TAOYIN_OFFLINE.find(([re]) => re.test(userText));
+    return hit ? hit[1] : TAOYIN_GENERIC[Math.floor(Math.random() * TAOYIN_GENERIC.length)];
+  }
+}
+function persona0() { return '你扮演' + CAST.taoyin.persona; }
+
+// ───────── 会员约谈（结构化） ─────────
+export async function memberConsult(id, history, userText) {
+  const c = CAST[id], m = G.sim.members[id];
+  const obst = c.obstacles.map((o, i) => `${i}. ${o.t}`).join('\n');
+  const sys = `${WORLD}\n${persona(id)}\n${STYLE}
+你现在在婚介所和老板（玩家，${G.playerName}）单独聊天。你对老板的信任度是 ${m.trust}/100（越低越敷衍）。
+你自己没意识到的恋爱障碍（不要直接说出这些词条，用性格自然表现）：
+${obst}
+${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : ''}
+判断老板这句话：有没有说中你的某条障碍（编号0–4，没说中填-1）；他的建议对你有多大用（0没用/1有点道理/2真的听进去了）。说中不等于你立刻接受，可以嘴硬，但被说中时语气要有变化。
+只输出 JSON：{"reply":"你的回答","mood":"happy|shy|annoyed|surprised|thinking|sad|neutral","obstacle_hit":-1,"advice_quality":0,"trust_delta":0,"memory":"值得记住的一句事实，可为空"}`;
+  try {
+    const msgs = [{ role: 'system', content: sys }, ...history.slice(-8).map(h => ({ role: h.from === 'player' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: userText }];
+    const d = await call(msgs, { json: true });
+    return sanitizeConsult(id, d);
+  } catch {
+    const j = offlineJudge(id, userText);
+    const reply = j.obstacle_hit >= 0 && Math.random() < 0.8
+      ? offlineHitLine(id, j.obstacle_hit)
+      : c.offline[Math.floor(Math.random() * c.offline.length)];
+    return { reply, mood: j.obstacle_hit >= 0 ? 'thinking' : 'neutral', ...j, memory: '', offline: true };
+  }
+}
+function offlineHitLine(id, i) {
+  const t = CAST[id].obstacles[i].t;
+  return ['……你怎么知道的？', '这个……我没想过。', '你说得好像有点道理。', '才、才不是这样！……也许有一点。'][i % 4] + `（${CAST[id].name}好像被说中了「${t}」）`;
+}
+function sanitizeConsult(id, d) {
+  const n = (v, lo, hi, def = 0) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : def;
+  const reply = clean(String(d?.reply || '')).slice(0, 140) || CAST[id].offline[0];
+  return {
+    reply, mood: ['happy', 'shy', 'annoyed', 'surprised', 'thinking', 'sad', 'neutral'].includes(d?.mood) ? d.mood : 'neutral',
+    obstacle_hit: n(d?.obstacle_hit, -1, 4, -1), advice_quality: n(d?.advice_quality, 0, 2), trust_delta: n(d?.trust_delta, -2, 2),
+    memory: String(d?.memory || '').slice(0, 40),
+  };
+}
+
+// ───────── 见面小剧场：引擎算好结果，AI 只写台词 ─────────
+const MOOD_TEXT = { spark: '气氛明显有点心动', warm: '聊得很愉快、很自然', awkward: '有点尴尬，话不太投机', normal: '普通但不坏' };
+export async function dateScene(rep) {
+  const a = CAST[rep.a], b = CAST[rep.b], v = VENUES[rep.venue].name;
+  const facts = [`地点：${v}`, `整体：${MOOD_TEXT[rep.mood]}`, rep.mishap ? `小意外：${rep.mishap}` : '', ...rep.notes.map(x => `${CAST[x.who].name}：${x.text}`)].filter(Boolean).join('\n');
+  const sys = `${WORLD}\n写一段约会小剧场：${a.name}（${a.type}，${a.persona}）和${b.name}（${b.type}，${b.persona}）在${v}见面。\n必须体现这些事实：\n${facts}\n4–6句对白，两人交替，最后可以加一句小桃（在老板手机里偷看）的吐槽。每句不超过30字。\n只输出 JSON：{"lines":[{"who":"${a.name}","text":"…"}]}`;
+  try {
+    const d = await call([{ role: 'system', content: sys }, { role: 'user', content: '开始。' }], { json: true, tier: 'fast' });
+    const lines = (d?.lines || []).filter(l => l && l.text).slice(0, 7).map(l => ({ who: String(l.who || ''), text: clean(String(l.text)).slice(0, 60) }));
+    if (lines.length >= 3) return lines;
+    throw new Error('short');
+  } catch { return offlineDate(rep); }
+}
+function offlineDate(rep) {
+  const a = CAST[rep.a], b = CAST[rep.b], v = VENUES[rep.venue].name;
+  const L = [];
+  L.push({ who: a.name, text: a.offline[Math.floor(Math.random() * a.offline.length)] });
+  L.push({ who: b.name, text: b.offline[Math.floor(Math.random() * b.offline.length)] });
+  if (rep.mishap) L.push({ who: '', text: `（${rep.mishap}。）` });
+  const tail = {
+    spark: [{ who: a.name, text: `……下次，还来${v}吧。` }, { who: b.name, text: '嗯。说好了。' }, { who: '小桃', text: '来了来了来了！老板你看到了吗！' }],
+    warm: [{ who: b.name, text: '今天还挺开心的。' }, { who: a.name, text: '我也是。' }, { who: '小桃', text: '很有共同话题嘛！' }],
+    awkward: [{ who: a.name, text: '……' }, { who: b.name, text: '……' }, { who: '小桃', text: '老板，这是面试吗？' }],
+    normal: [{ who: b.name, text: '那……今天就到这里？' }, { who: a.name, text: '好。' }, { who: '小桃', text: '嗯……也不是没有进展啦！' }],
+  }[rep.mood];
+  return L.concat(tail);
+}
+
+// ───────── 夜间导演：把事件写成消息 ─────────
+const DM_OFF = ['今天谢谢你。', '那个……你上次说的店，我去了。', '睡了吗？', '刚看到一个视频，感觉你会喜欢。', '下次活动你去吗？'];
+const GROUP_OFF = {
+  chen_mo: ['1', '收到。'], gu_yanchuan: ['我整理了一份《会员交流效率建议V1.1》。'], lu_yang: ['明早六点，有人跑步吗！'], xu_zhiyuan: ['今天降温了，大家记得多穿点。'],
+  shen_yizhou: ['（潜水中）'], su_tang: ['完了完了，我今天又心动了！'], tang_keke: ['今天做了草莓蛋糕～下次带给大家！'], qiao_yi: ['五公里22分，谁来挑战？'],
+  ruan_li: ['大家明天来店里喝咖啡呀，我给每个人做专属拉花！'], song_mian: ['……好困。晚安。'],
+};
+export async function nightText(ev) {
+  if (ev.type === 'dm') {
+    const sys = `${WORLD}\n${persona(ev.from)}\n你在给${CAST[ev.to].name}发一条私信（你们是婚介所会员，最近${R(G.sim, ev.from, ev.to).affinity > 55 ? '挺有好感' : '还算聊得来'}）。一句话，≤25字，符合人设。只输出这句话。`;
+    try { return clean(await call([{ role: 'system', content: sys }, { role: 'user', content: '发吧。' }], { tier: 'fast' })).slice(0, 50); }
+    catch { return DM_OFF[Math.floor(Math.random() * DM_OFF.length)]; }
+  }
+  if (ev.type === 'group') {
+    const sys = `${WORLD}\n${persona(ev.who)}\n你在会员群里随便冒个泡。一句话，≤25字，符合人设。只输出这句话。`;
+    try { return clean(await call([{ role: 'system', content: sys }, { role: 'user', content: '冒泡。' }], { tier: 'fast' })).slice(0, 50); }
+    catch { const l = GROUP_OFF[ev.who]; return l[Math.floor(Math.random() * l.length)]; }
+  }
+  return '';
+}
+
+function clean(s) { return String(s).replace(/（[^）]{0,30}）|\([^)]{0,30}\)/g, '').replace(/\s*\n+\s*/g, ' ').replace(/^["「『]|["」』]$/g, '').replace(/^\s*(小桃|桃音)[：:]\s*/, '').trim(); }
+export { keyGrowth };

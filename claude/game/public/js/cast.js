@@ -1,0 +1,263 @@
+// 《心动补习班》角色数据。人设来源：仓库 chatgpt/03_男性角色档案、04_女性角色档案、05_爱神桃音、06_恋爱障碍与隐藏判定。
+// 美术来源：codex/ 首批候选图。art 为空的角色用占位剪影。
+// obstacles：复合恋爱障碍（5 条），key 标记的是「告白前必须松动」的关键障碍。
+// kw：离线模式下判断玩家这句话说中哪条障碍用的关键词。
+// rules：隐藏判定（引擎执行），text 是小桃「感知」后显示的说明。
+
+export const PLAYER_DEFAULT = '林朝';
+
+export const VENUES = {
+  cafe:      { name: '咖啡馆',     tags: ['quiet', 'daily'] },
+  dessert:   { name: '甜品店',     tags: ['sweet', 'daily'] },
+  gym:       { name: '健身房',     tags: ['sport', 'compete'] },
+  arcade:    { name: '电玩城',     tags: ['game', 'coop', 'compete'] },
+  boardgame: { name: '桌游店',     tags: ['game', 'coop', 'quiet'] },
+  park:      { name: '公园散步',   tags: ['daily', 'walk', 'quiet'] },
+  gallery:   { name: '展览・写生', tags: ['art', 'quiet', 'walk'] },
+  amusement: { name: '游乐园',     tags: ['thrill', 'romance', 'busy'] },
+  fancy:     { name: '高级餐厅',   tags: ['fancy', 'romance'] },
+  konbini:   { name: '便利店夜宵', tags: ['daily', 'casual', 'sweet'] },
+};
+
+export const CAST = {
+  player: { name: '男主', color: '#6b7a8f' },
+  taoyin: {
+    name: '小桃', full: '桃音', color: '#ff7aa8',
+    art: { ghost: 'assets/taoyin_ghost.webp', q: 'assets/taoyin_ghost.webp', human: 'assets/taoyin_human.webp' },
+    persona: '见习爱神桃音，自称小桃。元气、调皮、喜欢吐槽男主、有点自以为是；嘴硬，被戳穿会心虚地「我们换个话题！」。叫男主「老板」或「搭档」。喜欢焦糖布丁（吃不到）。怕黑。说话短、带感叹号，偶尔「哼哼」「嘿嘿」「锵锵」。不知道自己的姻缘，也不解释为什么会消失、奶奶和她的过去。',
+  },
+  grandma: { name: '奶奶', color: '#b08968' },
+
+  // ───────── 男会员 ─────────
+  chen_mo: {
+    name: '陈默', age: 25, job: '程序员', type: '游戏宅', color: '#5b7da6', gender: 'm',
+    art: 'assets/chen_mo.webp',
+    quote: '我有空啊。你是说……线下？',
+    persona: '语音频道里是喊「跟我走」的队长，线下话极少，常回「1」「收到」。把约会邀请理解成组队通知。被问到游戏会突然话多。',
+    obstacles: [
+      { t: '休闲时间被游戏和固定队友填满', kw: ['游戏', '排位', '开黑', '时间', '周末'] },
+      { t: '把邀约统统读成组队', kw: ['约会', '组队', '单独', '邀请', '两个人'], key: true },
+      { t: '喜欢上朋友后躲回游戏话题', kw: ['朋友', '队友', '说破', '喜欢', '躲'], key: true },
+      { t: '尴尬后躲回语音频道', kw: ['尴尬', '道歉', '挽回', '见面', '线下'] },
+      { t: '不知道怎么开口', kw: ['开口', '主动', '说话', '聊天'] },
+    ],
+    rules: [
+      { id: 'coop', text: '一起完成合作目标时，信任和心动额外增加', when: { tag: 'coop' }, self: { spark: 6, trust: 6 } },
+      { id: 'online', text: '线上聊天比线下见面更容易涨好感', when: { tag: 'quiet' }, self: { affinity: 2 } },
+      { id: 'busy', text: '人多吵闹的场合会把他推回手机里', when: { tag: 'busy' }, self: { affinity: -4 } },
+      { id: 'game_obst', text: '玩游戏时最放松，能顺便聊开「组队还是约会」', when: { tag: 'game' }, obst: { 1: 8 } },
+    ],
+    like: ['game', 'coop'],
+    potential: ['ruan_li', 'tang_keke'],
+    offline: ['……1。', '收到。', '你是说，线下？', '这个副本……啊不，这个问题我想想。'],
+  },
+  gu_yanchuan: {
+    name: '顾言川', age: 27, job: '创业者', type: '理性分析派', color: '#4a6b8a', gender: 'm',
+    art: '',
+    quote: '心动可以量化。至于这个人，我的样本还不够。',
+    persona: '和朋友合伙创业，把恋爱拆成评分项和流程，带着平板和《个人恋爱规划V3.2》。客气、利落，一被追问喜欢谁就讲个没完。',
+    obstacles: [
+      { t: '把理想伴侣拆成评分项', kw: ['标准', '评分', '条件', '打分', '数据'] },
+      { t: '对模糊消息过度推演', kw: ['消息', '回复', '哦', '想太多', '推演'] },
+      { t: '用收集信息拖延主动邀约', kw: ['主动', '邀约', '样本', '确定', '拖'], key: true },
+      { t: '行程一乱就想恢复计划', kw: ['计划', '行程', '流程', '临时', '意外'], key: true },
+      { t: '后知后觉对方其实很开心', kw: ['开心', '感受', '当下', '享受'] },
+    ],
+    rules: [
+      { id: 'flatter', text: '对刻意讨好保持警惕，太殷勤反而扣分', when: { tag: 'fancy' }, self: { affinity: -3 } },
+      { id: 'chaos', text: '被打乱计划时先慌，但和随性的人在一起会意外心动', when: { partnerIn: ['su_tang', 'song_mian'] }, self: { spark: 6 }, obst: { 3: 6 } },
+      { id: 'quiet', text: '安静、能好好说话的地方加分', when: { tag: 'quiet' }, self: { trust: 4 } },
+      { id: 'compete', text: '有输赢的地方会认真起来', when: { tag: 'compete' }, self: { spark: 3 } },
+    ],
+    like: ['quiet', 'art'],
+    potential: ['qiao_yi', 'tang_keke'],
+    offline: ['我需要更多数据。', '这个建议……我记下来了，回去做个评估。', '你的意思是，不用流程？', '样本还不够。'],
+  },
+  lu_yang: {
+    name: '陆阳', age: 24, job: '健身教练', type: '外貌完美主义', color: '#e08a3c', gender: 'm',
+    art: '',
+    quote: '第一眼都不好看，怎么忍得住看第二眼？',
+    persona: '年轻健身教练，自律健康帅气，奶茶无糖炸鸡去皮，约会前连袜子都配好。自信、阳光、爱邀人跑步，很会拍照。',
+    obstacles: [
+      { t: '把第一眼吸引当成恋爱', kw: ['第一眼', '外貌', '好看', '长相', '颜值'], key: true },
+      { t: '挑剔约会中的失态', kw: ['失态', '完美', '出错', '狼狈', '笑场'] },
+      { t: '怕被看见最狼狈的一面', kw: ['狼狈', '不完美', '真实', '素颜', '状态'], key: true },
+      { t: '总想象还有更符合标准的人', kw: ['更好', '下一个', '标准', '还有'] },
+      { t: '用自己的标准要求对方', kw: ['健身', '健康', '自律', '要求'] },
+    ],
+    rules: [
+      { id: 'sport', text: '运动场合精神满满，好感涨得快', when: { tag: 'sport' }, self: { affinity: 4, spark: 3 } },
+      { id: 'mess', text: '一起狼狈一次（游乐园、意外）后反而更亲近', when: { tag: 'thrill' }, self: { trust: 6 }, obst: { 2: 8 } },
+      { id: 'sweet', text: '甜食场合会犹豫，但被拉着吃一口时心动', when: { tag: 'sweet' }, self: { spark: 4, affinity: -1 } },
+      { id: 'compete', text: '和不服输的人较劲时火花很大', when: { partnerIn: ['qiao_yi'] }, self: { spark: 6 } },
+    ],
+    like: ['sport', 'thrill'],
+    potential: ['su_tang', 'qiao_yi', 'song_mian'],
+    offline: ['自律！健康！帅气！', '要不要一起跑个五公里？', '嗯……这个角度不太上镜。', '你说的有道理，但是我还是想再看看。'],
+  },
+  xu_zhiyuan: {
+    name: '许知远', age: 26, job: '公务员', type: '温柔照顾系', color: '#7aa37a', gender: 'm',
+    art: '',
+    quote: '喜欢一个人，当然是她舒服就好。我的话，都可以。',
+    persona: '踏实温柔，聚会时会顺手把热水纸巾放好，记得别人的小习惯。总说「都可以」，写理想约会整张纸都是对方喜欢的事。',
+    obstacles: [
+      { t: '对谁都一样好，对方分不清', kw: ['特别', '一样', '对谁都', '分不清'] },
+      { t: '总说「都可以」', kw: ['都可以', '喜好', '想要', '自己', '随便'], key: true },
+      { t: '收到照顾就急着回礼', kw: ['回礼', '照顾', '接受', '被照顾', '谢谢'], key: true },
+      { t: '急着帮对方解决问题', kw: ['解决', '帮忙', '陪着', '听'] },
+      { t: '不习惯让对方为自己费心', kw: ['费心', '麻烦', '心意'] },
+    ],
+    rules: [
+      { id: 'cared', text: '被照顾时会心动（对方给他做点心、倒水）', when: { tag: 'sweet' }, self: { spark: 6 }, obst: { 2: 6 } },
+      { id: 'helper', text: '对方遇到困难时他好感暴涨，但心动不涨', when: { tag: 'busy' }, self: { affinity: 4 } },
+      { id: 'pref', text: '被问「你自己想去哪」时会愣住，然后真的开始想', when: { tag: 'daily' }, obst: { 1: 5 } },
+    ],
+    like: ['sweet', 'daily'],
+    potential: ['tang_keke', 'ruan_li', 'song_mian'],
+    offline: ['我都可以的。', '你要不要喝点热水？', '她舒服就好。', '我的话……我还真没想过。'],
+  },
+  shen_yizhou: {
+    name: '沈一舟', age: 26, job: '自由插画师', type: '独居自由主义', color: '#8a7ab0', gender: 'm',
+    art: '',
+    quote: '谈恋爱以后，周末还能临时决定一个人出门吗？',
+    persona: '接插画约稿，喜欢关掉通知沿陌生街道慢慢逛。享受独处，话不多但很会观察，有艺术感。来的第一句是「我来办理退会」。',
+    obstacles: [
+      { t: '把确定关系和随时待命绑在一起', kw: ['关系', '自由', '随时', '待命', '确定'], key: true },
+      { t: '怕日常被接管', kw: ['日常', '每周', '节奏', '接管', '空间'] },
+      { t: '等对方先开口', kw: ['主动', '开口', '先', '邀请'], key: true },
+      { t: '需要独处时直接消失', kw: ['消失', '独处', '说一声', '留信息'] },
+      { t: '不承认自己想见人', kw: ['想见', '见面', '想念'] },
+    ],
+    rules: [
+      { id: 'art', text: '写生、展览、散步时会主动说话', when: { tag: 'art' }, self: { affinity: 4, spark: 4 }, obst: { 4: 6 } },
+      { id: 'freq', text: '一周被约超过一次会拉开距离', when: { freqOver: 1 }, self: { affinity: -6 } },
+      { id: 'busy', text: '人多的活动会让他想退会', when: { tag: 'busy' }, self: { affinity: -3 } },
+    ],
+    like: ['art', 'walk'],
+    potential: ['su_tang', 'song_mian'],
+    offline: ['可以潜水吗？', '嗯。', '……我一个人也挺好的。', '下次的话，也不是不行。'],
+  },
+
+  // ───────── 女会员 ─────────
+  su_tang: {
+    name: '苏糖', age: 22, job: '旅行博主', type: '元气系', color: '#f2b134', gender: 'f',
+    art: 'assets/su_tang.webp',
+    quote: '完了完了，我好像又心动了！',
+    persona: '元气活泼，话又多又快，喜欢旅行和新鲜事，每天汇报新心动对象。会给人看猫的照片。叫男主「老板」。',
+    obstacles: [
+      { t: '三分钟热度', kw: ['三分钟', '热度', '坚持', '新鲜'] },
+      { t: '把崇拜、感动和刺激当成爱情', kw: ['崇拜', '刺激', '心动', '错觉', '感动'], key: true },
+      { t: '害怕平淡', kw: ['平淡', '日常', '普通', '无聊'], key: true },
+      { t: '忽略身边熟悉的陪伴', kw: ['身边', '陪伴', '一直', '熟悉'] },
+      { t: '不懂吃醋', kw: ['吃醋', '嫉妒', '在意'] },
+    ],
+    rules: [
+      { id: 'thrill', text: '刺激体验会被她误认成心动（心动涨得快，但不算数）', when: { tag: 'thrill' }, self: { spark: 10 }, fake: true },
+      { id: 'daily', text: '普通日常的约会，才让她真正安心', when: { tag: 'daily' }, self: { trust: 6 }, obst: { 2: 8 } },
+      { id: 'quiet_side', text: '静静坐在某人身边也觉得幸福时，是真的心动', when: { tag: 'quiet' }, self: { spark: 3 }, obst: { 1: 5 } },
+    ],
+    like: ['thrill', 'daily'],
+    potential: ['lu_yang', 'shen_yizhou'],
+    offline: ['完了完了，我好像又心动了！', '老板老板！你听我说！', '诶？是这样吗？', '我上个月喜欢三个……四个？'],
+  },
+  tang_keke: {
+    name: '唐可可', age: 26, job: '甜品店店员', type: '甜妹幻想系', color: '#ff8fb1', gender: 'f',
+    art: 'assets/tang_keke.webp',
+    quote: '我的初恋，一定要像漫画一样浪漫！',
+    persona: '甜美浪漫，少女漫画中毒，觉得雨中递伞、樱花树下重逢「很普通」。会脑补，深夜发消息说「不是我哦！是漫画里的情节！」。会做蛋糕。',
+    obstacles: [
+      { t: '浪漫完美主义', kw: ['完美', '浪漫', '漫画', '情节'] },
+      { t: '命定恋人幻想', kw: ['命运', '命定', '注定', '男主角'], key: true },
+      { t: '过度脑补', kw: ['脑补', '想太多', '是不是', '代表'] },
+      { t: '期待对方读心', kw: ['读心', '说出来', '告诉他', '直说'], key: true },
+      { t: '害怕幻灭', kw: ['幻灭', '失望', '真实', '普通'] },
+    ],
+    rules: [
+      { id: 'small', text: '被记住随口说过的小事，比昂贵惊喜有效得多', when: { tag: 'daily' }, self: { spark: 6 }, obst: { 4: 6 } },
+      { id: 'konbini', text: '约会失败后的便利店关东煮最开心', when: { tag: 'casual' }, self: { affinity: 5, trust: 5 }, obst: { 0: 8 } },
+      { id: 'fancy', text: '太刻意的浪漫场合反而让她紧张脑补', when: { tag: 'fancy' }, self: { spark: 3, trust: -3 } },
+    ],
+    like: ['sweet', 'romance'],
+    potential: ['chen_mo', 'gu_yanchuan', 'xu_zhiyuan'],
+    offline: ['难道说……命运的相遇……', '很普通呀，漫画里都是这样的。', '不是我哦！是漫画里的情节！', '诶嘿嘿……'],
+  },
+  qiao_yi: {
+    name: '乔奕', age: 24, job: '体育活动策划', type: '傲娇系', color: '#e0525b', gender: 'f',
+    art: '',
+    quote: '先表白的人就输了！',
+    persona: '独立直接不服输，五公里 22 分，说反话，吃醋不承认，嘴上拒绝约会却认真挑衣服。会叫陆阳「去皮炸鸡先生」。',
+    obstacles: [
+      { t: '胜负欲', kw: ['输赢', '胜负', '输', '赢', '比'], key: true },
+      { t: '害羞说反话', kw: ['反话', '口是心非', '其实', '嘴硬'] },
+      { t: '吃醋不承认', kw: ['吃醋', '在意', '嫉妒'] },
+      { t: '过度解读消息', kw: ['消息', '回复', '已读'] },
+      { t: '想主动却不会主动', kw: ['主动', '开口', '先说'], key: true },
+    ],
+    rules: [
+      { id: 'nofirst', text: '「先表白就输了」：她不会先告白。需要对方先开口，或在活动里制造同时说出口的机会', noFirstConfess: true },
+      { id: 'compete', text: '有输赢的场合火花很大', when: { tag: 'compete' }, self: { spark: 7 } },
+      { id: 'romance', text: '太明显的浪漫场合会让她嘴硬、扣好感', when: { tag: 'romance' }, self: { affinity: -3 } },
+    ],
+    like: ['sport', 'compete'],
+    potential: ['gu_yanchuan', 'lu_yang'],
+    offline: ['哈？才不是！', '那你可能得练练。', '我、我只是刚好有空！', '先表白的人就输了！'],
+  },
+  ruan_li: {
+    name: '阮梨', age: 24, job: '咖啡师', type: '天然小恶魔系', color: '#c9a86a', gender: 'f',
+    art: '',
+    quote: '喜欢你呀！这样说有什么问题吗？',
+    persona: '咖啡师，天然，随口说「喜欢你呀」，给每个人做专属拉花，身上连着好几根红线自己却不知道。不善拒绝。',
+    obstacles: [
+      { t: '分不清友情和爱情', kw: ['朋友', '友情', '喜欢', '区别', '特别'], key: true },
+      { t: '无意识释放信号', kw: ['信号', '误会', '拉花', '随口'] },
+      { t: '不懂别人吃醋', kw: ['吃醋', '在意', '嫉妒'] },
+      { t: '怕确定关系后失去朋友', kw: ['失去', '确定', '关系', '变了'], key: true },
+      { t: '不善拒绝', kw: ['拒绝', '不行', '说不'] },
+    ],
+    rules: [
+      { id: 'friendly', text: '好感涨得很快，但心动涨得很慢——她以为是友情', when: {}, self: { affinity: 3, spark: -1 } },
+      { id: 'one', text: '只有两个人的安静时刻，她才会第一次想「成为特别的人」', when: { tag: 'quiet' }, self: { spark: 5 }, obst: { 0: 6 } },
+      { id: 'cafe', text: '在咖啡馆是她的主场，会自然地照顾对方', when: { tag: 'daily' }, self: { trust: 3 } },
+    ],
+    like: ['quiet', 'daily'],
+    potential: ['chen_mo', 'xu_zhiyuan'],
+    offline: ['喜欢你呀！这样说有什么问题吗？', '要不要喝我做的拉花？', '诶？大家都是朋友呀。', '嗯……我也不知道诶。'],
+  },
+  song_mian: {
+    name: '宋眠', age: 26, job: '自由插画师', type: '慵懒猫系', color: '#9aa8c2', gender: 'f',
+    art: '',
+    quote: '谈恋爱还要出门？不能躺着谈吗？',
+    persona: '慵懒、怕麻烦、讨厌被打乱节奏，相亲时会问「每周最多约会一次可以吗」。和苏糖是反差朋友。说话慢，常打哈欠。',
+    obstacles: [
+      { t: '嫌恋爱麻烦', kw: ['麻烦', '累', '懒', '躺'], key: true },
+      { t: '讨厌打乱节奏', kw: ['节奏', '计划', '临时', '早起'] },
+      { t: '喜欢陪伴但不喜欢社交', kw: ['陪伴', '社交', '人多', '一起待着'] },
+      { t: '遇到困难就放弃', kw: ['放弃', '算了', '坚持', '试试'] },
+      { t: '等别人主动', kw: ['主动', '等', '开口', '先'], key: true },
+    ],
+    rules: [
+      { id: 'freq', text: '一周约会超过一次会觉得累', when: { freqOver: 1 }, self: { affinity: -5 } },
+      { id: 'busy', text: '人多、要早起、要走很远的活动大幅扣分', when: { tag: 'busy' }, self: { affinity: -6 } },
+      { id: 'cozy', text: '能一起安静待着的地方，好感和信任都涨', when: { tag: 'quiet' }, self: { affinity: 4, trust: 4 }, obst: { 2: 6 } },
+    ],
+    like: ['quiet', 'art'],
+    potential: ['lu_yang', 'xu_zhiyuan', 'shen_yizhou'],
+    offline: ['……好困。', '能不能躺着谈？', '每周最多一次，可以吗。', '嗯，也不是不行。'],
+  },
+};
+
+export const MEMBER_IDS = ['chen_mo', 'gu_yanchuan', 'lu_yang', 'xu_zhiyuan', 'shen_yizhou', 'su_tang', 'tang_keke', 'qiao_yi', 'ruan_li', 'song_mian'];
+export const MEN = MEMBER_IDS.filter(id => CAST[id].gender === 'm');
+export const WOMEN = MEMBER_IDS.filter(id => CAST[id].gender === 'f');
+
+// 剧本里的称呼 → 角色 id
+export const SPEAKER_ALIAS = {
+  '男主': 'player', '桃音': 'taoyin', '小桃': 'taoyin', '奶奶': 'grandma',
+  '陈默': 'chen_mo', '顾言川': 'gu_yanchuan', '陆阳': 'lu_yang', '许知远': 'xu_zhiyuan', '沈一舟': 'shen_yizhou',
+  '苏糖': 'su_tang', '唐可可': 'tang_keke', '可可': 'tang_keke', '乔奕': 'qiao_yi', '阮梨': 'ruan_li', '宋眠': 'song_mian',
+};
+
+export function displayName(id, state) {
+  if (id === 'player') return (state && state.playerName) || PLAYER_DEFAULT;
+  return CAST[id] ? CAST[id].name : id;
+}

@@ -5,6 +5,7 @@
 - 13_角色资料_五男五女定稿.md：五男五女（基本信息与 Codex 队一致）＋本队扩展（恋爱病、心动点、告白 CG、外婆的批注）
 - 14_剧本_序章_男主篇.md：序章 v2（按 chatgpt/ 文风重写）9 场剧本，含三队序章对照
 - 15_文案风格指南_学习ChatGPT稿.md：本队学习 chatgpt/ 文风的写作规则
+- **game/**：《心动补习班》试验版（可玩）。剧本用 chatgpt/ 第一至四章（第五章与中后期为本队补写的试验沙盒），美术用 codex/ 首批候选图，缺的占位。运行：`node game/server.js` → http://localhost:5233。说明见 game/README.md、game/docs/
 - 01–06、08：设计过程文档，部分内容已被 00 标为废弃或素材
 
 原始目录：`D:\AI-Space\Claude\1203_AI互动galgame设计\`
