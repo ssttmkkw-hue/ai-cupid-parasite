@@ -1,0 +1,12 @@
+# 婚介所全家福・合影背景＋相框（不在图里画 13 个人）
+# 尺寸：9:16 竖版，1080×1920（背景）＋ 1080×1920 透明相框
+# 参考图：codex/美术/微信竖屏背景/背景/VP-BG03.png（婚介所外观）
+# 游戏里用在：第十章 SC02 最后一张合影、结局卡、相册（程序合成十位会员＋男主＋小桃，标出三对）
+
+Create one complete environment illustration laid out from scratch in native vertical PORTRAIT 9:16, 1080×1920 or 941×1672, for a mobile Chinese visual novel in an in-app browser. Recompose the scene for the tall rectangle; the input reference supplies recognizable location, warm color language and visual-novel background finish only. Keep important geometry in the upper two-thirds. Coordinates measured from top-left: keep y=0–8% quiet for a white HUD; y=23–57% is the eye/head zone for up to four large overlapping full-color sprites across the width, so leave low-contrast breathable surfaces in this band, especially the center. Items that identify the location should be visible near one outer side or y=9–22%, inside 8–92% width. Bottom y=70–100% behind a semi-opaque dialogue card and controls should contain only quiet floor or furniture bases, without key objects. Refined modern East Asian Japanese-animation Galgame environment painting, clean perspective, bright warm gentle shading, warm natural materials, coherent room depth, no people or characters, no game HUD, dialogue, buttons, text, watermarks, letterboxing, edge blur, or frame. The stage will cover a 9:16 viewport, so preserve important visual details inside the central 85% of the image width.
+
+IMPORTANT: this is a BACKGROUND for a group photo that the game will composite. Do not draw people - 13 characters in one generated image would break character consistency, and which three couples formed differs every playthrough, so the game places the existing sprites itself.
+
+A summer evening in front of the small matchmaking agency (same building as the reference: cream facade, wooden glass door, flower boxes, small awning), warm golden-hour light, a few paper lanterns for Qixi hung under the awning, some small heart-shaped balloons tied to the door handle, a hand-written blank welcome board on an easel by the door (no text). Wide open paved area in front for two rows of people. Slightly elevated camera like a group photo on a tripod.
+
+Also deliver a SEPARATE transparent 9:16 overlay frame (file frame_photo.png): a polaroid-style cream photo border with a thicker bottom margin (blank, the game writes the date and title there), a little washi tape at the top corners and a tiny gold heart padlock sticker.

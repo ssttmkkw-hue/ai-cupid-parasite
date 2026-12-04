@@ -1,0 +1,8 @@
+# 心之锁・打开　文件名 lock_open
+# 尺寸：3:4 竖版，960×1280 透明 PNG
+# 参考图：lock_3（上一项）＋ PR04.png
+# 游戏里用在：第十章「心之锁咔哒一声打开了，里面是一封信」
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+Edit the fully lit lock (lock_3): the gold shackle has just popped open with a soft click, tilted up on one side; all three hearts still glowing; from the gap a corner of a folded off-white envelope (the grandmother's letter, same paper and faint rose seal as prop PR04) peeks out. Warm golden light leaks from inside. No letters or numerals.

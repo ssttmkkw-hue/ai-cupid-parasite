@@ -1,0 +1,8 @@
+# 名场面分享卡模板（3:4）
+# 尺寸：3:4 竖版，1080×1440 PNG，中央透明
+# 参考图：无（取色：桃音配色 apricot gold / peach pink / coral rose / cream / soft gold / crimson thread）
+# 游戏里用在：名场面卡和「保存图片」的分享 PNG（js/share.js）
+
+Decorative frame template for a shareable 'memorable scene' card in a mobile romantic comedy game, VERTICAL 3:4 portrait, 1080x1440, delivered as PNG with a transparent center window.
+
+Design: soft cream-pink paper texture border; the top band (y=0-14%) is a coral-rose ribbon banner left blank for a short label; around the edges, delicate decorations - a small gold heart-shaped padlock with three heart sockets at the top center, thin crimson red threads looping along the border, a few peach blossoms and tiny white feathers in the corners. The central window (x=8-92%, y=16-84%) is fully transparent: the game draws the quote, the character avatar and the date there. The bottom band (y=86-100%) is blank cream for the game title and a 'save / share' hint. Sweet, clean, not cluttered, readable as a thumbnail in a chat app. No text, no logo, no watermark.

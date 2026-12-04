@@ -1,0 +1,14 @@
+# CG・第一次人形（第七章，ChatGPT 标「正式人形首次登场 CG」）
+# 尺寸：9:16 竖版，1080×1920
+# 参考图：01_人形_最喜欢/桃音_衬衫款_F1.png〔仓库内同图 claude/game/public/assets/taoyin_human.webp〕（桃音）＋ codex/美术/微信竖屏背景/背景/VP-BG27.png（公园，改成冬季）
+# 游戏里用在：第七章 SC03 公园实体化
+
+Taoyin - First Time in Human Form. Event CG.
+Strictly preserve the character identity of Taoyin from the reference image(s): exact face and eye shape, big sparkling rose-pink eyes, the small cute fang, short airy apricot-gold bob ending just above the jaw with peach-pink inner streaks and slightly tousled bangs (keep it SHORT), the small curved heart-shaped ahoge, the simple heart-shaped hair clip and the thin crimson red-thread ribbon bow on the same side of the head as in the reference (do not mirror), and the red thread tied around her wrist. Slender petite young adult woman around 20, small modest bust, flat neat chest line, no cleavage, no emphasis on chest or thighs, not a child. Premium modern Japanese romantic comedy visual novel art, bright airy moe illustration, refined thin colored lineart, clean soft cel shading with gentle airbrush gradients, glossy jewel-like eyes with crisp highlights, fine hair strands, warm luminous peach pastel lighting, correct hands with five fingers.
+Outfit exactly as reference F1 (the light shirt version), unchanged in every detail and color.
+
+Scene: a small neighborhood park on a clear winter afternoon in early January, bare trees with a few early plum blossoms, pale gold low sunlight, a light stone footpath and a bench. A soft burst of warm light has just faded around her; the last motes of golden light and a few small white feathers (from her chibi wings, now gone) are drifting down. For the very first time she stands on the ground as a real girl. She is looking down at her own open hands in wonder, then halfway lifting her eyes, an amazed, slightly trembling smile, cheeks a little pink from the cold. Quiet and intimate - this echoes her grand divine descent in chapter 1, but it is small, human and gentle, not divine. Her shoes leave a tiny footprint on the frosty grass edge.
+
+Composition: Taoyin full body or knee-up, slightly off-center, her face at about y=26-34%, her open hands at about y=45-52%, the bench and path in the lower part. Native vertical PORTRAIT 9:16, 1080x1920, composed from scratch for the tall frame (not a cropped landscape image). Mobile in-app browser layout, coordinates from top-left: y=0-7% stays quiet for a small white HUD; faces and the key action must sit in y=12-62%; y=70-100% will be covered by a semi-opaque dialogue box and buttons, so put only lower bodies, floor, bokeh or soft fabric there, never faces, hands or the key prop. Keep everything important inside the central 85% of the width.
+
+Premium Japanese visual novel event CG, soft winter light, delicate clean linework, gentle cel shading, warm pastel palette against cool winter air. No text, no watermark, no UI.

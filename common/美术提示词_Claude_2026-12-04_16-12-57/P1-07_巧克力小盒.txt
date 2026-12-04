@@ -1,0 +1,8 @@
+# 男主给小桃的巧克力小盒　文件名 choco
+# 尺寸：3:4 竖版，960×1280 透明 PNG
+# 参考图：PR03.png（礼盒画法）
+# 游戏里用在：第八章 SC05「等你下次变成人再吃。」
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+A small, plain square box of chocolates bought by an awkward 30-year-old man: matte cocoa-brown paper box, lid slightly open showing six glossy heart-shaped chocolates, a simple thin pink ribbon tied a little crookedly. Sweet, modest, sincere. No letters or brand.

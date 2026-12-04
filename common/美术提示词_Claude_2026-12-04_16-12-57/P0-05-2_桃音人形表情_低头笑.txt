@@ -1,0 +1,11 @@
+# 桃音 人形 T 恤款・低头笑　文件名 taoyin_human_t_soft
+# 尺寸：2:3 竖版，1664×2496 透明 PNG
+# 参考图：01_人形_最喜欢/桃音_T恤款_F3.png〔仓库内同图 claude/game/public/assets/taoyin_human_t.webp〕
+# 游戏里用在：第十一章搭档结局「这样啊。」、第七章「好吃！」、尾声
+
+Expression edit of the reference character sprite. The reference is Taoyin's in-game T-shirt sprite (variant F3). Keep the knee-up framing, eye-level camera, slight three-quarter view, canvas size, character size and position, outfit and every color identical; change only the facial expression and the arms as described.
+Strictly preserve the character identity of Taoyin from the reference image(s): exact face and eye shape, big sparkling rose-pink eyes, the small cute fang, short airy apricot-gold bob ending just above the jaw with peach-pink inner streaks and slightly tousled bangs (keep it SHORT), the small curved heart-shaped ahoge, the simple heart-shaped hair clip and the thin crimson red-thread ribbon bow on the same side of the head as in the reference (do not mirror), and the red thread tied around her wrist. Slender petite young adult woman around 20, small modest bust, flat neat chest line, no cleavage, no emphasis on chest or thighs, not a child. Premium modern Japanese romantic comedy visual novel art, bright airy moe illustration, refined thin colored lineart, clean soft cel shading with gentle airbrush gradients, glossy jewel-like eyes with crisp highlights, fine hair strands, warm luminous peach pastel lighting, correct hands with five fingers.
+Outfit exactly as reference F3: cream-white short-sleeved T-shirt with a small embroidered pink heart on the chest, hem loosely tucked into a coral-rose high-waisted pleated mini skirt, thin gold belt chain with a tiny heart charm.
+Single character only, 2:3 portrait canvas (1664x2496) with the complete hair silhouette visible, transparent background, no scenery, no particles, no text, no watermark.
+
+Expression: a soft, quiet smile looking slightly down, eyes gently curved, a faint blush, one hand lightly touching the red thread on her other wrist. Calm and warm, a rare moment where she is not acting smug. Works both for 'this is delicious!' and for a gentle 'I see.' in the partner ending.

@@ -1,0 +1,12 @@
+# 心之锁・亮 1 格／2 格／3 格（3 张）　文件名 lock_1 / lock_2 / lock_3
+# 尺寸：3:4 竖版，960×1280 透明 PNG ×3
+# 参考图：codex/美术/缺项补绘/补绘图/PR01.png
+# 游戏里用在：第六、八、九章告白节点（第几格亮），第九章「三个格子全部亮了起来」，HUD
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+Edit the reference padlock (PR01) three times, keeping its exact shape, gold color, angle, shackle and keyhole. Only the three heart-shaped sockets change:
+- lock_1: the LEFT socket is filled with a glowing translucent rose-pink heart gem lit from inside, a soft pink glow spilling onto the gold around it; the middle and right sockets stay empty dark bronze.
+- lock_2: LEFT and MIDDLE sockets lit the same way; right stays empty.
+- lock_3: all THREE sockets lit, the whole lock warmly glowing at the rim, a few tiny golden sparkles very close to the lock (still a clean prop, no big particles).
+No letters or numerals.

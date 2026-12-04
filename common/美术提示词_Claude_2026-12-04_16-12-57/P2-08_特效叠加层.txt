@@ -1,0 +1,10 @@
+# 特效叠加层 ×3（透明 PNG，9:16）　文件名 fx_redthread / fx_hearts / fx_perceive
+# 尺寸：9:16 竖版，1080×1920 透明 PNG ×3
+# 参考图：无
+# 游戏里用在：告白、心之锁亮灯、姻缘感知（现在只有白闪）
+
+Three transparent full-screen overlay effects for a mobile visual novel, each VERTICAL 9:16, 1080x1920, RGBA with fully transparent background, nothing in the center y=25-55% that would cover faces (effects stay near the edges or are very sparse there):
+- fx_redthread: two to four thin glowing crimson 'threads of fate' entering from the screen edges in soft curves and loops, slightly luminous, with a few tiny sparkles along them.
+- fx_hearts: small floating heart-shaped light particles and peach blossom petals in pink and gold, denser near the bottom and the sides, gently scattered, for confessions and the lock lighting up.
+- fx_perceive: a soft circular pulse of rose-gold light with fine radiating sparkles and faint heart outlines, mostly around the edges, for Taoyin's 'love perception' skill.
+Clean anime effect style, no text, no watermark.

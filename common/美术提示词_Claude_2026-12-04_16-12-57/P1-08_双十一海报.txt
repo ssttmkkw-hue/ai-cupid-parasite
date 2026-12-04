@@ -1,0 +1,11 @@
+# 双十一海报 ×2（婚介所手作风，笑点）　文件名 poster_1111_a / poster_1111_b
+# 尺寸：3:4 竖版，960×1280 透明 PNG ×2
+# 参考图：无
+# 游戏里用在：第五章 SC01 海报（笑点）
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+Two handmade promotional posters taped to a glass door by an over-enthusiastic matchmaking agency for Singles' Day (Nov 11): A4-like vertical paper with washi tape at the corners, hand-drawn in marker and colored pencil.
+- poster_a: a big drawing of a lonely '1' figure shivering in the wind next to a heart, sweat drops, dramatic speed lines, very over-the-top.
+- poster_b: a shopping-tag shaped heart with a fake price tag crossed out, a small drawing of red threads tied like ribbon on a gift.
+Big BLANK headline and slogan areas on both (the game overlays 「单身不可怕，明年还单身才可怕！」and「对象不打折，缘分免费送！」). Funny, cheap-handmade charm. No letters or numerals.

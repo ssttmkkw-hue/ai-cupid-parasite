@@ -1,0 +1,8 @@
+# 000 号会员卡　文件名 card_000
+# 尺寸：3:4 竖版，960×1280 透明 PNG（字段留空）
+# 参考图：05_Q版_小翅膀/W1_02〔仓库内 claude/game/public/assets/taoyin_ghost.webp〕（桃音脸）
+# 游戏里用在：第十一章 SC04「编号000：桃音，爱神，恋爱经验0」——全游戏情绪最高的道具
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+A member profile card of this matchmaking agency, styled like a cute ID card: rounded cream card with a coral-rose header band and a tiny gold heart-padlock emblem (no letters), a photo slot on the left showing Taoyin's chibi face (apricot-gold bob, heart ahoge, rose-pink eyes, small fang, red ribbon) looking shy for once, a soft red thread tied around the card's corner. The text fields on the right are BLANK labeled boxes (the game overlays '编号 000 / 桃音 / 爱神 / 恋爱经验 0'). The card glows faintly pink as if it just appeared on a phone. No letters or numerals.

@@ -1,0 +1,14 @@
+# 封面（标题画面＋分享首图）
+# 尺寸：9:16 竖版，1080×1920
+# 参考图：01_人形_最喜欢/桃音_衬衫款_F1.png〔仓库内同图 claude/game/public/assets/taoyin_human.webp〕 ＋ 05_Q版_小翅膀/W1_02〔仓库内 claude/game/public/assets/taoyin_ghost.webp〕（手机里的 Q 版）＋ codex P02.png（男主）＋ codex PR01.png（心之锁）＋ VP-AGENCY.png（婚介所）
+# 游戏里用在：标题画面（替换旧桃音的 cover.webp）、分享首图
+
+Key visual / title screen for a mobile romantic comedy visual novel about a trainee goddess of love who lives in a phone and a 30-year-old man who inherited his grandmother's matchmaking agency.
+Strictly preserve the character identity of Taoyin from the reference image(s): exact face and eye shape, big sparkling rose-pink eyes, the small cute fang, short airy apricot-gold bob ending just above the jaw with peach-pink inner streaks and slightly tousled bangs (keep it SHORT), the small curved heart-shaped ahoge, the simple heart-shaped hair clip and the thin crimson red-thread ribbon bow on the same side of the head as in the reference (do not mirror), and the red thread tied around her wrist. Slender petite young adult woman around 20, small modest bust, flat neat chest line, no cleavage, no emphasis on chest or thighs, not a child. Premium modern Japanese romantic comedy visual novel art, bright airy moe illustration, refined thin colored lineart, clean soft cel shading with gentle airbrush gradients, glossy jewel-like eyes with crisp highlights, fine hair strands, warm luminous peach pastel lighting, correct hands with five fingers.
+Outfit exactly as reference F1 (the light shirt version), unchanged in every detail and color.
+
+Scene: inside a warm, bright little matchmaking agency (pink chairs, wooden desk, plants, big window with afternoon light, a wall covered in small polaroid photos of smiling couples). Taoyin, in human form, leans toward the viewer in the foreground, winking, open grin with her fang, holding up the small antique gold heart-shaped padlock with three empty heart sockets (as in the prop reference) in one hand; from her other hand's little finger several crimson red threads stretch out and loop playfully across the whole picture toward the polaroid wall. Behind her, slightly smaller and softer, the hero (reference P02, navy cardigan) holds a smartphone and gives a tired, deadpan 'what did I get myself into' look - a comedic contrast. A tiny chibi version of Taoyin with white feather wings peeks out from the phone screen.
+
+Layout: the top y=6-24% is a calm, airy area (window light / pale wall) reserved for the game title text added later - keep it simple and bright. Taoyin's face at about y=30-40%. The bottom y=72-100% is quiet floor and soft fabric (start / continue buttons go there). Keep everything important inside the central 85% of the width.
+
+Native vertical PORTRAIT 9:16, 1080x1920. Premium Japanese visual novel key art, bright, sweet and funny, refined linework, luminous peach-pink and warm gold palette, eye-catching even as a small thumbnail in a chat app. No text, no logo, no watermark, no UI.

@@ -1,0 +1,8 @@
+# 小桃的圣诞贺卡（故意画得不好）　文件名 card_xmas
+# 尺寸：3:4 竖版，960×1280 透明 PNG
+# 参考图：无（风格对齐 PR 系列）
+# 游戏里用在：第六章 SC06 贺卡（笑点）
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+A Christmas card drawn by a cheerful but very unskilled little goddess: folded pink card, a lopsided crayon-style Christmas tree, a wobbly star, a badly drawn chibi girl with wings (obviously a self-portrait, eyes too big, one wing bigger than the other) holding hands with a stick-figure man who has a deadpan line for a mouth, glitter dots, a heart drawn three times because the first two failed. It must look charmingly BAD - kid-like crayon and marker strokes - while the card itself is rendered cleanly in the game's style. The message area is BLANK for the game to overlay 「圣诞快乐，我最靠谱的搭档！」. No letters or numerals.

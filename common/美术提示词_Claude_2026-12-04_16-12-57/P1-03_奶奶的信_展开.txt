@@ -1,0 +1,8 @@
+# 奶奶的信・展开　文件名 letter_open
+# 尺寸：3:4 竖版，960×1280 透明 PNG（纸面留空，游戏叠字）
+# 参考图：codex/美术/缺项补绘/补绘图/PR04.png
+# 游戏里用在：第十章 SC03 奶奶的信
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+An opened letter from a kind elderly grandmother: one sheet of off-white cotton paper, softly creased in thirds, held at a slight angle, the opened envelope (same as PR04, faint rose seal) tucked behind it. The paper area is BLANK - leave a clean writing area with only very faint ruled lines, because the game overlays the handwritten text. A tiny pressed peach blossom near the bottom corner. Warm, nostalgic, gentle. No letters, no numerals, no fake writing.

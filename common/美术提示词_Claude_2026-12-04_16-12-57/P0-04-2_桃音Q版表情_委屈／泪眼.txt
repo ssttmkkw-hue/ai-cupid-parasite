@@ -1,0 +1,8 @@
+# 桃音 Q 版（衬衫款）・委屈／泪眼　文件名 taoyin_ghost_teary
+# 尺寸：2048×2048 透明 PNG（与现有 Q 版同画布；在 9:16 舞台里浮动显示）
+# 参考图：05_Q版_小翅膀/桃音Q版_W1_衬衫叉腰_02.png〔仓库内同图 claude/game/public/assets/taoyin_ghost.webp〕（主参考：同一张图改表情）＋ 01_人形_最喜欢/桃音_衬衫款_F1.png〔仓库内同图 claude/game/public/assets/taoyin_human.webp〕（脸）
+# 游戏里用在：第一章「我就会从这个世界消失」、停电的晚上、第九章「……笨蛋。」
+
+Expression edit of the reference chibi. Image 1 is the exact chibi to edit: Taoyin as a 2.5-head super-deformed mascot with small fluffy white feather wings, peach puff-sleeved blouse with a round white gold-trimmed collar and big coral bow, coral-rose pleated skirt with a row of small white hearts, white frilly socks and brown Mary-Janes. Keep EVERYTHING identical - head size, body proportions, outfit, wings, colors, line weight, canvas size and the overall silhouette footprint - and change only the facial expression, arms and pose as described, so that swapping this image in during a scene reads as the same character changing expression. Preserve: short apricot-gold bob with peach-pink inner streaks, heart-shaped ahoge, rose-pink eyes, small fang, heart hair clip and crimson ribbon bow on the same side (do not mirror), red thread on the wrist. Single character, full body including wings, square 2048x2048 transparent RGBA like the reference (this chibi floats inside the portrait stage, the canvas stays the same as the other chibi sprites), no background, no ground shadow, no text, no watermark. Crisp clean outlines readable at 64-128 pixels.
+
+Expression: Teary and hurt: big eyes brimming with tears that have not fallen yet, eyebrows tilted up, lips trembling in a wobbly line, both hands clutching the hem of her blouse, wings drooping down, floating a bit lower. Sad but still adorable.

@@ -1,0 +1,8 @@
+# 奶奶的照片（相框道具）　文件名 grandma_photo
+# 尺寸：3:4 竖版，960×1280 透明 PNG
+# 参考图：VP-BG03.png（婚介所门口）
+# 游戏里用在：第一章、第十章提到奶奶时；剧本没硬性要求
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+A small framed photograph standing on the agency desk: a simple warm wooden frame, inside a slightly faded photo of a kind, cheerful elderly East Asian woman in her seventies with short silver-grey hair, round glasses, a cardigan, laughing with crinkled eyes in front of the same little matchmaking agency's door (cream facade, flower boxes). A tiny crimson thread is tied around one corner of the frame. Nostalgic and loving. (Grandma's final look follows ChatGPT's character setting if one exists; this is a default.) No letters or numerals.

@@ -1,0 +1,8 @@
+# 奶奶的特别企划卡　文件名 card_plan
+# 尺寸：3:4 竖版，960×1280 透明 PNG（文字区留空）
+# 参考图：PR04.png（纸质感）
+# 游戏里用在：第二章 SC 奶奶的特别企划
+
+Single original transparent prop sprite for a bright warm East Asian modern anime romance visual novel. Fine colored outlines, polished subtle cel shading, warm and high readability at mobile scale. One isolated prop on a VERTICAL 3:4 PORTRAIT transparent RGBA canvas (960x1280), the prop centered horizontally with its center at about y=42%, 12% margin on every side, no cast shadow, no haze, no ground, no decorative particles, no logo, watermark, UI or scenery. Same rendering language as the existing props of this game (gold heart padlock, caramel pudding, gift box, envelope, peach plush).
+
+A handmade index card from the grandmother's desk: thick cream card with rounded corners, a hand-drawn border of tiny hearts and red-thread loops in red and pink pencil, a small paper clip at the top holding a tiny faded polaroid of ten blank smiling silhouettes. The writing area is BLANK (the game overlays the text '恋爱补习班——十位会员，七夕之前，促成三对。'). A little coffee ring stain in one corner. No letters, no numerals.
