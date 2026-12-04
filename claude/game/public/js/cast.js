@@ -23,9 +23,10 @@ export const CAST = {
   player: { name: '男主', color: '#6b7a8f' },
   taoyin: {
     name: '小桃', full: '桃音', color: '#ff7aa8',
-    // B 版定稿（1204_桃音美术/桃音_B版定稿）：ghost＝手机里的 Q 版；spirit＝第一章刚登场的幽灵（人形图＋半透明，B 版还没有专门的幽灵图）；human_*＝人形四套衣服
+    // B 版定稿（1204_桃音美术/桃音_B版定稿）：ghost＝手机里的 Q 版（05_Q版_小翅膀：衬衫 W1 / T 恤 W2 / 连衣裙 W3 / 卫衣 W4，按场合自动换，见 ui.js taoyinOutfit）；spirit＝第一章刚登场的幽灵（人形图＋半透明，B 版还没有专门的幽灵图）；human_*＝人形四套衣服
     art: {
-      ghost: 'assets/taoyin_ghost.webp', spirit: 'assets/taoyin_human.webp', ghost_t: 'assets/taoyin_ghost_t.webp', q: 'assets/taoyin_face.webp',
+      ghost: 'assets/taoyin_ghost.webp', spirit: 'assets/taoyin_human.webp', ghost_t: 'assets/taoyin_ghost_t.webp',
+      ghost_dress: 'assets/taoyin_ghost_dress.webp', ghost_hoodie: 'assets/taoyin_ghost_hoodie.webp', q: 'assets/taoyin_face.webp',
       human: 'assets/taoyin_human.webp', human_t: 'assets/taoyin_human_t.webp',
       human_dress: 'assets/taoyin_human_dress.webp', human_ivory: 'assets/taoyin_human_ivory.webp',
     },

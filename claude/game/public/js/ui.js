@@ -1,6 +1,7 @@
 // 界面层：背景、立绘、对话框、选项、卡片、提示、聊天浮层
 import { CAST } from './cast.js';
 import { G, logLine } from './state.js';
+import { eventToday, dayToDate } from './sim.js';
 
 export const $ = s => document.querySelector(s);
 export const UI = { fast: false, waiting: null };
@@ -49,12 +50,21 @@ export function showSprite(id, form = '', pos = 'center') {
   const c = CAST[id]; if (!c) return;
   let el = document.querySelector(`.sprite[data-id="${id}"]`);
   if (!el) { el = document.createElement('div'); el.dataset.id = id; $('#sprites').appendChild(el); }
+  if (id === 'taoyin' && (!form || form === 'ghost')) form = taoyinOutfit();
   const ghost = id === 'taoyin' && !String(form).startsWith('human');
   const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : c.art;
   el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph');
   el.style.left = (POS[pos] ?? Number(pos) ?? 50) + '%';
   el.style.setProperty('--c', c.color);
   el.innerHTML = art ? `<img src="${art}" alt="${esc(c.name)}">` : `<div class="sil"></div><div class="sil-name">${esc(c.name)}</div><div class="sil-tag">立绘待补</div>`;
+}
+// 小桃 Q 版（小翅膀版）按场合换衣服：节日章节穿连衣裙、冬天（12–2 月）穿卫衣，其余衬衫。剧本写死形态（ghost_t 等）时不换
+const FESTIVE = new Set(['ch6', 'ch8', 'ch9', 'ch10']);
+export function taoyinOutfit() {
+  const s = G.sim; if (!s) return 'ghost';
+  if (FESTIVE.has(eventToday(s)?.id)) return 'ghost_dress';
+  const m = dayToDate(s.day).getUTCMonth() + 1;
+  return m === 12 || m <= 2 ? 'ghost_hoodie' : 'ghost';
 }
 export function hideSprite(id) { document.querySelector(`.sprite[data-id="${id}"]`)?.remove(); }
 export function clearSprites() { $('#sprites').innerHTML = ''; }
