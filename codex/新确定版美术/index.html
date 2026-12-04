@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="《心动补习班》五位女会员的角色立绘、衣装、动作和表情展览。">
+  <title>女会员展览 · 心动补习班</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script src="gallery-data.js" defer></script>
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#roster">跳到角色选择</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html"><span aria-hidden="true">♡</span> 心动补习班</a>
+      <a href="#assets">立绘图集</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>女会员展览</h1>
+      <p>选择一位会员，查看她的常态立绘、衣装与表情。</p>
+    </header>
+    <nav aria-label="女会员" id="roster" class="roster"></nav>
+    <section id="feature" class="feature" aria-labelledby="member-name">
+      <button id="hero-art" class="hero-art" type="button" aria-label="放大当前立绘"><img id="hero-image" width="1024" height="1536" alt=""></button>
+      <div class="profile">
+        <p id="member-type" class="type"></p>
+        <h2 id="member-name"></h2>
+        <p id="member-meta" class="meta"></p>
+        <blockquote id="member-quote"></blockquote>
+        <p id="member-bio" class="bio"></p>
+        <div id="traits" class="traits" aria-label="角色特点"></div>
+        <div class="profile-links">
+          <button id="hero-zoom" class="button primary" type="button">查看立绘</button>
+          <a id="original" class="button secondary" href="#" target="_blank" rel="noopener">打开原图</a>
+        </div>
+      </div>
+    </section>
+    <section id="assets" class="assets" aria-labelledby="gallery-heading">
+      <div class="assets-header">
+        <h2 id="gallery-heading">立绘图集</h2>
+        <div id="filters" class="filters" aria-label="按素材类别筛选"></div>
+      </div>
+      <div id="variants" class="variants"></div>
+    </section>
+    <noscript><p>启用 JavaScript 可在展览中切换角色。<a href="README.md">查看素材目录</a></p></noscript>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-inner">
+      <div class="viewer-header"><strong id="viewer-title"></strong><button id="close-viewer" type="button" aria-label="关闭预览">关闭</button></div>
+      <img id="viewer-image" alt="">
+      <a id="viewer-original" href="#" target="_blank" rel="noopener">打开原图</a>
+    </div>
+  </dialog>
+</body>
+</html>
