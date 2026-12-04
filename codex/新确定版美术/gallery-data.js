@@ -11,7 +11,10 @@ window.HEART_EXHIBIT = [
     accent: "#933b49",
     tint: "#fde9e6",
     assets: [
-      {"kind":"base","title":"常态立绘","path":"苏糖/当前立绘/S01.png"},
+      {"kind":"base","title":"舞台常态","path":"女会员实装立绘/su_tang_neutral.png"},
+      {"kind":"confession","title":"告白","path":"女会员实装立绘/su_tang_confession.png"},
+      {"kind":"expression","title":"舞台 · 害羞","path":"女会员实装立绘/su_tang_shy.png"},
+      {"kind":"expression","title":"舞台 · 慌张","path":"女会员实装立绘/su_tang_reaction.png"},
       {"kind":"outfit","title":"衣装候选 1","path":"苏糖/衣装候选/S02.png"},
       {"kind":"outfit","title":"衣装候选 2","path":"苏糖/衣装候选/S03.png"}
     ]
@@ -28,7 +31,10 @@ window.HEART_EXHIBIT = [
     accent: "#9b4648",
     tint: "#fce8e9",
     assets: [
-      {"kind":"base","title":"常态立绘","path":"唐可可/当前立绘/K01.png"},
+      {"kind":"base","title":"舞台常态","path":"女会员实装立绘/tang_keke_neutral.png"},
+      {"kind":"confession","title":"告白","path":"女会员实装立绘/tang_keke_confession.png"},
+      {"kind":"expression","title":"舞台 · 害羞","path":"女会员实装立绘/tang_keke_shy.png"},
+      {"kind":"expression","title":"舞台 · 失落","path":"女会员实装立绘/tang_keke_reaction.png"},
       {"kind":"outfit","title":"衣装候选 1","path":"唐可可/衣装候选/K02.png"},
       {"kind":"outfit","title":"衣装候选 2","path":"唐可可/衣装候选/K03.png"}
     ]
@@ -45,7 +51,11 @@ window.HEART_EXHIBIT = [
     accent: "#893b52",
     tint: "#f7e5e9",
     assets: [
-      {"kind":"base","title":"常态立绘","path":"温宁/fullbody.png"},
+      {"kind":"base","title":"舞台常态","path":"女会员实装立绘/wen_ning_neutral.png"},
+      {"kind":"confession","title":"告白","path":"女会员实装立绘/wen_ning_confession.png"},
+      {"kind":"expression","title":"舞台 · 害羞","path":"女会员实装立绘/wen_ning_shy.png"},
+      {"kind":"expression","title":"舞台 · 困惑","path":"女会员实装立绘/wen_ning_reaction.png"},
+      {"kind":"source","title":"原始全身立绘","path":"温宁/fullbody.png"},
       {"kind":"outfit","title":"墨黑挂脖泳装与象牙裙裤","path":"温宁/outfits/10/standing.png"},
       {"kind":"outfit","title":"莓红缎面吊带裙","path":"温宁/outfits/02/standing.png"},
       {"kind":"outfit","title":"象牙丝巾与折扇","path":"温宁/outfits/03/standing.png"},
@@ -82,22 +92,30 @@ window.HEART_EXHIBIT = [
     accent: "#436449",
     tint: "#e8efe3",
     assets: [
-      {"kind":"base","title":"常态立绘","path":"阮梨/当前立绘/F08.png"}
+      {"kind":"base","title":"舞台常态","path":"女会员实装立绘/ruan_li_neutral.png"},
+      {"kind":"confession","title":"告白","path":"女会员实装立绘/ruan_li_confession.png"},
+      {"kind":"expression","title":"舞台 · 害羞","path":"女会员实装立绘/ruan_li_shy.png"},
+      {"kind":"expression","title":"舞台 · 闹别扭","path":"女会员实装立绘/ruan_li_reaction.png"}
     ]
   },
   {
-    id: "shirasaki-satsuki",
-    name: "白崎咲月",
+    id: "bai-yingyue",
+    previousId: "shirasaki-satsuki",
+    name: "白映月",
     age: 24,
     job: "活动文案编辑",
-    type: "对接近有戒心",
+    type: "对男性接近有戒心",
     quote: "慢一点。你先问我愿不愿意。",
     bio: "她会把一句「改天一起吃饭」改成一条写明日期、地点、也给人留下拒绝余地的邀约。初见时，她更愿意选公开场合，等相处舒服了，再按自己的节奏靠近。",
     traits: ["需要明确的边界","习惯先确认安排","按自己的节奏靠近"],
     accent: "#724960",
     tint: "#efe7ef",
     assets: [
-      {"kind":"base","title":"常态立绘","path":"白崎咲月/fullbody.png"},
+      {"kind":"base","title":"舞台常态","path":"女会员实装立绘/bai_yingyue_neutral.png"},
+      {"kind":"confession","title":"告白","path":"女会员实装立绘/bai_yingyue_confession.png"},
+      {"kind":"expression","title":"舞台 · 害羞","path":"女会员实装立绘/bai_yingyue_shy.png"},
+      {"kind":"expression","title":"舞台 · 警觉","path":"女会员实装立绘/bai_yingyue_reaction.png"},
+      {"kind":"source","title":"原始全身立绘","path":"白崎咲月/fullbody.png"},
       {"kind":"outfit","title":"防晒衣","path":"白崎咲月/outfits/10/standing.png"},
       {"kind":"outfit","title":"银蓝短款夏装","path":"白崎咲月/outfits/02/standing.png"},
       {"kind":"outfit","title":"银紫短褶","path":"白崎咲月/outfits/03/standing.png"},

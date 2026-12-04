@@ -3,10 +3,11 @@
   const people = window.HEART_EXHIBIT;
   const $ = selector => document.querySelector(selector);
   const roster = $("#roster");
+  const lineup = $("#lineup-people");
   const filters = $("#filters");
   const variants = $("#variants");
   const viewer = $("#viewer");
-  const categoryNames = { all: "全部", outfit: "衣装", pose: "动作", expression: "表情", motion: "动态" };
+  const categoryNames = { all: "全部", confession: "告白", expression: "表情", outfit: "衣装", pose: "动作", motion: "动态", source: "原画" };
   let current = people.find(person => person.id === "wen-ning");
   let activeFilter = "all";
   let returnFocus;
@@ -84,6 +85,10 @@
     renderFilters();
     renderVariants();
   };
+  const selectFromGallery = person => {
+    select(person);
+    try { history.replaceState(null, "", "#" + person.id); } catch { /* Local files can restrict history changes. */ }
+  };
   for (const person of people) {
     const button = make("button", "member");
     button.type = "button";
@@ -93,20 +98,28 @@
     const thumb = make("span", "member-thumb");
     thumb.append(picture(person.assets[0].path, ""));
     button.append(thumb, make("span", "member-name", person.name));
-    button.addEventListener("click", () => {
-      select(person);
-      try { history.replaceState(null, "", "#" + person.id); } catch { /* The gallery also opens from local files. */ }
-    });
+    button.addEventListener("click", () => selectFromGallery(person));
     roster.append(button);
+    const comparison = make("button", "lineup-person");
+    comparison.type = "button";
+    comparison.setAttribute("aria-label", "查看" + person.name + "的档案");
+    comparison.append(picture(person.assets[0].path, ""), make("span", "", person.name));
+    comparison.addEventListener("click", () => {
+      selectFromGallery(person);
+      $("#hero-art").focus();
+    });
+    lineup.append(comparison);
   }
   $("#hero-art").addEventListener("click", () => open(current.assets[0]));
   $("#hero-zoom").addEventListener("click", () => open(current.assets[0]));
   $("#close-viewer").addEventListener("click", () => viewer.close());
   viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
   viewer.addEventListener("close", () => { if (returnFocus) returnFocus.focus(); });
+  const findByHash = () => people.find(person => "#" + person.id === location.hash ||
+    (person.previousId && "#" + person.previousId === location.hash));
   window.addEventListener("hashchange", () => {
-    const person = people.find(item => "#" + item.id === location.hash);
+    const person = findByHash();
     if (person) select(person);
   });
-  select(people.find(person => "#" + person.id === location.hash) || current);
+  select(findByHash() || current);
 })();

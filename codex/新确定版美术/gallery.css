@@ -77,7 +77,11 @@ img {
   vertical-align: -.06em;
   margin-right: 3px;
 }
-.header-inner>a:last-child {
+.header-links {
+  display: flex;
+  gap: 15px;
+}
+.header-links a {
   font-size: .9rem;
   color: var(--muted);
 }
@@ -240,6 +244,46 @@ img {
   background: #fff;
 }
 
+.lineup {
+  margin-block: 30px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+.lineup h2 {
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+}
+.lineup-people {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #f6ecef;
+}
+.lineup-person {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.lineup-person img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+}
+.lineup-person span {
+  display: block;
+  padding-block: 7px;
+  background: #fff6f9;
+  font-size: .85rem;
+  font-weight: 680;
+}
+.lineup-person:hover span {
+  color: var(--accent);
+}
 .assets {
   padding: 34px 0 43px;
 }
@@ -416,6 +460,15 @@ dialog: :backdrop {
   }
   .assets {
     padding-top: 25px;
+  }
+  .lineup {
+    padding: 12px;
+  }
+  .lineup-people {
+    gap: 2px;
+  }
+  .lineup-person span {
+    font-size: .72rem;
   }
 }
 
