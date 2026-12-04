@@ -20,11 +20,14 @@ const BG = {
   city_night: { ...I('city_night'), drawn: ['night'] }, xmas: { ...I('xmas'), drawn: ['night'] },
   sweets: I('sweets'), tanabata: { ...I('tanabata'), drawn: ['night'] },
   // 时段差分
-  agency_rest_night: I('agency_rest_night'), agency_night: I('agency_rest_night'),   // 婚介所夜景只有休息区机位
+  agency_rest_night: I('agency_rest_night'), agency_night: I('agency_night'),     // 咨询区夜景（12/4 Codex 补缺）
   room_night: I('room_night'), room_dark: I('room_night'), park_dusk: I('park_dusk'),
   // 约会地点（VENUES 的中文名）与剧本里的中文键
-  '桌游店': I('boardgame'), '甜品店': I('sweets'), '电玩城': I('arcade'), '公园散步': I('park'),
-  '游乐园': I('amusement'), '便利店夜宵': { ...I('konbini'), drawn: ['night'] }, '咖啡馆': I('buffet'),
+  '桌游店': I('boardgame'), '甜品店': I('dessert_shop'), '电玩城': I('arcade'), '公园散步': I('park'),
+  '游乐园': I('amusement'), '便利店夜宵': { ...I('konbini'), drawn: ['night'] }, '咖啡馆': I('cafe'),
+  '健身房': I('gym'), '展览・写生': I('exhibit'), '高级餐厅': I('fine_dining'),
+  // 12/4 Codex 补缺：约会地点、日常甜品店（节日用 sweets）、告白通用底图
+  gym: I('gym'), exhibit: I('exhibit'), fine_dining: I('fine_dining'), cafe: I('cafe'), dessert_shop: I('dessert_shop'), confession: I('confession'),
   game:        { ph: '游戏画面《星界远征》', grad: '#0c2461,#6a89cc' },
   festival:    { ph: '节日活动会场', grad: '#ff9ff3,#feca57' },
   black:       { grad: '#000,#000' },
@@ -163,20 +166,40 @@ export async function card(c1, c2, c3 = '') {
 }
 // 有图的 CG：标题 → 图（竖版 9:16）。没登记的画占位
 // prop：Codex 道具图（缺项补绘 PR01–05），浮在当前背景上方，不是整张 CG
+// 剧情 CG（codex/美术/剧情CG，941×1672 竖图）。text＝游戏叠在卡片、信纸上的字：at 是字块中心（占原图的百分比），w 是宽度，rot 是倾斜角
+const C = k => `assets/cg/${k}.webp`;
 const CG = {
-  '神圣降临': 'assets/cg/descend.webp',     // 第一章：玩家第一次见到桃音（B 版定稿 06_神圣降临CG/_02）
-  '七夕约定': { prop: 'assets/prop/lock.webp' },
-  '命运的相遇': { prop: 'assets/prop/cakebox.webp' },
-  '最大的布丁，加焦糖': { prop: 'assets/prop/pudding.webp' },
-  '奶奶的信': { prop: 'assets/prop/letter.webp' },
-  '神界代理人': { prop: 'assets/prop/plush.webp' },
+  '神圣降临': { img: C('descend') },               // 第一章：玩家第一次见到桃音（B 版定稿 06_神圣降临CG/_02）
+  '七夕约定': { img: C('qixi_pact') },
+  '命运的相遇': { img: C('fated_meeting') },
+  '奶奶的特别企划': { img: C('grandma_plan'), text: '恋爱补习班\n十位会员，七夕之前，\n促成三对。', at: [44, 52.5], w: 50, rot: -7 },
+  '首次集体午餐': { img: C('first_lunch') },
+  '圣诞贺卡': { img: C('christmas_card'), text: '圣诞快乐，\n我最靠谱的\n搭档！', at: [66, 50], w: 34, rot: -1, cls: 'crayon' },
+  '神界代理人': { img: C('arcade_plush') },
+  '第一次人形': { img: C('first_human') },           // 第七章・公园
+  '第一次人形・便利店': { img: C('first_human_konbini') },   // 小桃羁绊支线
+  '最大的布丁，加焦糖': { img: C('pudding') },
+  '奶奶的信': { img: C('grandma_letter'), text: '谢谢你照顾这家婚介所，\n也谢谢你照顾\n那个不懂恋爱的小爱神。', at: [57, 52], w: 52, rot: -5 },
+  '第零次告白': { img: C('zeroth_confession') },
 };
+// cg-frame 和原图同比例、贴着舞台高度居中（细长手机上左右裁掉一点），叠字的百分比坐标才对得上
+const frame = inner => `<div class="cg-frame">${inner}</div>`;
 export async function showCg(title, desc) {
   const el = $('#cg'), c = CG[title];
-  el.classList.toggle('prop', !!c?.prop);
-  el.innerHTML = typeof c === 'string' ? `<img class="cg-img" src="${c}" alt="${esc(title)}">`
-    : c?.prop ? `<div class="cg-prop"><img src="${c.prop}" alt="${esc(title)}"><b>${esc(title)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div>`
+  el.classList.remove('prop', 'photo');
+  el.innerHTML = c ? frame(`<img class="cg-img" src="${c.img}" alt="${esc(title)}">${c.text ? `<div class="cg-text ${c.cls || ''}" style="left:${c.at[0]}%;top:${c.at[1]}%;width:${c.w}%;transform:translate(-50%,-50%) rotate(${c.rot || 0}deg)">${esc(c.text)}</div>` : ''}`)
     : `<div class="cg-ph"><b>CG・${esc(title)}</b>${esc(desc || '')}<br><small>（CG 待补）</small></div>`;
+  el.classList.remove('hidden');
+}
+// 第十章合影：底图＋没脱单的会员（后排）＋三对情侣（前排挨着站）＋男主和小桃，最后盖透明相框。按当前存档的实际配对排
+export function showPhoto({ couples = [], singles = [], caption = '', tao = 'ghost' }) {
+  const el = $('#cg');
+  const art = (id, form) => id === 'player' ? CAST.player.art : id === 'taoyin' ? (CAST.taoyin.art[tao] || CAST.taoyin.art.ghost) : (CAST[id]['art_' + form] || CAST[id].art);
+  const row = (ids, cls, form, m) => ids.map((id, i) => `<img class="ph-${cls}" style="left:${ids.length > 1 ? m + (100 - 2 * m) * i / (ids.length - 1) : 50}%;z-index:${(cls === 'front' ? 30 : 10) - Math.round(Math.abs(i - (ids.length - 1) / 2))}" src="${art(id, form)}" alt="">`).join('');
+  const front = couples.flatMap(([a, b]) => [a, b]);   // 情侣成对站前排；老板站后排正中，不拆散任何一对
+  const back = [...singles]; back.splice(Math.ceil(back.length / 2), 0, 'player');
+  el.classList.remove('prop'); el.classList.add('photo');
+  el.innerHTML = frame(`<img class="cg-img" src="${C('family_photo_bg')}" alt="">${row(back, 'back', '', back.length > 3 ? 16 : 26)}${row(front, 'front', 'shy', 17)}<img class="ph-tao" src="${art('taoyin')}" alt=""><img class="ph-frame" src="${C('family_photo_frame')}" alt=""><div class="ph-cap">${esc(caption)}</div>`);
   el.classList.remove('hidden');
 }
 export function hideCg() { $('#cg').classList.add('hidden'); }

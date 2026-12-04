@@ -275,13 +275,12 @@ export const CAST = {
 };
 
 export const MEMBER_IDS = ['chen_mo', 'gu_yanchuan', 'lu_yang', 'xu_zhiyuan', 'shen_yizhou', 'su_tang', 'tang_keke', 'wen_ning', 'ruan_li', 'bai_yingyue'];
-// 表情差分：@show 角色:shy / :reaction / :confession；剧本里的 panic、sad、angry 等负向情绪也走 reaction（见 ui.js）。
-// 男会员差分出图后把 id 加进来即可（提示词见仓库 common/男会员生图提示词_Claude_2026-12-04_19-33-01）。
-export const EXPR_READY = ['su_tang', 'tang_keke', 'wen_ning', 'ruan_li', 'bai_yingyue'];
-for (const id of EXPR_READY) for (const f of ['shy', 'reaction', 'confession']) CAST[id]['art_' + f] = `assets/${id}_${f}.webp`;
-
 export const MEN = MEMBER_IDS.filter(id => CAST[id].gender === 'm');
 export const WOMEN = MEMBER_IDS.filter(id => CAST[id].gender === 'f');
+// 表情差分：@show 角色:shy / :reaction / :confession；剧本里的 panic、sad、angry 等负向情绪也走 reaction（见 ui.js）。
+export const EXPR_READY = MEMBER_IDS;   // 12/4 晚：男会员四态也到齐了（codex/新确定版美术/男会员实装立绘，许知远、沈一舟用 v2）
+for (const id of EXPR_READY) for (const f of ['shy', 'reaction', 'confession']) CAST[id]['art_' + f] = `assets/${id}_${f}.webp`;
+
 
 // 剧本里的称呼 → 角色 id
 export const SPEAKER_ALIAS = {

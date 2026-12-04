@@ -19,14 +19,13 @@
 @return
 
 ## confess 告白
-@bg city_night
+@bg confession
 @clear
 @show {M}:confession l2
 @show {F}:confession r2
 @if !quiet
 桃音（手机）：老板！老板！快、快看！
 @endif
-@cg 告白|{BY}和{OTHER}（每一对的专属告白 CG 由美术组补，试验版用通用演出）
 {BY}：……{OTHER}。
 {OTHER}：嗯？
 @if OTHER=="温宁"
@@ -41,7 +40,6 @@
 @wait 800
 {OTHER}：……
 {OTHER}：{YESLINE}
-@cgend
 @fx flash
 @ui 心之锁亮起了一格！
 桃音（手机）：{RECALL}

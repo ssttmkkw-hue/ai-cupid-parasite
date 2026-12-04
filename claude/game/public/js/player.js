@@ -1,6 +1,6 @@
 // 剧本播放器：执行 dsl.js 解析出的节点
 import { parseScript, indexScenes } from './dsl.js';
-import { CAST, SPEAKER_ALIAS, displayName } from './cast.js';
+import { CAST, SPEAKER_ALIAS, displayName, MEMBER_IDS } from './cast.js';
 import { G, save, pushChat } from './state.js';
 import * as U from './ui.js';
 import * as S from './sim.js';
@@ -164,6 +164,13 @@ async function exec(n) {
       const id = idOf(who) || 'taoyin';
       const mo = addMoment({ kind: 'bond', key: 'm_' + t, title: t, line, by: who, a: id });
       if (mo) { U.hideDialog(); await showMoment(mo); }
+      return null;
+    }
+    case 'photo': {              // @photo 说明文字：第十章合影，按当前存档的三对排（ui.js showPhoto）
+      const cs = G.sim.couples.map(c => CAST[c.a].gender === 'm' ? [c.a, c.b] : [c.b, c.a]);
+      const inC = new Set(cs.flat());
+      U.hideDialog(); U.clearSprites();
+      U.showPhoto({ couples: cs, singles: MEMBER_IDS.filter(id => !inC.has(id)), caption: sub(a), tao: U.taoyinOutfit() });
       return null;
     }
     case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }

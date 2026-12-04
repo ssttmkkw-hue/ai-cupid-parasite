@@ -214,3 +214,18 @@ button { font: inherit; cursor: pointer; border: 0; }
 
 /* 有选项时提示条挪到下方，不压住选项标题（试玩报告 U3） */
 #stage:has(#choices:not(.hidden):not(:empty)) #toasts { top: auto; bottom: 36cqh; }
+
+/* 剧情 CG 框：与原图同比例、贴舞台高度居中，叠字用原图百分比坐标 */
+#cg .cg-frame { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 941 / 1672; transform: translateX(-50%); }
+#cg .cg-frame .cg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+#cg .cg-text { position: absolute; font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", serif; color: #5b3b2b; font-size: 4.6cqw; line-height: 1.65; text-align: center; white-space: pre-line; opacity: 0; animation: cgtext .9s ease-out .9s forwards; text-shadow: 0 0 1px rgba(91,59,43,.3); }
+#cg .cg-text.crayon { color: #c23a3a; font-weight: bold; font-size: 5cqw; }
+@keyframes cgtext { to { opacity: 1; } }
+/* 合影 */
+#cg.photo .ph-back, #cg.photo .ph-front, #cg.photo .ph-tao { position: absolute; transform: translateX(-50%); animation: phin .9s ease-out; }
+@keyframes phin { from { opacity: 0; } to { opacity: 1; } }
+#cg.photo .ph-back { height: 27%; bottom: 35%; filter: brightness(.95); }
+#cg.photo .ph-front { height: 35%; bottom: 14%; }
+#cg.photo .ph-tao { z-index: 15; height: 15%; bottom: 59%; left: 50%; filter: drop-shadow(0 0 .4cqw #fff) drop-shadow(0 0 .4cqw #fff); }
+#cg.photo .ph-frame { z-index: 40; position: absolute; inset: 0; width: 100%; height: 100%; }
+#cg.photo .ph-cap { z-index: 41; position: absolute; left: 10%; right: 10%; bottom: 7.2%; text-align: center; font-family: "KaiTi", "STKaiti", serif; color: #6b4a3a; font-size: 3.6cqw; }
