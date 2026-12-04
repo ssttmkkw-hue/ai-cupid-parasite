@@ -47,12 +47,15 @@ export function setBg(key, mod = '') {
 
 // ───────── 立绘 ─────────
 const POS = { left: 16, center: 50, right: 84, l2: 34, r2: 66 };
+// 会员表情差分只有 shy / reaction / confession 三张，剧本里的负向情绪统一落到 reaction
+const NEG = new Set(['panic', 'sad', 'angry', 'annoyed', 'confused', 'worried', 'cold', 'pout', 'surprised']);
 export function showSprite(id, form = '', pos = 'center') {
   const c = CAST[id]; if (!c) return;
   let el = document.querySelector(`.sprite[data-id="${id}"]`);
   if (!el) { el = document.createElement('div'); el.dataset.id = id; $('#sprites').appendChild(el); }
   if (id === 'taoyin' && (!form || form === 'ghost')) form = taoyinOutfit();
   const ghost = id === 'taoyin' && !String(form).startsWith('human');
+  if (id !== 'taoyin' && NEG.has(form)) form = 'reaction';
   const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : (c['art_' + form] || c.art);
   el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph');
   el.style.left = (POS[pos] ?? Number(pos) ?? 50) + '%';

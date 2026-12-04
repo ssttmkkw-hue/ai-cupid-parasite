@@ -21,17 +21,21 @@
 ## confess 告白
 @bg city_night
 @clear
-@show {BY} l2
-@show {OTHER} r2
+@show {M}:confession l2
+@show {F}:confession r2
 @if !quiet
 桃音（手机）：老板！老板！快、快看！
 @endif
 @cg 告白|{BY}和{OTHER}（每一对的专属告白 CG 由美术组补，试验版用通用演出）
 {BY}：……{OTHER}。
 {OTHER}：嗯？
-@if OTHER=="乔奕"
-乔奕：……你要说什么，你先说。
-乔奕：先说的人就输了。所以你先说。
+@if OTHER=="温宁"
+温宁：……等一下。我先确认一下心跳。
+温宁：……很快。好，你说吧。
+@endif
+@if OTHER=="白映月"
+白映月：……你要说什么，可以慢慢说。
+白映月：我不走。
 @endif
 {BY}：{BYLINE}
 @wait 800

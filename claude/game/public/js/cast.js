@@ -1,5 +1,6 @@
 // 《心动补习班》角色数据。人设来源：仓库 chatgpt/03_男性角色档案、04_女性角色档案、05_爱神桃音、06_恋爱障碍与隐藏判定。
-// 美术来源：codex/ 首批候选图。art 为空的角色用占位剪影。
+// 美术来源：codex/新确定版美术（12/4：女会员实装立绘四态、男会员常态候选）。art 为空的角色用占位剪影。
+// 阵容 12/4 按 Codex 定案：乔奕→温宁（F06）、宋眠→白映月（F11）。两人的台词和规则是 Claude 按角色卡写的，等 ChatGPT 改稿。
 // obstacles：复合恋爱障碍（5 条），key 标记的是「告白前必须松动」的关键障碍。
 // kw：离线模式下判断玩家这句话说中哪条障碍用的关键词。
 // rules：隐藏判定（引擎执行），text 是小桃「感知」后显示的说明。
@@ -73,12 +74,12 @@ export const CAST = {
     ],
     rules: [
       { id: 'flatter', text: '对刻意讨好保持警惕，太殷勤反而扣分', when: { tag: 'fancy' }, self: { affinity: -3 } },
-      { id: 'chaos', text: '被打乱计划时先慌，但和随性的人在一起会意外心动', when: { partnerIn: ['su_tang', 'song_mian'] }, self: { spark: 6 }, obst: { 3: 6 } },
+      { id: 'chaos', text: '被打乱计划时先慌，但和随性的人在一起会意外心动', when: { partnerIn: ['su_tang'] }, self: { spark: 6 }, obst: { 3: 6 } },
       { id: 'quiet', text: '安静、能好好说话的地方加分', when: { tag: 'quiet' }, self: { trust: 4 } },
       { id: 'compete', text: '有输赢的地方会认真起来', when: { tag: 'compete' }, self: { spark: 3 } },
     ],
     like: ['quiet', 'art'],
-    potential: ['qiao_yi', 'tang_keke'],
+    potential: ['wen_ning', 'tang_keke'],
     offline: ['我需要更多数据。', '这个建议……我记下来了，回去做个评估。', '你的意思是，不用流程？', '样本还不够。'],
     confess: { say: "我做了很多评估。结论是——评估不重要。我喜欢你。", yes: "……那你的计划表里，下周六写我的名字。" },
     charm: { heart: "对方把感受说得清楚直接、不用他猜；被临时拉去一个计划外的小冒险", hk: ["直说", "坦白", "临时", "突然", "走一段", "我想"], mine: "含糊的「哦」「随便」；被说像在做报告、在面试", mk: ["随便", "都行", "哦", "数据", "评分"] },
@@ -99,10 +100,10 @@ export const CAST = {
       { id: 'sport', text: '运动场合精神满满，好感涨得快', when: { tag: 'sport' }, self: { affinity: 4, spark: 3 } },
       { id: 'mess', text: '一起狼狈一次（游乐园、意外）后反而更亲近', when: { tag: 'thrill' }, self: { trust: 6 }, obst: { 2: 8 } },
       { id: 'sweet', text: '甜食场合会犹豫，但被拉着吃一口时心动', when: { tag: 'sweet' }, self: { spark: 4, affinity: -1 } },
-      { id: 'compete', text: '和不服输的人较劲时火花很大', when: { partnerIn: ['qiao_yi'] }, self: { spark: 6 } },
+      { id: 'unseen', text: '对方完全看不出他帅，他反而第一次在意「她到底怎么看我」', when: { partnerIn: ['wen_ning'] }, self: { spark: 6 }, obst: { 0: 6 } },
     ],
     like: ['sport', 'thrill'],
-    potential: ['su_tang', 'qiao_yi', 'song_mian'],
+    potential: ['su_tang', 'wen_ning'],
     offline: ['自律！健康！帅气！', '要不要一起跑个五公里？', '嗯……这个角度不太上镜。', '你说的有道理，但是我还是想再看看。'],
     confess: { say: "我现在发型乱了，脸也红了……但我还是想现在说。我喜欢你。", yes: "等一下，我先确认一下发型——算了。我也喜欢你！" },
     charm: { heart: "看到他狼狈的样子也不在意，甚至觉得可爱；一起运动出汗", hk: ["没关系", "可爱", "帽子", "一起跑", "运动", "狼狈", "怕"], mine: "只盯着他的外表评价；催他、不给他整理的时间", mk: ["好帅", "好看", "发型", "衣服", "快点"] },
@@ -125,7 +126,7 @@ export const CAST = {
       { id: 'pref', text: '被问「你自己想去哪」时会愣住，然后真的开始想', when: { tag: 'daily' }, obst: { 1: 5 } },
     ],
     like: ['sweet', 'daily'],
-    potential: ['tang_keke', 'ruan_li', 'song_mian'],
+    potential: ['tang_keke', 'ruan_li', 'wen_ning', 'bai_yingyue'],
     offline: ['我都可以的。', '你要不要喝点热水？', '她舒服就好。', '我的话……我还真没想过。'],
     confess: { say: "这次不是「都可以」。我想要的，是你。", yes: "……那以后，也让我照顾你一次。我也是。" },
     charm: { heart: "对方反过来照顾他；被认真问「你自己想要什么」", hk: ["你想", "你喜欢", "给你", "请你", "照顾你", "你呢"], mine: "理所当然地接受他的全部照顾；什么都让他决定", mk: ["你决定", "都听你", "你安排", "帮我"] },
@@ -148,7 +149,7 @@ export const CAST = {
       { id: 'busy', text: '人多的活动会让他想退会', when: { tag: 'busy' }, self: { affinity: -3 } },
     ],
     like: ['art', 'walk'],
-    potential: ['su_tang', 'song_mian'],
+    potential: ['su_tang', 'bai_yingyue'],
     offline: ['可以潜水吗？', '嗯。', '……我一个人也挺好的。', '下次的话，也不是不行。'],
     confess: { say: "那个地方……以后，想一直带你去。", yes: "……嗯。下次散步，也叫上我。" },
     charm: { heart: "并排走、各做各的也很自在；不追问以后", hk: ["散步", "走走", "安静", "不用", "随意", "各自", "看看"], mine: "排满的日程、「以后每周都要这样」", mk: ["每周", "以后", "计划", "每天", "必须"] },
@@ -201,28 +202,28 @@ export const CAST = {
     confess: { say: "这一点都不像漫画……但是，我喜欢你，就现在。", yes: "……比漫画里还好。我也喜欢你。" },
     charm: { heart: "不完美但真心的小浪漫；搞砸了也能一起笑出来", hk: ["没关系", "一起", "真心", "笑", "关东煮", "搞砸", "慢慢"], mine: "照搬漫画台词、刻意摆姿势；被说幼稚、不现实", mk: ["幼稚", "现实点", "漫画", "摆拍", "标准"] },
   },
-  qiao_yi: {
-    name: '乔奕', age: 24, job: '体育活动策划', type: '傲娇系', color: '#e0525b', gender: 'f',
-    art: 'assets/qiao_yi.webp',
-    quote: '先表白的人就输了！',
-    persona: '独立直接不服输，五公里 22 分，说反话，吃醋不承认，嘴上拒绝约会却认真挑衣服。会叫陆阳「去皮炸鸡先生」。',
+  wen_ning: {
+    name: '温宁', age: 28, job: '图书管理员', type: '冰山天然系', color: '#8c2f45', gender: 'f',
+    art: 'assets/wen_ning.webp',
+    quote: '喜欢一个人，和喜欢一本书有什么区别？',
+    persona: '图书管理员，冰山天然。表情少、话短、一切按字面理解，听不懂暗示；以为约会就是「一起消磨时间」。总抱着一本精装书。遇到不懂的事会认真去查资料，然后一本正经地报告结论。',
     obstacles: [
-      { t: '胜负欲', kw: ['输赢', '胜负', '输', '赢', '比'], key: true },
-      { t: '害羞说反话', kw: ['反话', '口是心非', '其实', '嘴硬'] },
-      { t: '吃醋不承认', kw: ['吃醋', '在意', '嫉妒'] },
-      { t: '过度解读消息', kw: ['消息', '回复', '已读'] },
-      { t: '想主动却不会主动', kw: ['主动', '开口', '先说'], key: true },
+      { t: '无法识别心动', kw: ['心动', '心跳', '喜欢', '感觉', '分不清'], key: true },
+      { t: '听不懂暗示', kw: ['暗示', '意思', '听懂', '明白', '直说'] },
+      { t: '不理解仪式感', kw: ['仪式', '纪念', '节日', '礼物', '特别'] },
+      { t: '不善表达', kw: ['表达', '说出来', '开口', '告诉'], key: true },
+      { t: '习惯独自解决问题', kw: ['一个人', '帮忙', '依靠', '自己'] },
     ],
     rules: [
-      { id: 'nofirst', text: '「先表白就输了」：她不会先告白。需要对方先开口，或在活动里制造同时说出口的机会', noFirstConfess: true },
-      { id: 'compete', text: '有输赢的场合火花很大', when: { tag: 'compete' }, self: { spark: 7 } },
-      { id: 'romance', text: '太明显的浪漫场合会让她嘴硬、扣好感', when: { tag: 'romance' }, self: { affinity: -3 } },
+      { id: 'literal', text: '含蓄的浪漫她看不懂：浪漫场合心动几乎不涨，但会觉得「对方人很好」', when: { tag: 'romance' }, self: { affinity: 2, spark: -2 } },
+      { id: 'heartbeat', text: '运动或刺激后心跳加快，她会认真研究「这是不是心动」——意外有效', when: { tag: 'sport' }, self: { spark: 5 }, obst: { 0: 6 } },
+      { id: 'quiet', text: '安静、能各自看书的地方，她最自在', when: { tag: 'quiet' }, self: { affinity: 4, trust: 3 } },
     ],
-    like: ['sport', 'compete'],
-    potential: ['gu_yanchuan', 'lu_yang'],
-    offline: ['哈？才不是！', '那你可能得练练。', '我、我只是刚好有空！', '先表白的人就输了！'],
-    confess: { say: "……这局算我输。我喜欢你。", yes: "你、你先说的哦！那我……也、也是。这局算平手！" },
-    charm: { heart: "被当成对手认真较量，输了也不让着她；被激将", hk: ["比", "赌", "输", "赢", "比赛", "不让", "敢不敢", "挑战"], mine: "被温柔地哄、被让着、被对方抢先表白（先说的人就输了）", mk: ["好看", "让你", "喜欢你", "可爱", "温柔", "表白"] },
+    like: ['quiet', 'art'],
+    potential: ['lu_yang', 'xu_zhiyuan', 'gu_yanchuan'],
+    offline: ['……嗯。', '这是暗示吗？我听不出来。', '约会……就是一起消磨时间吧？', '我去查一下资料。'],
+    confess: { say: "我查了很多资料。心跳加快、看不进书、一直想见你……所有资料都说，这叫喜欢。我喜欢你。", yes: "……原来这就是心动。我也是。刚刚确认的。" },
+    charm: { heart: "把话说清楚、不用她猜；对方不在时她才发现自己看不进书", hk: ["直说", "就是", "喜欢你", "想见你", "说清楚", "书", "陪你"], mine: "绕弯子的暗示、等她自己领会；吵闹的场合", mk: ["你懂的", "暗示", "猜", "你说呢", "人多", "热闹"] },
   },
   ruan_li: {
     name: '阮梨', age: 24, job: '咖啡师', type: '天然小恶魔系', color: '#c9a86a', gender: 'f',
@@ -247,32 +248,38 @@ export const CAST = {
     confess: { say: "这个拉花，只给你一个人画。……我好像，只喜欢你。", yes: "诶嘿……那以后，心形拉花只给你一个人画！" },
     charm: { heart: "被当成「特别的那一个」，对方只为她做的小事", hk: ["只", "特别", "唯一", "只给你", "专门", "你一个"], mine: "被说「你对谁都一样」，被归成普通朋友", mk: ["朋友", "大家", "一样", "都这样"] },
   },
-  song_mian: {
-    name: '宋眠', age: 26, job: '自由插画师', type: '慵懒猫系', color: '#9aa8c2', gender: 'f',
-    art: 'assets/song_mian.webp',
-    quote: '谈恋爱还要出门？不能躺着谈吗？',
-    persona: '慵懒、怕麻烦、讨厌被打乱节奏，相亲时会问「每周最多约会一次可以吗」。和苏糖是反差朋友。说话慢，常打哈欠。',
+  bai_yingyue: {
+    name: '白映月', age: 24, job: '活动文案编辑', type: '慢热戒备系', color: '#a87a9c', gender: 'f',
+    art: 'assets/bai_yingyue.webp',
+    quote: '慢一点。你先问我愿不愿意。',
+    persona: '活动文案编辑，说话利落，习惯纠正别人的措辞，会把「改天一起吃饭」改成有日期、有地点、也允许对方改主意的邀约。男性突然靠近、伸手、替她做决定时会本能后退。被真诚感谢时会把笔记本抬高挡住红耳朵。',
     obstacles: [
-      { t: '嫌恋爱麻烦', kw: ['麻烦', '累', '懒', '躺'], key: true },
-      { t: '讨厌打乱节奏', kw: ['节奏', '计划', '临时', '早起'] },
-      { t: '喜欢陪伴但不喜欢社交', kw: ['陪伴', '社交', '人多', '一起待着'] },
-      { t: '遇到困难就放弃', kw: ['放弃', '算了', '坚持', '试试'] },
-      { t: '等别人主动', kw: ['主动', '等', '开口', '先'], key: true },
+      { t: '对突然靠近和碰触本能后退', kw: ['靠近', '碰', '拉', '距离', '后退'], key: true },
+      { t: '把热情读成施压', kw: ['热情', '压力', '催', '逼', '主动'] },
+      { t: '说不清自己需要的距离', kw: ['距离', '需要', '舒服', '说清楚', '边界'] },
+      { t: '对方守约、给她选择后才投入', kw: ['选择', '愿意', '守约', '可以吗', '你决定'], key: true },
+      { t: '用纠正措辞打断话题', kw: ['措辞', '改', '纠正', '说法', '用词'] },
     ],
     rules: [
-      { id: 'freq', text: '一周约会超过一次会觉得累', when: { freqOver: 1 }, self: { affinity: -5 } },
-      { id: 'busy', text: '人多、要早起、要走很远的活动大幅扣分', when: { tag: 'busy' }, self: { affinity: -6 } },
-      { id: 'cozy', text: '能一起安静待着的地方，好感和信任都涨', when: { tag: 'quiet' }, self: { affinity: 4, trust: 4 }, obst: { 2: 6 } },
+      { id: 'public', text: '公开、随时能结束的场合（咖啡馆、散步）她才放松', when: { tag: 'daily' }, self: { trust: 5 }, obst: { 3: 6 } },
+      { id: 'pushy', text: '被安排好一切、被拉着去刺激的地方，会本能后退', when: { tag: 'thrill' }, self: { affinity: -4, trust: -3 } },
+      { id: 'fancy', text: '对方一开口就定好高级餐厅，她会觉得被替她做了决定', when: { tag: 'fancy' }, self: { trust: -3 } },
+      { id: 'walk', text: '并排走、保持一点距离，反而让她愿意多说几句', when: { tag: 'walk' }, self: { affinity: 3, spark: 3 } },
     ],
-    like: ['quiet', 'art'],
-    potential: ['lu_yang', 'xu_zhiyuan', 'shen_yizhou'],
-    offline: ['……好困。', '能不能躺着谈？', '每周最多一次，可以吗。', '嗯，也不是不行。'],
-    confess: { say: "……我今天早起了。就为了说一句：我喜欢你。", yes: "……嗯。以后每周，可以不止一次。" },
-    charm: { heart: "不赶时间、安静陪着，替她把节奏安排得舒舒服服", hk: ["慢慢", "不急", "休息", "坐", "歇", "困", "舒服"], mine: "早起、行程塞满、热闹社交", mk: ["早", "赶", "快", "人多", "计划", "走吧"] },
+    like: ['daily', 'walk'],
+    potential: ['shen_yizhou', 'xu_zhiyuan'],
+    offline: ['慢一点。你先问我愿不愿意。', '「改天」是哪天？', '……这句话我帮你改一下。', '我考虑一下。可以晚点回你吗？'],
+    confess: { say: "下周六，下午三点，河边那家书店门口。……你可以改时间。但我希望你别改。我喜欢你。", yes: "……嗯。我愿意。……你可以坐近一点。" },
+    charm: { heart: "被先问「你愿不愿意」、留给她选择；说好的事准时做到", hk: ["愿意", "可以吗", "你选", "不勉强", "慢慢", "随时", "等你"], mine: "突然靠近、替她决定、催她马上回答", mk: ["走吧", "就这么定", "我安排", "拉着", "快点", "马上"] },
   },
 };
 
-export const MEMBER_IDS = ['chen_mo', 'gu_yanchuan', 'lu_yang', 'xu_zhiyuan', 'shen_yizhou', 'su_tang', 'tang_keke', 'qiao_yi', 'ruan_li', 'song_mian'];
+export const MEMBER_IDS = ['chen_mo', 'gu_yanchuan', 'lu_yang', 'xu_zhiyuan', 'shen_yizhou', 'su_tang', 'tang_keke', 'wen_ning', 'ruan_li', 'bai_yingyue'];
+// 表情差分：@show 角色:shy / :reaction / :confession；剧本里的 panic、sad、angry 等负向情绪也走 reaction（见 ui.js）。
+// 男会员差分出图后把 id 加进来即可（提示词见仓库 common/男会员生图提示词_Claude_2026-12-04_19-33-01）。
+export const EXPR_READY = ['su_tang', 'tang_keke', 'wen_ning', 'ruan_li', 'bai_yingyue'];
+for (const id of EXPR_READY) for (const f of ['shy', 'reaction', 'confession']) CAST[id]['art_' + f] = `assets/${id}_${f}.webp`;
+
 export const MEN = MEMBER_IDS.filter(id => CAST[id].gender === 'm');
 export const WOMEN = MEMBER_IDS.filter(id => CAST[id].gender === 'f');
 
@@ -280,7 +287,7 @@ export const WOMEN = MEMBER_IDS.filter(id => CAST[id].gender === 'f');
 export const SPEAKER_ALIAS = {
   '男主': 'player', '桃音': 'taoyin', '小桃': 'taoyin', '奶奶': 'grandma',
   '陈默': 'chen_mo', '顾言川': 'gu_yanchuan', '陆阳': 'lu_yang', '许知远': 'xu_zhiyuan', '沈一舟': 'shen_yizhou',
-  '苏糖': 'su_tang', '唐可可': 'tang_keke', '可可': 'tang_keke', '乔奕': 'qiao_yi', '阮梨': 'ruan_li', '宋眠': 'song_mian',
+  '苏糖': 'su_tang', '唐可可': 'tang_keke', '可可': 'tang_keke', '温宁': 'wen_ning', '阮梨': 'ruan_li', '白映月': 'bai_yingyue', '映月': 'bai_yingyue',
 };
 
 export function displayName(id, state) {

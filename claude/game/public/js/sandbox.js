@@ -417,6 +417,7 @@ export async function playConfession(a, b, { quiet = false } = {}) {
   G.flags.RECALL = recallLine(a, b);
   S.confess(s, a, b);
   G.flags.A = CAST[a].name; G.flags.B = CAST[b].name; G.flags.BY = CAST[by].name; G.flags.OTHER = CAST[other].name;
+  const man = CAST[a].gender === 'm' ? a : b; G.flags.M = CAST[man].name; G.flags.F = CAST[man === a ? b : a].name; // 告白差分：男左女右、面对面
   G.flags.BYLINE = CAST[by].confess.say; G.flags.YESLINE = CAST[other].confess.yes;
   G.flags.lock = S.lockCount(s); G.flags.quiet = quiet ? 1 : 0;
   G.vars.confess = { a, b, by, other };
