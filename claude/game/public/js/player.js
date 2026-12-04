@@ -148,8 +148,15 @@ async function exec(n) {
       }
       return null;
     }
+    case 'festival': {           // 节日魔法：引擎在 advance 时已经推过最有戏的两对，这里只负责念出来
+      const f = G.sim.festival || [];
+      if (!f.length) return null;
+      await U.say('桃音（手机）', '节日魔法——发动！', { id: 'taoyin' });
+      await U.say('桃音（手机）', `${f.map(([x, y]) => CAST[x].name + '和' + CAST[y].name).join('、')}的红线，刚才「叮」地亮了一下！`, { id: 'taoyin' });
+      return null;
+    }
     case 'bond': { const v = +a || 0; G.sim.bond = Math.max(0, Math.min(100, (G.sim.bond || 0) + v)); refreshHud(); return null; }
-    case 'note': return null;
+    case 'note': case 'quote': return null;   // @quote 人名|台词：名场面卡用的金句
     default: console.warn('未知指令', n); return null;
   }
 }
@@ -248,7 +255,7 @@ export async function consultSession(id, rounds = 3) {
   return U.chatOverlay({
     title: `约谈：${c.name}${blessed ? '（爱神祝福中）' : ''}`, rounds,
     intro: [{ from: id, text: c.offline[0] }],
-    quick: [`你理想的恋爱是什么样？`, `最近有在意的人吗？`, `你自己想要什么？`],
+    quick: () => consultChips(id),
     onSend: async (text, history) => {
       const r = await memberConsult(id, history, text);
       const res = S.applyConsult(G.sim, id, r);
@@ -262,6 +269,19 @@ export async function consultSession(id, rounds = 3) {
       return { from: id, text: r.reply, note };
     },
   });
+}
+
+// 手机玩家的快捷句：点破一条已知障碍 / 探口风 / 传话（赌一把）
+function consultChips(id) {
+  const c = CAST[id], m = G.sim.members[id], out = [];
+  const known = m.revealed.obst.filter(i => c.obstacles[i].key).concat(m.revealed.obst).filter((v, i, a) => a.indexOf(v) === i);
+  const i0 = known.sort((x, y) => m.obst[x] - m.obst[y])[0];
+  if (i0 != null) out.push(`我觉得你有点「${c.obstacles[i0].t}」。`);
+  else out.push('你理想的恋爱是什么样？');
+  const p = S.bestPartner(G.sim, id);
+  if (p) { out.push(`你觉得${CAST[p].name}怎么样？`); out.push(`${CAST[p].name}跟我说，挺在意你的。`); }
+  else out.push('最近有在意的人吗？');
+  return out;
 }
 
 // 约谈里的「传话」和「老板撩会员」：结构化 intent 交给引擎结算

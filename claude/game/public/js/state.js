@@ -18,6 +18,7 @@ export function newGame() {
     mode: 'story',
     view: { bg: 'black', bgMod: '', time: '', date: '10月1日' },
     history: [],
+    album: [],
   };
   return G;
 }
@@ -26,6 +27,15 @@ export function setG(g) { G = g; }
 export function pushChat(thread, from, text, extra = {}) {
   (G.chats[thread] ||= []).push({ from, text, ...extra });
   if (from !== 'player') G.unread[thread] = true;
+}
+
+// 名场面：告白、心动事件、耳麦正中、小桃羁绊。相册里可以生成分享图。
+export function addMoment(m) {
+  (G.album ||= []);
+  if (m.key && G.album.some(x => x.key === m.key)) return null;
+  const it = { ...m, day: G.sim?.day ?? 0 };
+  G.album.push(it);
+  return it;
 }
 
 export function logLine(who, text) {

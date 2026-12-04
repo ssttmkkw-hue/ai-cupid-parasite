@@ -164,3 +164,17 @@ button { font: inherit; cursor: pointer; border: 0; }
 
 /* 小桃早间播报 */
 .card.brief { background: #fff4f8; border-left: 1.2cqw solid #f7a1c4; font-size: 3.1cqw; line-height: 1.6; }
+
+/* 名场面卡 */
+.moment-overlay { position: absolute; inset: 0; z-index: 30; background: rgba(40,20,35,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw; animation: fadein .3s; }
+.moment-card { width: 80cqw; background: linear-gradient(160deg, #fff4f8, #ffe3ec); border-radius: 4cqw; padding: 7cqw 6cqw 5cqw; box-shadow: 0 8px 30px rgba(0,0,0,.35); border-top: 1.6cqw solid var(--c1); border-bottom: 1.6cqw solid var(--c2); animation: pop .35s; }
+.mc-kind { color: #d6588a; font-weight: bold; font-size: 3.2cqw; }
+.mc-title { font-size: 5.4cqw; font-weight: bold; color: #4a3b45; margin: 3cqw 0; line-height: 1.4; }
+.mc-line { font-size: 4.2cqw; color: #5c4a55; line-height: 1.6; }
+.mc-by { text-align: right; color: #9a8590; font-size: 3.2cqw; margin-top: 2cqw; }
+.mc-foot { color: #b39aa6; font-size: 2.8cqw; margin-top: 5cqw; }
+.mc-actions { display: flex; gap: 3cqw; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.album-item { cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 1.6cqw; margin-top: 2.4cqw; }
+.chips .btn { flex: none; padding: 1.6cqw 2.6cqw; font-size: 3cqw; }

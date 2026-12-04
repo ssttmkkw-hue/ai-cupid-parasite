@@ -181,7 +181,7 @@ export function chatOverlay(opts) {
     };
     (opts.intro || []).forEach(m => add(m.from, m.text));
     const quick = wrap.querySelector('.quick');
-    const renderQuick = () => { quick.innerHTML = (opts.quick || []).map(q => `<button>${esc(q)}</button>`).join(''); };
+    const renderQuick = () => { const q = typeof opts.quick === 'function' ? opts.quick() : opts.quick; quick.innerHTML = (q || []).map(x => `<button>${esc(x)}</button>`).join(''); };
     renderQuick();
     const doSend = async text => {
       text = text.trim(); if (!text || busy || left <= 0) return;
@@ -192,7 +192,7 @@ export function chatOverlay(opts) {
       add(r.from, r.text);
       if (r.note) msgs.insertAdjacentHTML('beforeend', `<div class="msg sys"><div class="bubble">${esc(r.note)}</div></div>`);
       wrap.querySelector('.co-body').scrollTop = 1e6;
-      busy = false; upd();
+      busy = false; upd(); renderQuick();
       if (left <= 0 && opts.autoClose) setTimeout(() => finish(), 900);
     };
     send.onclick = () => doSend(input.value);

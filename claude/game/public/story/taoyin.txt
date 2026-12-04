@@ -4,6 +4,7 @@
 // tb_dark 是本队提案（小桃怕黑），ChatGPT/Codex 未定，可删。
 
 ## tb_holiday 爱神小姐的休息日
+@quote 桃音|……就叫「十三」吧。
 @bg street
 @time 休息日
 @clear
@@ -32,6 +33,7 @@
 @return
 
 ## tb_dark 停电的晚上
+@quote 桃音|我才不是怕黑！我只是……讨厌看不见老板而已！
 @bg room dark
 @clear
 【整栋楼突然停电了】
@@ -56,6 +58,7 @@
 @return
 
 ## tb_human 最大的布丁，加焦糖
+@quote 桃音|甜的。……布丁的味道。
 @bg konbini
 @clear
 桃音（手机）：老板……我今天，觉得身体有点奇怪。

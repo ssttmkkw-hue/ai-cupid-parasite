@@ -4,6 +4,7 @@
 // {M} 是会员本人，{P} 是对象。@heart 结算：关键障碍各 +12，对 {P} 心动 +8。
 
 ## heart_chen_mo 陈默：周末的排位
+@quote 陈默|我把整个下午空出来了。不知道她想去哪。
 @bg chen_room
 @show 陈默 center
 【周五深夜。语音频道里，队友在喊：「明天下午排位，老时间？」】
@@ -25,6 +26,7 @@
 @return
 
 ## heart_gu_yanchuan 顾言川：临时改的行程
+@quote 顾言川|……我想见她。
 @bg city_night
 @show 顾言川 center
 【顾言川的平板上，明天的日程排得满满当当】
@@ -45,6 +47,7 @@
 @return
 
 ## heart_lu_yang 陆阳：歪掉的帽子
+@quote 陆阳|……就是因为歪了。
 @bg street
 @show 陆阳 center
 【突然下雨。陆阳精心打理的发型，在三秒内塌了下来】
@@ -66,6 +69,7 @@
 @return
 
 ## heart_xu_zhiyuan 许知远：下次还能再做一份吗
+@quote 许知远|那个……下次，还能再做一份吗？
 @bg agency_rest
 @show 许知远 center
 {P}：这个给你。我做的。
@@ -83,6 +87,7 @@
 @return
 
 ## heart_shen_yizhou 沈一舟：我想带你看那个地方
+@quote 沈一舟|下次想一起去吗？我想带你看那个地方。
 @bg park dusk
 @show 沈一舟 center
 【沈一舟照常一个人去写生。走到一条没走过的河边】
@@ -101,6 +106,7 @@
 @return
 
 ## heart_su_tang 苏糖：安静的下午
+@quote 苏糖|可是……我好像，不想走。
 @bg agency_rest
 @show 苏糖 center
 【难得没有出门的一天。苏糖坐在休息区，旁边是{P}】
@@ -120,6 +126,7 @@
 @return
 
 ## heart_tang_keke 唐可可：关东煮
+@quote 唐可可|今天……是我最开心的一次。明明一点都不浪漫。
 @bg konbini
 @show 唐可可 center
 【约会搞砸了。餐厅订错，电影满座，还下了雨】
@@ -135,6 +142,7 @@
 @return
 
 ## heart_qiao_yi 乔奕：才不是认真挑的
+@quote 乔奕|……白色的那件，会不会太刻意？
 @bg room night
 @phone 乔奕：老板，明天的活动我不去了。
 男主：为什么？
@@ -153,6 +161,7 @@
 @return
 
 ## heart_ruan_li 阮梨：特别的拉花
+@quote 阮梨|我想……给他画一个不一样的。
 @bg agency_rest
 @show 阮梨 center
 阮梨：老板！今天的拉花！小熊！
@@ -170,6 +179,7 @@
 @return
 
 ## heart_song_mian 宋眠：早上七点
+@quote 宋眠|……是犯罪。所以，就犯这一次。
 @bg street
 @show 宋眠 center
 【早上七点。宋眠站在街角，打着哈欠】

@@ -23,6 +23,8 @@ function bestVenue(a, b) {
 // 策略：skill=玩家水平（0.3 乱聊，0.7 普通，1 高手）；focus=专注几对
 function play(seed, skill, focus) {
   const s = S.newSimState(seed);
+  S.enterSchedule(s);
+  let actions = 0, nights = 0, scenes = 0;
   const targets = [];
   for (const a of MEN) for (const b of WOMEN) if (CAST[a].potential.includes(b) || CAST[b].potential.includes(a)) targets.push([a, b]);
   targets.sort(() => S.rng(s) - 0.5);
@@ -35,7 +37,7 @@ function play(seed, skill, focus) {
     const active = targets.filter(([a, b]) => S.available(s, a) && S.available(s, b)).slice(0, focus);
     while (s.ap > 0 && active.length) {
       const [a, b] = active[Math.floor(S.rng(s) * active.length)];
-      const needA = S.keyGrowth(s, a) < 66, needB = S.keyGrowth(s, b) < 66;
+      const needA = S.keyGrowth(s, a) < 56, needB = S.keyGrowth(s, b) < 56;
       if ((needA || needB) && S.rng(s) < 0.6) {
         const id = needA && (!needB || S.rng(s) < 0.5) ? a : b;
         if (s.power >= 4 && S.rng(s) < 0.4) S.bless(s, id);
@@ -58,7 +60,7 @@ function play(seed, skill, focus) {
         }
         for (const l of S.settleLies(s, a, b)) stat.lies[l.kind]++;
       }
-      s.ap--;
+      s.ap--; actions++;
     }
     if (s.power >= 7 && active.length) { const [a, b] = active[0]; S.boost(s, a, b); }
     const evs = S.nightDirector(s);
@@ -71,18 +73,22 @@ function play(seed, skill, focus) {
       S.answerDm(s, { obstacle_hit: hit, advice_quality: S.rng(s) < skill ? 2 : 1, trust_delta: 1 });
       answered++;
     }
+    nights++;
+    if (ev?.id === 'ev_qixi_eve') for (const [a2, b2] of S.qixiRescue(s)) { S.confess(s, a2, b2); firsts.push('七夕前夜助攻'); scenes++; }
+    if (ev?.id === 'ev_xmas') for (const [a2, b2] of S.qixiRescue(s, 1)) { S.confess(s, a2, b2); firsts.push('平安夜助攻'); scenes++; }
+    if (ev) scenes++;
+    let budget = 2;
     const c = S.nightConfession(s);
-    if (c) { S.confess(s, c.a, c.b); firsts.push(S.dateLabel(s.day)); }
-    else {
-      const h = S.heartEventCandidate(s, flags);
-      const b = !h && S.bondEventCandidate(s, flags);
-      if (h) { S.heartEffect(s, h.id, h.partner); flags['heart_' + h.id] = S.dateLabel(s.day); }
-      else if (b) flags[b.id] = S.dateLabel(s.day);
-    }
-    if (S.rng(s) < 0.5) s.bond = Math.min(100, s.bond + S.TUNING.bond.nightChat);
+    if (c) { S.confess(s, c.a, c.b); firsts.push(S.dateLabel(s.day)); scenes++; budget--; }
+    const h = S.heartEventCandidate(s, flags);
+    if (h && budget > 0) { S.heartEffect(s, h.id, h.partner); flags['heart_' + h.id] = S.dateLabel(s.day); scenes++; budget--; }
+    const b = S.bondEventCandidate(s, flags);
+    if (b && budget > 0) { flags[b.id] = S.dateLabel(s.day); scenes++; budget--; }
+    if (ev?.id === 'ev_qixi_eve' && !flags.tb_human) { flags.tb_human = '七夕前夜'; scenes++; }
+    if (S.rng(s) < 0.7) s.bond = Math.min(100, s.bond + S.TUNING.bond.nightChat);
     S.advance(s);
   }
-  return { couples: s.couples.length, firsts, s, flags, asks, answered };
+  return { couples: s.couples.length, firsts, s, flags, asks, answered, actions, nights, scenes, rescued: firsts.filter(f => f === '七夕前夜助攻').length, xmas: s.couples.filter(c => c.day <= S.keyToDay('2026-12-24')).length };
 }
 
 for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['高手', 0.95, 3]]) {
@@ -97,6 +103,8 @@ for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['
   const hearts = res.reduce((n, r) => n + Object.keys(r.flags).filter(k => k.startsWith('heart_')).length, 0) / RUNS;
   const bonds = ['tb_holiday', 'tb_dark', 'tb_human'].map(k => k + ' ' + (res.filter(r => r.flags[k]).length / RUNS * 100).toFixed(0) + '%').join(' ');
   const asks = res.reduce((n, r) => n + r.asks, 0) / RUNS;
+  const avg = k => (res.reduce((n, r) => n + r[k], 0) / RUNS).toFixed(1);
+  console.log(`[${label}] 营业日 ${avg('nights')}　行动 ${avg('actions')}　作者场景 ${avg('scenes')}　七夕助攻 平均 ${avg('rescued')} 对（${(res.filter(r => r.rescued).length / RUNS * 100).toFixed(0)}% 的局用到）　第二幕结束时已成 ${avg('xmas')} 对`);
   console.log(`[${label}] 心动事件 平均 ${hearts.toFixed(1)}/10 人　羁绊 ${bonds}　私信求助 平均 ${asks.toFixed(1)} 次`);
   console.log(`[${label}] 达成三对 ${(ok / RUNS * 100).toFixed(0)}%  对数分布 ${dist.map((n, i) => i + ':' + n).join(' ')}  首对样例 ${first.slice(0, 5).join(' ')}`);
 }

@@ -5,36 +5,41 @@ import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
 export const TUNING = {
   apPerDay: 3,
   powerMax: 10, powerRegen: 2, powerOnCouple: 3,
-  stepDays: 3,                 // 每个营业日之间隔几天
-  confess: { affinity: 70, spark: 60, growth: 60 },
-  date: { affinity: 3, spark: 2, trust: 3, like: { affinity: 3, spark: 2 }, potentialSparkMul: 1.3 },
-  consult: { loosen: [0, 6, 12], blessedCap: 25, trustCap: 2 },
+  confess: { affinity: 60, spark: 50, growth: 50 },
+  date: { affinity: 7, spark: 6, trust: 4, like: { affinity: 4, spark: 3 }, potentialSparkMul: 1.3 },
+  consult: { loosen: [3, 13, 22], blessedCap: 32, trustCap: 3 },
   skill: { perceive: 2, bless: 2, boost: 3, boostSpark: 12 },
   goal: 3,
   diminish: 125,               // 边际递减分母
-  sparkDecay: 1,               // 每个营业日所有心动 -1（不见面就会淡）
-  dm: { trust: 28, chance: 0.2, ignorePenalty: 3, replyMul: 0.5 },   // 会员私信老板
-  heart: { growth: 40, affinity: 45, loosen: 8, spark: 6 },         // 心动事件
-  bond: { taoyin: 5, nightChat: 2 },                                 // 小桃羁绊
+  sparkDecay: 0,               // 轻松向：不见面也不会淡
+  dm: { trust: 22, chance: 0.35, replyMul: 0.8 },                   // 会员私信老板（错过不扣分）
+  heart: { growth: 30, affinity: 35, loosen: 12, spark: 8 },       // 心动事件
+  bond: { taoyin: 10, nightChat: 5 },                                 // 小桃羁绊
   // 约会耳麦：老板在约会现场给一方出主意，另一方的真实喜好决定效果
-  whisper: { followBase: 0.35, followCap: 0.95, hit: { spark: 6, affinity: 2 }, ok: { affinity: 1 }, miss: { affinity: -4, spark: -5 }, trustHit: 3, trustMiss: -2, improvMul: 0.5 },
+  whisper: { followBase: 0.35, followCap: 0.95, hit: { spark: 9, affinity: 4 }, ok: { affinity: 2, spark: 2 }, miss: { affinity: -1, spark: -1 }, trustHit: 3, trustMiss: 0, improvMul: 0.6 },
   // 传话：「她说她喜欢你」——真的就是助攻，假的会在下次两人见面时露馅
-  relay: { spark: 5, affinity: 2, likeTrue: 45, exposeTrust: -8, exposeAff: -4, truthBonus: 4, dislike: -3 },
+  relay: { spark: 6, affinity: 3, likeTrue: 40, exposeTrust: -3, exposeAff: -1, truthBonus: 6, dislike: -2 },
+  // 节日魔法与七夕保底
+  festival: { pairs: 2, affinity: 6, spark: 8, loosen: 8, rescueMin: 35 },
 };
 
 export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
-export const FIXED_EVENTS = [
-  { date: '2026-10-04', id: 'ch5', name: '第一次约会，禁止谈恋爱！' },
-  { date: '2026-11-11', id: 'ev_1111', name: '单身的人也要过节！' },
-  { date: '2026-12-24', id: 'ev_xmas', name: '平安夜不想一个人' },
-  { date: '2027-01-01', id: 'ev_newyear', name: '新年愿望不许说出来' },
-  { date: '2027-02-06', id: 'ev_spring', name: '过年回家被催婚了' },
-  { date: '2027-02-14', id: 'ev_valentine', name: '巧克力是义理还是本命？' },
-  { date: '2027-05-01', id: 'ev_may', name: '五一出游，人山人海' },
-  { date: '2027-05-20', id: 'ev_520', name: '520，说出来就输了' },
-  { date: '2027-08-07', id: 'ev_qixi_eve', name: '七夕前夜' },
-  { date: '2027-08-08', id: 'ending', name: '七夕' },
+// 短路线：两幕、14 个营业日（手机一次约 1 小时：第一幕＝第一～五章，第二幕＝秋冬，第三幕＝春夏）
+// 有 id 的日子是节日：白天先演节日事件，再正常营业
+export const SCHEDULE = [
+  { date: '2026-10-07', act: 2 }, { date: '2026-10-18', act: 2 }, { date: '2026-10-30', act: 2 },
+  { date: '2026-11-11', act: 2, id: 'ev_1111', name: '单身的人也要过节！' },
+  { date: '2026-11-28', act: 2 }, { date: '2026-12-12', act: 2 },
+  { date: '2026-12-24', act: 2, id: 'ev_xmas', name: '平安夜不想一个人', actEnd: true },
+  { date: '2027-01-01', act: 3, id: 'ev_newyear', name: '新年愿望不许说出来' },
+  { date: '2027-02-14', act: 3, id: 'ev_valentine', name: '巧克力是义理还是本命？' },
+  { date: '2027-03-20', act: 3 }, { date: '2027-04-17', act: 3 },
+  { date: '2027-05-20', act: 3, id: 'ev_520', name: '520，说出来就输了' },
+  { date: '2027-07-10', act: 3 },
+  { date: '2027-08-07', act: 3, id: 'ev_qixi_eve', name: '七夕前夜' },
+  { date: '2027-08-08', act: 3, id: 'ending', name: '七夕' },
 ];
+export const FIXED_EVENTS = SCHEDULE.filter(e => e.id);
 
 // ───────── 工具 ─────────
 export function rng(state) {        // mulberry32，种子存在 state 里，保证可复现
@@ -364,7 +369,7 @@ export function nightDirector(s) {
     const who = [a, b].find(id => CAST[id].obstacles.some((o, i) => /吃醋|消息|推演/.test(o.t) && s.members[id].obst[i] < 40));
     if (who) {
       const other = who === a ? b : a;
-      applyDelta(s, who, other, { trust: -5 });
+      applyDelta(s, who, other, { trust: -2 });
       events.push({ type: 'misunderstand', who, other });
     }
   }
@@ -420,9 +425,9 @@ export function heartEffect(s, id, partner) {
   s.log.push({ type: 'heart', day: s.day, id, partner });
 }
 export const BOND_EVENTS = [
-  { bond: 25, after: '2026-10-15', id: 'tb_holiday', name: '爱神小姐的休息日' },
-  { bond: 50, after: '2026-12-01', id: 'tb_dark', name: '停电的晚上' },
-  { bond: 80, after: '2027-04-01', id: 'tb_human', name: '最大的布丁，加焦糖' },
+  { bond: 18, after: '2026-10-15', id: 'tb_holiday', name: '爱神小姐的休息日' },
+  { bond: 32, after: '2026-11-20', id: 'tb_dark', name: '停电的晚上' },
+  { bond: 46, after: '2027-02-14', id: 'tb_human', name: '最大的布丁，加焦糖' },
 ];
 // 按顺序触发：前一个没看过，后一个不会来
 export function bondEventCandidate(s, flags) {
@@ -458,20 +463,67 @@ export function briefing(s) {
 // ───────── 推进日期 ─────────
 export function nextFixedEvent(s) { return FIXED_EVENTS.find(e => keyToDay(e.date) > s.day); }
 export function eventToday(s) { return FIXED_EVENTS.find(e => keyToDay(e.date) === s.day); }
-export function advance(s, step = TUNING.stepDays) {
-  const nx = nextFixedEvent(s);
-  let target = s.day + step;
-  if (nx && keyToDay(nx.date) <= target) target = keyToDay(nx.date);
-  // 私信是前一晚收到的，玩家有一整个营业日可以回；到这一晚还没回就算已读不回
-  if (s.pending && s.pending.day < s.day) {
-    const m = s.members[s.pending.id]; if (m) m.trust = clamp(m.trust - TUNING.dm.ignorePenalty);
-    s.log.push({ type: 'ignored', day: s.day, id: s.pending.id });
-    s.pending = null;
-  }
-  s.day = target;
+export const scheduleToday = s => SCHEDULE.find(e => keyToDay(e.date) === s.day) || null;
+export const actOf = s => (SCHEDULE.find(e => keyToDay(e.date) >= s.day) || SCHEDULE[SCHEDULE.length - 1]).act;
+// 剩余营业日（给 HUD / 小桃用）
+export const daysLeft = s => SCHEDULE.filter(e => keyToDay(e.date) > s.day && e.id !== 'ending').length;
+// 进入沙盒时对齐到第一个营业日
+export function enterSchedule(s) {
+  const first = keyToDay(SCHEDULE[0].date);
+  if (s.day < first) s.day = first;
+}
+export function advance(s) {
+  const nx = SCHEDULE.find(e => keyToDay(e.date) > s.day);
+  s.pending = null;                       // 私信过夜就算错过，不扣分（轻松向）
+  s.day = nx ? keyToDay(nx.date) : s.day + 1;
   s.ap = TUNING.apPerDay;
   for (const r of Object.values(s.rel)) { r.spark = clamp(r.spark - TUNING.sparkDecay); r.fake = clamp(r.fake - 3); }
   s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerRegen);
-  return eventToday(s);
+  const ev = eventToday(s);
+  if (ev && ev.id !== 'ending') s.festival = festivalBoost(s); else s.festival = null;
+  return ev;
+}
+// 节日魔法：每个节日给最有戏的两对一点推力（保底：普通玩下去都能成三对）
+export function festivalBoost(s) {
+  const F = TUNING.festival, pairs = [];
+  for (const a of MEN) for (const b of WOMEN) {
+    if (!available(s, a) || !available(s, b)) continue;
+    pairs.push({ a, b, sc: R(s, a, b).affinity + R(s, b, a).affinity + R(s, a, b).spark + R(s, b, a).spark });
+  }
+  pairs.sort((x, y) => y.sc - x.sc);
+  const used = new Set(), out = [];
+  for (const p of pairs) {
+    if (out.length >= F.pairs || used.has(p.a) || used.has(p.b)) continue;
+    used.add(p.a); used.add(p.b); out.push([p.a, p.b]);
+    for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) {
+      applyDelta(s, x, y, { affinity: F.affinity, spark: F.spark });
+      CAST[x].obstacles.forEach((o, i) => { if (o.key) s.members[x].obst[i] = clamp(s.members[x].obst[i] + F.loosen); });
+    }
+  }
+  s.log.push({ type: 'festival', day: s.day, pairs: out });
+  return out;
+}
+// 保底助攻（平安夜保底 1 对、七夕前夜保底 3 对）：还差几对，就把最有戏的几对直接推过线（只要两人至少互相有点好感）
+export function qixiRescue(s, goal = TUNING.goal) {
+  const need = goal - s.couples.length, out = [];
+  if (need <= 0) return out;
+  const C = TUNING.confess, pairs = [];
+  for (const a of MEN) for (const b of WOMEN) {
+    if (!available(s, a) || !available(s, b)) continue;
+    const m = Math.min(R(s, a, b).affinity, R(s, b, a).affinity);
+    if (m >= TUNING.festival.rescueMin) pairs.push({ a, b, m });
+  }
+  pairs.sort((x, y) => y.m - x.m);
+  const used = new Set();
+  for (const p of pairs) {
+    if (out.length >= need || used.has(p.a) || used.has(p.b)) continue;
+    used.add(p.a); used.add(p.b);
+    for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) {
+      const r = R(s, x, y); r.affinity = Math.max(r.affinity, C.affinity); r.spark = Math.max(r.spark, C.spark);
+      CAST[x].obstacles.forEach((o, i) => { if (o.key) s.members[x].obst[i] = Math.max(s.members[x].obst[i], C.growth); });
+    }
+    out.push([p.a, p.b]);
+  }
+  return out;
 }
 export const lockCount = s => Math.min(TUNING.goal, s.couples.length);

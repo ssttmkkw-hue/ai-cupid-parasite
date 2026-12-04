@@ -6,6 +6,7 @@ import { sandboxLoop } from './sandbox.js';
 import { openPhone, closePhone } from './phone.js';
 import { refreshHud, refreshToolbar } from './hud.js';
 import { checkAI, AI } from './ai.js';
+import { dateLabel as dateLabelOf } from './sim.js';
 import './autoplay.js';
 
 const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'];
@@ -16,11 +17,15 @@ async function play(file, label) {
   let sig = { jump: file, label };
   try {
     while (sig) {
-      if (sig.sandbox) { const end = await sandboxLoop(); if (end === 'ending') break; }
+      if (sig.sandbox) { await sandboxLoop(); break; }
       if (sig.jump) { sig = await runFile(sig.jump, sig.label); continue; }
       if (sig.done) {                         // 一章放完，自动接下一章
         const i = ORDER.indexOf(G.file);
         if (i >= 0 && i < ORDER.length - 1) { sig = { jump: ORDER[i + 1] }; continue; }
+        // 第一幕（第一～五章）结束：手机玩家的自然下线点
+        G.mode = 'sandbox'; save(0);
+        const k = await U.choose(['继续玩第二幕', '先到这里（已自动存档）'], { title: '第一幕 完' });
+        if (k === 1) break;
         sig = { sandbox: true }; continue;
       }
       break;
@@ -36,7 +41,21 @@ function toTitle() {
   U.closePanel(); U.hideDialog(); U.clearSprites(); closePhone();
   U.$('#hud').classList.add('hidden'); U.$('#toolbar').classList.add('hidden');
   U.$('#title-screen').classList.remove('hidden');
+  refreshContinue();
 }
+function refreshContinue() {
+  const auto = listSaves()[0];
+  U.$('#t-continue').classList.toggle('hidden', !auto);
+  if (auto) U.$('#t-continue').textContent = `继续（${auto.g.mode === 'sandbox' ? S_label(auto.g) : '剧情'}）`;
+}
+const S_label = g => { try { return dateLabelOf(g.sim.day); } catch { return '营业中'; } };
+refreshContinue();
+U.$('#t-continue').onclick = () => {
+  loadSave(0);
+  U.$('#title-screen').classList.add('hidden');
+  U.setBg(G.view.bg || 'agency', G.view.bgMod || '');
+  if (G.mode === 'sandbox') startSandbox(); else play(G.file, G.label);
+};
 
 // ───────── 标题画面 ─────────
 U.$('#t-new').onclick = () => { newGame(); U.setBg('black'); play('ch1'); };
@@ -45,7 +64,7 @@ U.$('#t-chapter').onclick = () => {
   U.$('#title-screen').classList.add('hidden');
   const p = U.panel(`<h2>章节选择（试玩用）</h2>
     <div class="actions" style="grid-template-columns:1fr">
-    ${[['ch1', '第一章 爱神小姐，你找错人了！'], ['ch2', '第二章 这些人真的想谈恋爱吗？'], ['ch3', '第三章 恋爱这种事，也需要面试吗？'], ['ch4', '第四章 才不是喜欢他呢！'], ['ch5', '第五章 第一次约会，禁止谈恋爱！'], ['sandbox', '直接进入中后期沙盒（10/7 起）']].map(([k, n]) => `<button class="btn" data-c="${k}">${n}</button>`).join('')}
+    ${[['ch1', '第一章 爱神小姐，你找错人了！'], ['ch2', '第二章 这些人真的想谈恋爱吗？'], ['ch3', '第三章 恋爱这种事，也需要面试吗？'], ['ch4', '第四章 才不是喜欢他呢！'], ['ch5', '第五章 第一次约会，禁止谈恋爱！'], ['sandbox', '直接进入第二幕（营业日，10/7 起）']].map(([k, n]) => `<button class="btn" data-c="${k}">${n}</button>`).join('')}
     <button class="btn" data-c="">返回</button></div>`);
   p.onclick = e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
@@ -59,7 +78,7 @@ U.$('#t-chapter').onclick = () => {
     if (idx >= 2) Object.assign(G.unlocked, { members: true, group: true, lock: true, power: true });
     G.sim.day = [0, 0, 1, 1, 3, 6][idx];
     for (const id of Object.keys(G.sim.members)) G.flags['met_' + id] = idx >= 4 ? 1 : 0;
-    if (c === 'sandbox') { G.sim.day = 6; return startSandbox(); }
+    if (c === 'sandbox') { G.sim.day = 4; return startSandbox(); }
     play(c);
   };
 };

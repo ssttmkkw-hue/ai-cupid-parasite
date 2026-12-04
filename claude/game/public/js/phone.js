@@ -10,7 +10,7 @@ import { refreshToolbar } from './hud.js';
 
 let tab = 'chat';
 const TABS = [
-  ['chat', '聊天', 'phone'], ['members', '会员', 'members'], ['lock', '姻缘', 'lock'], ['cal', '日程', 'phone'], ['power', '神力', 'power'],
+  ['chat', '聊天', 'phone'], ['members', '会员', 'members'], ['lock', '姻缘', 'lock'], ['cal', '日程', 'phone'], ['album', '相册', 'phone'], ['power', '神力', 'power'],
 ];
 
 export function openPhone(t) {
@@ -29,9 +29,9 @@ export function closePhone() { $('#phone').classList.add('hidden'); refreshToolb
 function render() {
   $('#phone-tabs').innerHTML = TABS.filter(([, , need]) => G.unlocked[need]).map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
   $('#phone-tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); } };
-  $('#phone-title').textContent = { chat: '聊天', members: '会员档案', lock: '姻缘', cal: '日程', power: '神力' }[tab];
+  $('#phone-title').textContent = { chat: '聊天', members: '会员档案', lock: '姻缘', cal: '日程', album: '名场面相册', power: '神力' }[tab];
   const body = $('#phone-body');
-  body.innerHTML = ({ chat: chatList, members: memberList, lock: lockView, cal: calView, power: powerView }[tab])();
+  body.innerHTML = ({ chat: chatList, members: memberList, lock: lockView, cal: calView, album: albumView, power: powerView }[tab])();
   body.onclick = onBodyClick;
 }
 
@@ -124,6 +124,14 @@ function calView() {
   }).join('');
 }
 
+// ───────── 名场面相册 ─────────
+const KIND_ICON = { confess: '💍', heart: '💗', whisper: '🎧', bond: '🍮' };
+function albumView() {
+  const al = G.album || [];
+  if (!al.length) return '<p class="muted">还没有名场面。告白、心动事件、耳麦正中红心、和小桃的回忆都会收进来，可以生成图片分享。</p>';
+  return `<p class="muted">共 ${al.length} 张。点开可以保存图片。</p>` + al.map((m, i) => `<div class="card album-item" data-alb="${i}">${KIND_ICON[m.kind] || '📸'} <b>${esc(m.title)}</b>${m.line ? `<div class="muted">「${esc(m.line)}」</div>` : ''}<div class="muted" style="text-align:right">${S.dateLabel(m.day)}</div></div>`).join('');
+}
+
 // ───────── 神力 ─────────
 function powerView() {
   const T = S.TUNING;
@@ -141,6 +149,8 @@ async function onBodyClick(e) {
   if (e.target.closest('[data-back]')) { current = null; render(); return; }
   const th = e.target.closest('[data-th]');
   if (th) { current = th.dataset.th; body.innerHTML = threadView(current); bindSend(); body.scrollTop = 1e6; return; }
+  const alb = e.target.closest('[data-alb]');
+  if (alb) { const { showMoment } = await import('./share.js'); await showMoment(G.album[+alb.dataset.alb], { auto: false }); return; }
   const mem = e.target.closest('[data-mem]');
   if (mem) { body.innerHTML = memberDetail(mem.dataset.mem); return; }
 }
