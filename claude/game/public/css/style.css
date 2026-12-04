@@ -20,7 +20,8 @@ button { font: inherit; cursor: pointer; border: 0; }
 .sprite { position: absolute; bottom: 14cqh; height: 62cqh; transform: translateX(-50%); transition: left .35s, opacity .35s, filter .25s, transform .25s; filter: brightness(.82); }
 .sprite.speaking { filter: none; }
 .sprite img { height: 100%; display: block; }
-.sprite.ghost img { opacity: .94; filter: drop-shadow(0 0 1.6cqw rgba(255,170,200,.85)); animation: float 3.2s ease-in-out infinite; }
+/* Q 版（手机里）：不透明＋白描边，再压一层淡阴影，和粉色背景拉开（12/4 用户定） */
+.sprite.ghost img { filter: drop-shadow(.35cqw 0 0 #fff) drop-shadow(-.35cqw 0 0 #fff) drop-shadow(0 .35cqw 0 #fff) drop-shadow(0 -.35cqw 0 #fff) drop-shadow(0 .6cqh 1cqw rgba(90,40,60,.28)); animation: float 3.2s ease-in-out infinite; }
 .sprite.ghost { height: 40cqh; bottom: 30cqh; }
 /* 桃音人形原图裁到大腿、身体前倾，同高时脸比其他会员大一圈，缩一点对齐 */
 .sprite.tao-human { height: 52cqh; }
