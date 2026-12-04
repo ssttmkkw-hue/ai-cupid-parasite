@@ -3,7 +3,7 @@ import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
 import { G, save, pushChat } from './state.js';
 import * as U from './ui.js';
 import * as S from './sim.js';
-import { dateScene, nightText, taoyinReply } from './ai.js';
+import { dateScene, nightText, taoyinReply, whisperScene } from './ai.js';
 import { consultSession, idOf, runFile } from './player.js';
 import { refreshHud, refreshToolbar } from './hud.js';
 import { openPhone, openThread, memberDetail } from './phone.js';
@@ -128,7 +128,57 @@ async function doDate() {
   G.sim.ap -= 1; refreshHud();
   const rep = S.simulateDate(G.sim, m[0], f[0], v);
   await playDate(rep);
+  rep.whisper = await whisperMoment(rep);
+  rep.lies = S.settleLies(G.sim, rep.a, rep.b);
   await dateReport(rep);
+}
+
+// ───────── 约会耳麦：老板在现场给一方出主意 ─────────
+async function whisperMoment(rep) {
+  const s = G.sim, v = VENUES[rep.venue];
+  const raw = v.moments[Math.floor(Math.random() * v.moments.length)];
+  const focus = Math.random() < 0.5 ? rep.a : rep.b, other = focus === rep.a ? rep.b : rep.a;
+  const moment = raw.replace(/\{A\}/g, CAST[other].name).replace(/\{B\}/g, CAST[focus].name);
+  const p = U.panel(`<h2>🎧 耳麦时刻</h2><p>${U.esc(moment)}</p>
+    <p class="muted">你戴着耳麦，可以悄悄给其中一个人出一句主意。说什么都行——对方吃不吃这一套，看的是另一个人的心动点和雷点。会员越信任你，越会照做。</p>
+    <div class="actions">
+      <button class="btn" data-w="${rep.a}">给${CAST[rep.a].name}出主意<small>信任 ${s.members[rep.a].trust}</small></button>
+      <button class="btn" data-w="${rep.b}">给${CAST[rep.b].name}出主意<small>信任 ${s.members[rep.b].trust}</small></button>
+    </div><div class="actions" style="grid-template-columns:1fr"><button class="btn" data-w="">不出声，让他们自己来</button></div>`);
+  const coached = await new Promise(r => { p.onclick = e => { const b = e.target.closest('[data-w]'); if (b) r(b.dataset.w); }; });
+  U.closePanel();
+  if (!coached) return null;
+  const listener = coached === rep.a ? rep.b : rep.a;
+  const rv = s.members[listener].revealed.charm || [], ch = CAST[listener].charm;
+  const known = [rv.includes('heart') ? `💗 ${ch.heart}` : '', rv.includes('mine') ? `⚡ ${ch.mine}` : ''].filter(Boolean);
+  const p2 = U.panel(`<h2>🎧 对${CAST[coached].name}说</h2><p>${U.esc(moment)}</p>
+    ${known.length ? `<div class="card brief"><b>你知道${CAST[listener].name}的：</b><br>${known.map(U.esc).join('<br>')}</div>` : `<p class="muted">${CAST[listener].name}的心动点和雷点还不知道。多看档案、约谈、感知，或者赌一把。</p>`}
+    <div class="input-row"><input id="wh" maxlength="40" placeholder="想让ta怎么做、怎么说？（一句话）"><button class="btn primary small" id="wh-ok">说</button></div>`);
+  const text = await new Promise(res => {
+    const ok = () => { const t = p2.querySelector('#wh').value.trim(); if (t) res(t); };
+    p2.querySelector('#wh-ok').onclick = ok;
+    p2.querySelector('#wh').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
+    setTimeout(() => p2.querySelector('#wh')?.focus(), 50);
+  });
+  U.closePanel();
+  const followed = S.whisperRoll(s, coached);
+  U.setBg(v.name); U.clearSprites(); U.showSprite(rep.a, '', 'l2'); U.showSprite(rep.b, '', 'r2');
+  await U.say('', moment, { kind: 'stage' });
+  await U.say('', `（耳麦里，你对${CAST[coached].name}说：「${text}」）`, { kind: 'stage' });
+  U.toast('……');
+  const sc = await whisperScene({ a: coached, b: listener, venue: rep.venue, moment, text, followed });
+  for (const l of sc.lines) {
+    const id = idOf(l.who);
+    await U.say(id ? (id === 'taoyin' ? '小桃' : CAST[id].name) : l.who, l.text, { id, kind: l.who ? 'say' : 'narr' });
+  }
+  const res = S.applyWhisper(s, coached, listener, followed, sc.landed);
+  const head = { 1: '照做了', 2: '照做了，但说走样了', 0: '没听你的，自己发挥了' }[followed];
+  const verdict = { 1: '💗 心动', 0: '还行', '-1': '⚡ 踩雷' }[res.landed];
+  U.showSprite('taoyin', 'ghost', 'center');
+  await U.say('小桃', `${CAST[coached].name}${head}。${CAST[listener].name}：${verdict}！${sc.why ? sc.why : ''}`, { id: 'taoyin' });
+  if (res.learned) U.toast(`记下了${CAST[listener].name}的${res.learned === 'heart' ? '心动点' : '雷点'}（手机・会员档案）`);
+  U.hideDialog(); U.clearSprites();
+  return { coached, listener, text, followed, ...res, offline: sc.offline };
 }
 
 async function playDate(rep) {
@@ -156,6 +206,10 @@ async function dateReport(rep) {
   const p = U.panel(`<h2>见面报告</h2><p>${CAST[rep.a].name} × ${CAST[rep.b].name}・${VENUES[rep.venue].name}</p>
     ${rep.mishap ? `<p class="tag">小意外：${U.esc(rep.mishap)}</p>` : ''}
     <div class="card">${CAST[rep.a].name}→${CAST[rep.b].name}：${fmt(rep.totals[rep.a])}<br>${CAST[rep.b].name}→${CAST[rep.a].name}：${fmt(rep.totals[rep.b])}</div>
+    ${rep.whisper ? `<div class="card">🎧 耳麦（对${CAST[rep.whisper.coached].name}）：「${U.esc(rep.whisper.text)}」<br><span class="muted">${{ 1: '照做', 2: '走样', 0: '没照做' }[rep.whisper.followed]}・${CAST[rep.whisper.listener].name} ${{ 1: '心动', 0: '一般', '-1': '踩雷' }[rep.whisper.landed]}　心动${rep.whisper.delta.spark >= 0 ? '+' : ''}${rep.whisper.delta.spark} 好感${rep.whisper.delta.affinity >= 0 ? '+' : ''}${rep.whisper.delta.affinity}${rep.whisper.offline ? '〔离线判定〕' : ''}</span></div>` : ''}
+    ${(rep.lies || []).map(l => l.kind === 'true'
+      ? `<p class="tag">弄假成真：你传的那句「${CAST[l.about].name}喜欢你」，现在是真的了。两人心动 +</p>`
+      : `<p class="tag gray">露馅了：${CAST[l.to].name}发现${CAST[l.about].name}根本没那个意思……对你的信任大降</p>`).join('')}
     ${note ? `<h3>隐藏判定</h3><ul>${note}</ul>` : ''}
     <div class="actions" style="grid-template-columns:1fr"><button class="btn primary">好</button></div>`);
   await new Promise(r => { p.querySelector('.btn.primary').onclick = r; });

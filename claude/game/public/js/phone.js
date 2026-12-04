@@ -5,6 +5,7 @@ import { $, esc, avatar } from './ui.js';
 import * as S from './sim.js';
 import { taoyinReply, memberConsult } from './ai.js';
 import { refreshHud } from './hud.js';
+import { consultExtras } from './player.js';
 import { refreshToolbar } from './hud.js';
 
 let tab = 'chat';
@@ -80,9 +81,16 @@ export function memberDetail(id) {
     <p>「${esc(c.quote)}」</p><p class="muted">${esc(c.persona)}</p>
     <div class="row spread"><span>对你的信任</span><span class="muted">${m.trust}</span></div><div class="bar b3"><i style="width:${m.trust}%"></i></div></div>
     <h3>复合恋爱障碍</h3><div class="card">${ob}<p class="muted">关键障碍平均松动 ≥ ${S.TUNING.confess.growth} 才可能告白。约谈时说中障碍会让它松动。</p></div>
+    <h3>心动点 / 雷点</h3><div class="card">${charmHtml(id, m)}</div>
     <h3>隐藏判定</h3><div class="card"><ul style="margin:0;padding-left:5cqw">${rules}</ul></div>
     ${m.memories.length ? `<h3>记住的事</h3><div class="card">${m.memories.map(x => `<span class="tag gray">${esc(x)}</span>`).join('')}</div>` : ''}
     <p class="muted">潜在对象（作者建议，非强制）：${c.potential.map(p => CAST[p].name).join('、')}</p>`;
+}
+
+function charmHtml(id, m) {
+  const c = CAST[id].charm, rv = m.revealed.charm || [];
+  return `<div>💗 ${rv.includes('heart') ? esc(c.heart) : '<span class="muted">？？？（约会耳麦里让对方心动一次就知道）</span>'}</div>
+    <div>⚡ ${rv.includes('mine') ? esc(c.mine) : '<span class="muted">？？？（踩一次雷就知道）</span>'}</div>`;
 }
 
 // ───────── 姻缘 ─────────
@@ -151,6 +159,7 @@ function bindSend() {
       const res = S.answerDm(G.sim, r);
       pushChat(t, t, r.reply); delete G.unread[t];
       if (res && res.loosen > 0) pushChat(t, 'sys', `💗 说中了「${CAST[t].obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}`);
+      const extra = consultExtras(t, r); if (extra) pushChat(t, 'sys', extra);
       delete G.unread[t]; refreshHud(); refreshToolbar(); redraw();
       return;
     }

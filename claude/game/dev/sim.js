@@ -4,6 +4,8 @@ import * as S from '../public/js/sim.js';
 import { CAST, MEN, WOMEN, VENUES } from '../public/js/cast.js';
 
 const RUNS = Number(process.argv[2] || 200);
+const WHISPER = !process.argv.includes('nowhisper');
+let stat;
 
 function bestVenue(a, b) {
   let best = 'cafe', sc = -1;
@@ -40,8 +42,21 @@ function play(seed, skill, focus) {
         const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
         const hit = S.rng(s) < skill ? keys.sort((x, y) => s.members[id].obst[x] - s.members[id].obst[y])[0] : (S.rng(s) < 0.4 ? Math.floor(S.rng(s) * 5) : -1);
         S.applyConsult(s, id, { obstacle_hit: hit, advice_quality: S.rng(s) < skill ? 2 : 1, trust_delta: 1 });
+        // 传话：乱聊的老板更爱「她说她喜欢你」
+        if (WHISPER && S.rng(s) < (1 - skill) * 0.3) { const o = id === a ? b : a; const rr = S.applyRelay(s, id, o, 'likes'); if (rr && !rr.repeat) stat.relay[rr.truth ? 'true' : 'false']++; }
       } else {
         S.simulateDate(s, a, b, bestVenue(a, b));
+        // 约会耳麦：知道对方心动点就更容易说中
+        if (WHISPER) {
+          const coached = S.rng(s) < 0.5 ? a : b, listener = coached === a ? b : a;
+          const knows = (s.members[listener].revealed.charm || []).includes('heart');
+          const ph = knows ? 0.5 + 0.4 * skill : 0.2 + 0.3 * skill, pm = 0.35 * (1 - skill);
+          const x = S.rng(s), landed = x < ph ? 1 : x < ph + pm ? -1 : 0;
+          const f = S.whisperRoll(s, coached);
+          const r = S.applyWhisper(s, coached, listener, f, f === 0 ? (S.rng(s) < 0.3 ? 1 : 0) : landed);
+          stat.whisper[r.landed + 1]++;
+        }
+        for (const l of S.settleLies(s, a, b)) stat.lies[l.kind]++;
       }
       s.ap--;
     }
@@ -72,7 +87,9 @@ function play(seed, skill, focus) {
 
 for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['高手', 0.95, 3]]) {
   const res = [];
+  stat = { whisper: [0, 0, 0], lies: { true: 0, exposed: 0 }, relay: { true: 0, false: 0 } };
   for (let i = 0; i < RUNS; i++) res.push(play(1000 + i, skill, focus));
+  if (WHISPER) console.log(`[${label}] 耳麦 踩雷/一般/心动 ${stat.whisper.map(n => (n / RUNS).toFixed(1)).join('/')} 次每局　传话 真${(stat.relay.true / RUNS).toFixed(1)} 假${(stat.relay.false / RUNS).toFixed(1)}　谎话结局 弄假成真${(stat.lies.true / RUNS).toFixed(1)} 露馅${(stat.lies.exposed / RUNS).toFixed(1)}`);
   const dist = [0, 0, 0, 0, 0, 0];
   res.forEach(r => dist[Math.min(5, r.couples)]++);
   const ok = res.filter(r => r.couples >= 3).length;

@@ -133,7 +133,7 @@ async function exec(n) {
     case 'chat': return chatNode(n);
     case 'aichat': return aiChatNode(a);
     case 'consult': return consultNode(a);
-    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
+    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id, !!free); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
     case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }
     case 'couples': {            // 剧情里列出已成的情侣
       for (const c of G.sim.couples) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
@@ -256,10 +256,31 @@ export async function consultSession(id, rounds = 3) {
       let note = '';
       if (r.obstacle_hit >= 0 && res.loosen > 0) note = `💗 说中了「${c.obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`;
       else if (r.obstacle_hit >= 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」，但还没听进去`;
+      const extra = consultExtras(id, r);
+      if (extra) note += (note ? '　' : '') + extra;
       if (r.offline) note += (note ? '　' : '') + '〔离线判定〕';
       return { from: id, text: r.reply, note };
     },
   });
+}
+
+// 约谈里的「传话」和「老板撩会员」：结构化 intent 交给引擎结算
+const JEALOUS = ['老板！！你是来撮合的，不是来报名的！', '……哼。老板对会员倒是很会说嘛。', '老板，我全都听见了哦。布丁减半。'];
+export function consultExtras(id, r) {
+  const c = CAST[id];
+  if (r.intent === 'relay' && r.about) {
+    const rr = S.applyRelay(G.sim, id, r.about, r.claim);
+    if (!rr) return '';
+    const o = CAST[r.about].name;
+    if (rr.repeat) return `📨 ${c.name}：「这话你上次说过了。」（同一句传话只灵一次）`;
+    return rr.claim === 'likes' ? `📨 传话生效：${c.name}开始偷偷在意${o}了（是真是假，两人下次见面就知道）` : `📨 传话：${c.name}对${o}的印象变差了`;
+  }
+  if (r.intent === 'flirt') {
+    G.flags.flirts = (G.flags.flirts || 0) + 1;
+    G.sim.bond = Math.min(100, G.sim.bond + 1);
+    return `📱 小桃：${JEALOUS[Math.min(JEALOUS.length - 1, G.flags.flirts - 1)]}`;
+  }
+  return '';
 }
 
 async function askName() {

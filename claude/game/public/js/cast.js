@@ -7,16 +7,16 @@
 export const PLAYER_DEFAULT = '林朝';
 
 export const VENUES = {
-  cafe:      { name: '咖啡馆',     tags: ['quiet', 'daily'] },
-  dessert:   { name: '甜品店',     tags: ['sweet', 'daily'] },
-  gym:       { name: '健身房',     tags: ['sport', 'compete'] },
-  arcade:    { name: '电玩城',     tags: ['game', 'coop', 'compete'] },
-  boardgame: { name: '桌游店',     tags: ['game', 'coop', 'quiet'] },
-  park:      { name: '公园散步',   tags: ['daily', 'walk', 'quiet'] },
-  gallery:   { name: '展览・写生', tags: ['art', 'quiet', 'walk'] },
-  amusement: { name: '游乐园',     tags: ['thrill', 'romance', 'busy'] },
-  fancy:     { name: '高级餐厅',   tags: ['fancy', 'romance'] },
-  konbini:   { name: '便利店夜宵', tags: ['daily', 'casual', 'sweet'] },
+  cafe:      { name: '咖啡馆',     tags: ['quiet', 'daily'], moments: ["店员问「两位一起结账吗？」", "{B}不小心把咖啡洒了一点在桌上"] },
+  dessert:   { name: '甜品店',     tags: ['sweet', 'daily'], moments: ["柜台里只剩最后一块草莓蛋糕", "{B}嘴角沾了一点奶油，自己没发现"] },
+  gym:       { name: '健身房',     tags: ['sport', 'compete'], moments: ["{B}说要比一比平板支撑谁撑得久", "{B}的动作不太标准，有点不好意思"] },
+  arcade:    { name: '电玩城',     tags: ['game', 'coop', 'compete'], moments: ["夹娃娃机里有一只玩偶，{B}已经盯了很久", "双人赛车游戏，{B}落后了一大截"] },
+  boardgame: { name: '桌游店',     tags: ['game', 'coop', 'quiet'], moments: ["两人被分到了敌对阵营", "{B}连输三局，有点泄气"] },
+  park:      { name: '公园散步',   tags: ['daily', 'walk', 'quiet'], moments: ["突然下起小雨，只有一把伞", "沉默了好一会儿，谁都没说话"] },
+  gallery:   { name: '展览・写生', tags: ['art', 'quiet', 'walk'], moments: ["{B}在一幅看不懂的画前面站了很久", "{B}拿出速写本，又悄悄收了回去"] },
+  amusement: { name: '游乐园',     tags: ['thrill', 'romance', 'busy'], moments: ["{B}想坐过山车，{A}其实有点怕", "鬼屋门口在排队，{B}看起来有点紧张"] },
+  fancy:     { name: '高级餐厅',   tags: ['fancy', 'romance'], moments: ["服务员端来一排刀叉，两人都不太会用", "账单送来了"] },
+  konbini:   { name: '便利店夜宵', tags: ['daily', 'casual', 'sweet'], moments: ["冰柜里只剩一个布丁", "关东煮的萝卜太烫，{B}被烫了一下"] },
 };
 
 export const CAST = {
@@ -50,6 +50,7 @@ export const CAST = {
     like: ['game', 'coop'],
     potential: ['ruan_li', 'tang_keke'],
     offline: ['……1。', '收到。', '你是说，线下？', '这个副本……啊不，这个问题我想想。'],
+    charm: { heart: "被当成并肩作战的搭档，一起完成一件事；对方坦率地说「只想和你两个人」", hk: ["一起", "合作", "组队", "两个人", "帮你", "搭档", "配合"], mine: "人多吵闹、被逼着当众表态、突然长篇大论谈感情", mk: ["大家", "当众", "认真谈谈", "表白", "人多"] },
   },
   gu_yanchuan: {
     name: '顾言川', age: 27, job: '创业者', type: '理性分析派', color: '#4a6b8a', gender: 'm',
@@ -72,6 +73,7 @@ export const CAST = {
     like: ['quiet', 'art'],
     potential: ['qiao_yi', 'tang_keke'],
     offline: ['我需要更多数据。', '这个建议……我记下来了，回去做个评估。', '你的意思是，不用流程？', '样本还不够。'],
+    charm: { heart: "对方把感受说得清楚直接、不用他猜；被临时拉去一个计划外的小冒险", hk: ["直说", "坦白", "临时", "突然", "走一段", "我想"], mine: "含糊的「哦」「随便」；被说像在做报告、在面试", mk: ["随便", "都行", "哦", "数据", "评分"] },
   },
   lu_yang: {
     name: '陆阳', age: 24, job: '健身教练', type: '外貌完美主义', color: '#e08a3c', gender: 'm',
@@ -94,6 +96,7 @@ export const CAST = {
     like: ['sport', 'thrill'],
     potential: ['su_tang', 'qiao_yi', 'song_mian'],
     offline: ['自律！健康！帅气！', '要不要一起跑个五公里？', '嗯……这个角度不太上镜。', '你说的有道理，但是我还是想再看看。'],
+    charm: { heart: "看到他狼狈的样子也不在意，甚至觉得可爱；一起运动出汗", hk: ["没关系", "可爱", "帽子", "一起跑", "运动", "狼狈", "怕"], mine: "只盯着他的外表评价；催他、不给他整理的时间", mk: ["好帅", "好看", "发型", "衣服", "快点"] },
   },
   xu_zhiyuan: {
     name: '许知远', age: 26, job: '公务员', type: '温柔照顾系', color: '#7aa37a', gender: 'm',
@@ -115,6 +118,7 @@ export const CAST = {
     like: ['sweet', 'daily'],
     potential: ['tang_keke', 'ruan_li', 'song_mian'],
     offline: ['我都可以的。', '你要不要喝点热水？', '她舒服就好。', '我的话……我还真没想过。'],
+    charm: { heart: "对方反过来照顾他；被认真问「你自己想要什么」", hk: ["你想", "你喜欢", "给你", "请你", "照顾你", "你呢"], mine: "理所当然地接受他的全部照顾；什么都让他决定", mk: ["你决定", "都听你", "你安排", "帮我"] },
   },
   shen_yizhou: {
     name: '沈一舟', age: 26, job: '自由插画师', type: '独居自由主义', color: '#8a7ab0', gender: 'm',
@@ -136,6 +140,7 @@ export const CAST = {
     like: ['art', 'walk'],
     potential: ['su_tang', 'song_mian'],
     offline: ['可以潜水吗？', '嗯。', '……我一个人也挺好的。', '下次的话，也不是不行。'],
+    charm: { heart: "并排走、各做各的也很自在；不追问以后", hk: ["散步", "走走", "安静", "不用", "随意", "各自", "看看"], mine: "排满的日程、「以后每周都要这样」", mk: ["每周", "以后", "计划", "每天", "必须"] },
   },
 
   // ───────── 女会员 ─────────
@@ -159,6 +164,7 @@ export const CAST = {
     like: ['thrill', 'daily'],
     potential: ['lu_yang', 'shen_yizhou'],
     offline: ['完了完了，我好像又心动了！', '老板老板！你听我说！', '诶？是这样吗？', '我上个月喜欢三个……四个？'],
+    charm: { heart: "真诚的坦白，和安安静静的陪伴（她自己还没发现，以为心动只能靠刺激）", hk: ["老实","坦白","陪你","安静","坐一会","慢慢","不用"], mine: "为了讨好她硬撑着装酷、硬拉她去更刺激的地方", mk: ["小儿科","不怕","酷","更刺激","再来一次"] },
   },
   tang_keke: {
     name: '唐可可', age: 26, job: '甜品店店员', type: '甜妹幻想系', color: '#ff8fb1', gender: 'f',
@@ -180,6 +186,7 @@ export const CAST = {
     like: ['sweet', 'romance'],
     potential: ['chen_mo', 'gu_yanchuan', 'xu_zhiyuan'],
     offline: ['难道说……命运的相遇……', '很普通呀，漫画里都是这样的。', '不是我哦！是漫画里的情节！', '诶嘿嘿……'],
+    charm: { heart: "不完美但真心的小浪漫；搞砸了也能一起笑出来", hk: ["没关系", "一起", "真心", "笑", "关东煮", "搞砸", "慢慢"], mine: "照搬漫画台词、刻意摆姿势；被说幼稚、不现实", mk: ["幼稚", "现实点", "漫画", "摆拍", "标准"] },
   },
   qiao_yi: {
     name: '乔奕', age: 24, job: '体育活动策划', type: '傲娇系', color: '#e0525b', gender: 'f',
@@ -201,6 +208,7 @@ export const CAST = {
     like: ['sport', 'compete'],
     potential: ['gu_yanchuan', 'lu_yang'],
     offline: ['哈？才不是！', '那你可能得练练。', '我、我只是刚好有空！', '先表白的人就输了！'],
+    charm: { heart: "被当成对手认真较量，输了也不让着她；被激将", hk: ["比", "赌", "输", "赢", "比赛", "不让", "敢不敢", "挑战"], mine: "被温柔地哄、被让着、被对方抢先表白（先说的人就输了）", mk: ["好看", "让你", "喜欢你", "可爱", "温柔", "表白"] },
   },
   ruan_li: {
     name: '阮梨', age: 24, job: '咖啡师', type: '天然小恶魔系', color: '#c9a86a', gender: 'f',
@@ -222,6 +230,7 @@ export const CAST = {
     like: ['quiet', 'daily'],
     potential: ['chen_mo', 'xu_zhiyuan'],
     offline: ['喜欢你呀！这样说有什么问题吗？', '要不要喝我做的拉花？', '诶？大家都是朋友呀。', '嗯……我也不知道诶。'],
+    charm: { heart: "被当成「特别的那一个」，对方只为她做的小事", hk: ["只", "特别", "唯一", "只给你", "专门", "你一个"], mine: "被说「你对谁都一样」，被归成普通朋友", mk: ["朋友", "大家", "一样", "都这样"] },
   },
   song_mian: {
     name: '宋眠', age: 26, job: '自由插画师', type: '慵懒猫系', color: '#9aa8c2', gender: 'f',
@@ -243,6 +252,7 @@ export const CAST = {
     like: ['quiet', 'art'],
     potential: ['lu_yang', 'xu_zhiyuan', 'shen_yizhou'],
     offline: ['……好困。', '能不能躺着谈？', '每周最多一次，可以吗。', '嗯，也不是不行。'],
+    charm: { heart: "不赶时间、安静陪着，替她把节奏安排得舒舒服服", hk: ["慢慢", "不急", "休息", "坐", "歇", "困", "舒服"], mine: "早起、行程塞满、热闹社交", mk: ["早", "赶", "快", "人多", "计划", "走吧"] },
   },
 };
 

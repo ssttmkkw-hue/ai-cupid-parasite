@@ -16,6 +16,10 @@ export const TUNING = {
   dm: { trust: 28, chance: 0.2, ignorePenalty: 3, replyMul: 0.5 },   // 会员私信老板
   heart: { growth: 40, affinity: 45, loosen: 8, spark: 6 },         // 心动事件
   bond: { taoyin: 5, nightChat: 2 },                                 // 小桃羁绊
+  // 约会耳麦：老板在约会现场给一方出主意，另一方的真实喜好决定效果
+  whisper: { followBase: 0.35, followCap: 0.95, hit: { spark: 6, affinity: 2 }, ok: { affinity: 1 }, miss: { affinity: -4, spark: -5 }, trustHit: 3, trustMiss: -2, improvMul: 0.5 },
+  // 传话：「她说她喜欢你」——真的就是助攻，假的会在下次两人见面时露馅
+  relay: { spark: 5, affinity: 2, likeTrue: 45, exposeTrust: -8, exposeAff: -4, truthBonus: 4, dislike: -3 },
 };
 
 export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
@@ -53,10 +57,10 @@ export const coupleKey = (a, b) => [a, b].sort().join('+');
 export function newSimState(seed = 20261001) {
   const s = {
     seed, day: 0, ap: TUNING.apPerDay, power: 6, bond: 10,
-    members: {}, rel: {}, couples: [], log: [], inbox: [], blessed: null, joined: {},
+    members: {}, rel: {}, couples: [], log: [], inbox: [], blessed: null, joined: {}, lies: [],
   };
   for (const id of MEMBER_IDS) {
-    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [] }, wk: -1, wkDates: 0, memories: [] };
+    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [], charm: [] }, wk: -1, wkDates: 0, memories: [] };
     s.joined[id] = true;
   }
   for (const a of MEMBER_IDS) for (const b of MEMBER_IDS) {
@@ -140,6 +144,85 @@ export function simulateDate(s, a, b, venue, opts = {}) {
   return report;
 }
 
+// ───────── 约会耳麦 ─────────
+// 照不照做由引擎掷骰（AI 天生太配合，测试里信任 15 也照做），AI 只演出和判断「对方吃不吃这一套」
+export function whisperRoll(s, coached) {
+  const W = TUNING.whisper;
+  const p = Math.min(W.followCap, W.followBase + s.members[coached].trust / 100);
+  if (rng(s) < p) return 1;
+  return rng(s) < 0.5 ? 2 : 0;      // 2＝照做但走样，0＝没照做、自由发挥
+}
+// landed: -1 尴尬 / 0 一般 / 1 心动
+export function applyWhisper(s, coached, listener, followed, landed) {
+  const W = TUNING.whisper;
+  landed = Math.max(-1, Math.min(1, Math.round(+landed || 0)));
+  const mul = followed === 0 ? W.improvMul : 1;        // 没照做：结果是会员自由发挥的，老板只担一半
+  const d = landed > 0 ? W.hit : landed < 0 ? W.miss : W.ok;
+  const before = { ...R(s, listener, coached) };
+  const scaled = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Math.round(v * mul)]));
+  applyDelta(s, listener, coached, scaled);
+  applyDelta(s, coached, listener, { affinity: landed > 0 ? 2 : 0 });
+  const m = s.members[coached];
+  if (followed !== 0) m.trust = clamp(m.trust + (landed > 0 ? W.trustHit : landed < 0 ? W.trustMiss : 0));
+  const rv = (s.members[listener].revealed.charm ||= []);
+  const learned = landed > 0 ? 'heart' : landed < 0 ? 'mine' : null;
+  const fresh = learned && !rv.includes(learned);
+  if (fresh) rv.push(learned);
+  const after = R(s, listener, coached);
+  s.log.push({ type: 'whisper', day: s.day, coached, listener, followed, landed });
+  return { landed, followed, learned: fresh ? learned : null, delta: { affinity: after.affinity - before.affinity, spark: after.spark - before.spark } };
+}
+// 离线判定：耳语里有没有对方的心动点/雷点关键词
+export function offlineWhisper(listener, text) {
+  const c = CAST[listener].charm;
+  const h = c.hk.some(k => text.includes(k)), m = c.mk.some(k => text.includes(k));
+  return h && !m ? 1 : m && !h ? -1 : 0;
+}
+
+// ───────── 传话 ─────────
+export function applyRelay(s, to, about, claim) {
+  const C = TUNING.relay;
+  if (!about || !isCross(to, about) || !available(s, about)) return null;
+  (s.lies ||= []);
+  if (claim === 'dislikes') { applyDelta(s, to, about, { affinity: C.dislike }); s.log.push({ type: 'relay', day: s.day, to, about, claim }); return { claim, truth: null }; }
+  if (claim !== 'likes') return null;
+  const key = to + '>' + about;
+  if ((s.relayed ||= []).includes(key)) return { claim, repeat: true };   // 同一句话说第二遍就不灵了
+  s.relayed.push(key);
+  const r = R(s, about, to);
+  const truth = r.affinity >= C.likeTrue || r.spark >= 40;
+  applyDelta(s, to, about, { spark: C.spark, affinity: C.affinity });     // 被人喜欢，总会多看两眼
+  if (!truth && !s.lies.some(l => l.to === to && l.about === about)) s.lies.push({ to, about, day: s.day });
+  s.log.push({ type: 'relay', day: s.day, to, about, claim, truth });
+  return { claim, truth };
+}
+// 两人见面后核对谎话：对方那时已经真的有好感＝弄假成真，否则露馅
+export function settleLies(s, a, b) {
+  const C = TUNING.relay, out = [];
+  s.lies = (s.lies || []).filter(l => {
+    if (!((l.to === a && l.about === b) || (l.to === b && l.about === a))) return true;
+    const r = R(s, l.about, l.to);
+    if (r.affinity >= C.likeTrue || r.spark >= 40) {
+      applyDelta(s, l.to, l.about, { spark: C.truthBonus }); applyDelta(s, l.about, l.to, { spark: C.truthBonus });
+      out.push({ kind: 'true', ...l });
+    } else {
+      s.members[l.to].trust = clamp(s.members[l.to].trust + C.exposeTrust);
+      applyDelta(s, l.to, l.about, { affinity: C.exposeAff });
+      out.push({ kind: 'exposed', ...l });
+    }
+    s.log.push({ type: 'lie_' + out[out.length - 1].kind, day: s.day, ...l });
+    return false;
+  });
+  return out;
+}
+
+// 会员对某人的真实感觉档位（给 AI 的「心声」用：档位由引擎定，AI 只负责演）
+export function feelingLevel(s, id, other) {
+  const r = R(s, id, other); if (!r) return null;
+  const v = Math.max(r.affinity, r.spark + 10);
+  return v >= 60 ? 'high' : v >= 38 ? 'mid' : 'low';
+}
+
 // ───────── 集体活动 ─────────
 export function groupActivity(s, ids, venue) {
   const reports = [];
@@ -206,12 +289,15 @@ export function offlineJudge(id, text) {
 }
 
 // ───────── 小桃技能 ─────────
-export function perceive(s, id) {
+export function perceive(s, id, ruleFirst = false) {
   if (s.power < TUNING.skill.perceive) return { ok: false, why: '神力不足' };
   const m = s.members[id], rules = CAST[id].rules;
   const r = rules.find(r => !m.revealed.rules.includes(r.id));
   s.power -= TUNING.skill.perceive;
+  const cv = (m.revealed.charm ||= []);
+  if (!cv.includes('heart') && !(ruleFirst && r)) { cv.push('heart'); return { ok: true, kind: 'heart', text: '心动点——' + CAST[id].charm.heart }; }
   if (r) { m.revealed.rules.push(r.id); return { ok: true, kind: 'rule', text: r.text }; }
+  if (!cv.includes('mine')) { cv.push('mine'); return { ok: true, kind: 'mine', text: '雷点——' + CAST[id].charm.mine }; }
   const oi = CAST[id].obstacles.findIndex((o, i) => !m.revealed.obst.includes(i));
   if (oi >= 0) { m.revealed.obst.push(oi); return { ok: true, kind: 'obst', text: CAST[id].obstacles[oi].t }; }
   return { ok: true, kind: 'none', text: '已经看得很清楚了。' };
