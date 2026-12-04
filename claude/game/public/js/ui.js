@@ -47,9 +47,9 @@ export function showSprite(id, form = '', pos = 'center') {
   const c = CAST[id]; if (!c) return;
   let el = document.querySelector(`.sprite[data-id="${id}"]`);
   if (!el) { el = document.createElement('div'); el.dataset.id = id; $('#sprites').appendChild(el); }
-  const ghost = id === 'taoyin' && form !== 'human';
-  const art = id === 'taoyin' ? c.art[form || 'ghost'] : c.art;
-  el.className = 'sprite' + (ghost ? ' ghost' : '') + (art ? '' : ' ph');
+  const ghost = id === 'taoyin' && !String(form).startsWith('human');
+  const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : c.art;
+  el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph');
   el.style.left = (POS[pos] ?? Number(pos) ?? 50) + '%';
   el.style.setProperty('--c', c.color);
   el.innerHTML = art ? `<img src="${art}" alt="${esc(c.name)}">` : `<div class="sil"></div><div class="sil-name">${esc(c.name)}</div><div class="sil-tag">立绘待补</div>`;
@@ -94,6 +94,28 @@ export async function say(name, text, { kind = 'say', id = null, color = null } 
   await waitClick();
 }
 export function hideDialog() { $('#dialog').classList.add('hidden'); }
+
+// ───────── 自由插话（F 节点）：可跳过，不改剧情 ─────────
+// 返回玩家输入的文字；点「继续」返回 null。快进时直接跳过。
+export function freeInput({ title = '插一句？', chips = [], placeholder = '想说什么都可以（可跳过）' } = {}) {
+  if (UI.fast) return Promise.resolve(null);
+  return new Promise(res => {
+    const box = document.createElement('div');
+    box.className = 'free-box';
+    box.innerHTML = `<div class="fb-title"><span>💬 ${esc(title)}</span><button class="fb-skip">跳过 ▶</button></div>
+      <div class="chips">${chips.map(c => `<button>${esc(c)}</button>`).join('')}</div>
+      <div class="input-row"><input maxlength="60" placeholder="${esc(placeholder)}"><button class="btn primary small fb-send">说</button></div>`;
+    $('#stage').appendChild(box);
+    const input = box.querySelector('input');
+    const done = v => { box.remove(); res(v); };
+    const send = () => { const t = input.value.trim(); if (t) done(t); };
+    box.querySelector('.fb-send').onclick = send;
+    input.onkeydown = e => { if (e.key === 'Enter') send(); e.stopPropagation(); };
+    box.querySelector('.chips').onclick = e => { const b = e.target.closest('button'); if (b) done(b.textContent); };
+    box.querySelector('.fb-skip').onclick = () => done(null);
+    box.onclick = e => e.stopPropagation();
+  });
+}
 
 // ───────── 选项 ─────────
 export function choose(options, { title = '', done = [] } = {}) {
@@ -146,7 +168,7 @@ export function avatar(id, extra = '') {
   const c = CAST[id]; if (!c) return `<div class="avatar noart" style="--c:#aaa" data-n="?"></div>`;
   const art = id === 'taoyin' ? c.art.q : c.art;
   return art
-    ? `<div class="avatar" style="--c:${c.color};background-image:url(${art})" ${extra}></div>`
+    ? `<div class="avatar${id === 'taoyin' ? ' face' : ''}" style="--c:${c.color};background-image:url(${art})" ${extra}></div>`
     : `<div class="avatar noart" style="--c:${c.color}" data-n="${esc(c.name[0])}" ${extra}></div>`;
 }
 

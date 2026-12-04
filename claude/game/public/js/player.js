@@ -4,7 +4,7 @@ import { CAST, SPEAKER_ALIAS, displayName } from './cast.js';
 import { G, save, pushChat } from './state.js';
 import * as U from './ui.js';
 import * as S from './sim.js';
-import { taoyinReply, memberConsult } from './ai.js';
+import { taoyinReply, memberConsult, freeReply } from './ai.js';
 import { refreshHud, refreshToolbar } from './hud.js';
 
 const cache = {};
@@ -132,6 +132,7 @@ async function exec(n) {
     case 'investigate': return investigateNode(n);
     case 'chat': return chatNode(n);
     case 'aichat': return aiChatNode(a);
+    case 'free': return freeNode(a);
     case 'consult': return consultNode(a);
     case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id, !!free); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
     case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }
@@ -219,6 +220,43 @@ async function chatNode(n) {
   wrap.remove();
   delete G.unread.group;
   return null;
+}
+
+// @free 桃音 [轮数] 话题 | 快捷句1/快捷句2 | 兜底1/兜底2
+// ChatGPT V0.2 的 F 节点：可选插话，AI 回 1–2 句，不改剧情和数值；点「继续」直接跳过。
+async function freeNode(a) {
+  const [head, chipStr = '', fbStr = ''] = a.split('|');
+  const parts = head.trim().split(/\s+/);
+  const ids = parts.shift().split('+').map(idOf).filter(Boolean);   // 苏糖+顾言川+…：默认第一个接话，点名谁就谁接
+  let id = ids[0];
+  let turns = 1; if (/^\d+$/.test(parts[0])) turns = +parts.shift();
+  const topic = parts.join(' ');
+  const chips = chipStr.split('/').map(x => x.trim()).filter(Boolean);
+  const fallback = fbStr.split('/').map(x => x.trim()).filter(Boolean);
+  for (let t = 0; t < turns; t++) {
+    const text = await U.freeInput({ title: t ? '再说一句？' : ids.length > 1 ? '插一句？（点名谁，谁接话）' : `插一句？（${CAST[id].name}会接话）`, chips: t ? [] : chips });
+    if (!text) break;
+    G.flags.free_count = (G.flags.free_count || 0) + 1;
+    id = addressed(text, ids) || id;
+    const p = U.say(G.playerName, text, { id: 'player' });
+    const r = freeReply({ id, topic, text, fallback });   // 玩家那句播放时并行请求
+    await p;
+    const { lines } = await r;
+    const name = id === 'taoyin' ? (G.unlocked.phone ? '桃音（手机）' : '桃音') : CAST[id].name;
+    for (const l of lines) await U.say(name, l, { id });
+  }
+  return null;
+}
+
+// 玩家这句话点名了在场的谁（全名、「可可」这种名字、「许先生」「乔小姐」）
+function addressed(text, ids) {
+  let best = null, at = 1e9;
+  for (const id of ids) {
+    const n = CAST[id].name, given = n.slice(1);
+    const keys = [n, n[0] + '先生', n[0] + '小姐', n[0] + '老师', ...(given.length >= 2 ? [given] : [])];
+    for (const k of keys) { const i = text.indexOf(k); if (i >= 0 && i < at) { at = i; best = id; } }
+  }
+  return best;
 }
 
 // @aichat taoyin 3 话题 | 预设1/预设2/预设3

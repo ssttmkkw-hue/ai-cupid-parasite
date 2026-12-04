@@ -247,7 +247,7 @@
 @time 七夕
 @clear
 @if lock>=3
-@show 桃音:ghost center
+@show 桃音:human_t center
 桃音：七夕快乐，老板。
 桃音：心之锁满了。我会留下来。
 男主：那以后，你要做什么？

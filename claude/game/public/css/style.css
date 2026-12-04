@@ -20,8 +20,13 @@ button { font: inherit; cursor: pointer; border: 0; }
 .sprite { position: absolute; bottom: 14cqh; height: 62cqh; transform: translateX(-50%); transition: left .35s, opacity .35s, filter .25s, transform .25s; filter: brightness(.82); }
 .sprite.speaking { filter: none; }
 .sprite img { height: 100%; display: block; }
-.sprite.ghost img { opacity: .82; filter: drop-shadow(0 0 2cqw rgba(255,150,190,.9)); animation: float 3.2s ease-in-out infinite; }
-.sprite.ghost { height: 44cqh; bottom: 30cqh; }
+.sprite.ghost img { opacity: .94; filter: drop-shadow(0 0 1.6cqw rgba(255,170,200,.85)); animation: float 3.2s ease-in-out infinite; }
+.sprite.ghost { height: 40cqh; bottom: 30cqh; }
+/* 桃音人形原图裁到大腿、身体前倾，同高时脸比其他会员大一圈，缩一点对齐 */
+.sprite.tao-human { height: 52cqh; }
+/* 幽灵形态：人形大小、半透明、发光、漂浮 */
+.sprite.ghost.spirit { height: 52cqh; bottom: 16cqh; }
+.sprite.ghost.spirit img { opacity: .72; filter: drop-shadow(0 0 2.4cqw rgba(255,170,210,.95)) brightness(1.08); }
 .sprite.ph { width: 25cqw; height: 50cqh; }
 .sprite .sil { position: absolute; inset: 0; }
 .sprite .sil::before { content: ""; position: absolute; left: 50%; top: 6%; width: 46%; aspect-ratio: 1; border-radius: 50%; transform: translateX(-50%); background: var(--c); border: 2px solid rgba(255,255,255,.8); z-index: 1; }
@@ -80,6 +85,7 @@ button { font: inherit; cursor: pointer; border: 0; }
 .grid.g2 { grid-template-columns: repeat(2, 1fr); }
 .grid.g3 { grid-template-columns: repeat(3, 1fr); }
 .avatar { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c, #ccc) center 12% / 170% no-repeat; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: flex; align-items: flex-end; justify-content: center; color: #fff; font-size: 3cqw; font-weight: bold; overflow: hidden; }
+.avatar.face { background-size: cover; background-position: center; }
 .avatar.noart::after { content: attr(data-n); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 4.6cqw; }
 .pick { text-align: center; font-size: 3cqw; cursor: pointer; }
 .pick.sel .avatar { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink); }
@@ -178,3 +184,13 @@ button { font: inherit; cursor: pointer; border: 0; }
 .album-item { cursor: pointer; }
 .chips { display: flex; flex-wrap: wrap; gap: 1.6cqw; margin-top: 2.4cqw; }
 .chips .btn { flex: none; padding: 1.6cqw 2.6cqw; font-size: 3cqw; }
+
+/* 自由插话（F 节点）：贴在对话框上沿，尽量不挡立绘的脸 */
+.free-box { position: absolute; left: 4cqw; right: 4cqw; bottom: 32.5cqh; z-index: 9; background: rgba(255,250,252,.95); border: 2px solid var(--pink); border-radius: var(--r); padding: 2.2cqw 3cqw; box-shadow: 0 4px 16px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 1.6cqw; font-size: 3.4cqw; animation: fbin .2s; }
+.free-box .fb-title { color: #d6487e; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+.free-box .fb-skip { border: 0; background: var(--pink); color: #fff; border-radius: 99px; padding: 1.2cqw 3.4cqw; font-size: 3.2cqw; font-weight: bold; }
+.free-box .chips { display: flex; flex-wrap: wrap; gap: 1.4cqw; }
+.free-box .chips button { border: 1px solid var(--pink-l); background: #fff; border-radius: 99px; padding: 1.2cqw 2.8cqw; font-size: 3.2cqw; color: var(--ink); }
+.free-box .input-row { margin-top: 0; }
+.free-box .input-row input { padding: 1.8cqw 3cqw; font-size: 3.4cqw; }
+@keyframes fbin { from { transform: translateY(2cqh); opacity: 0 } to { transform: none; opacity: 1 } }

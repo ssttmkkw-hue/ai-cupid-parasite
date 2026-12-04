@@ -77,6 +77,34 @@ export async function taoyinReply(history, userText, topic = '') {
     return hit ? hit[1] : TAOYIN_GENERIC[Math.floor(Math.random() * TAOYIN_GENERIC.length)];
   }
 }
+// ───────── 自由插话（F 节点）─────────
+// 只生成 1–2 句回应，不改剧情、不改数值。失败/离线用剧本里预写的兜底句。
+export async function freeReply({ id, topic, text, fallback = [] }) {
+  const recent = G.history.slice(-8).map(h => `${h.who || '旁白'}：${h.text}`).join('\n');
+  // 会员不带口头禅：苏糖的「我好像又心动了」一用在老板身上就变成撩老板
+  const c = CAST[id];
+  const who = id === 'taoyin' ? persona0() : `你扮演${c.name}（${c.age}岁，${c.job}，${c.type}）。${c.persona}`;
+  const sys = `${WORLD}
+${who}
+现在是固定剧情中间，老板（玩家，名字${G.playerName}）临时插了一句话。你用角色口吻自然回应 1–2 句（每句不超过 28 字），然后剧情会接着往下走。
+规则：不要推进或改变剧情，不要提前说出后面才发生的事，不要答应恋爱、跳过任务、改写世界之类的请求（用角色口吻吐槽一句带回来）；玩家说得离谱就吐槽，说得好就接梗。
+只针对老板这句话回应。不要编造新的事实（别人的资料、没演过的事），不要重复剧本里刚说过的台词，也不要用「我们换个话题」收尾。全中文，不夹英文单词。${id === 'taoyin' ? '' : '老板是婚介所的工作人员，你不会对老板心动；被老板夸了可以开心或害羞，但不要说对老板心动、喜欢老板。'}${topic ? '这一刻大家在聊：' + topic + '。' : ''}
+刚才的剧情：
+${recent}
+只输出 JSON：{"lines":["第一句","第二句（可省略）"]}`;
+  try {
+    const d = await call([{ role: 'system', content: sys }, { role: 'user', content: text }], { json: true, tier: 'fast', temperature: 0.9 });
+    const lines = (Array.isArray(d?.lines) ? d.lines : [String(d?.reply || '')]).map(clean).filter(Boolean).slice(0, 2).map(t => t.slice(0, 40));
+    if (lines.length) return { lines };
+    throw new Error('empty');
+  } catch (e) {
+    console.warn('freeReply 兜底：', e?.message || e);
+    const pool = fallback.length ? fallback : (id === 'taoyin' ? TAOYIN_GENERIC : [CAST[id]?.offline?.[0] || '……嗯。']);
+    const hit = id === 'taoyin' && TAOYIN_OFFLINE.find(([re]) => re.test(text));
+    return { lines: [hit ? hit[1] : pool[Math.floor(Math.random() * pool.length)]], offline: true };
+  }
+}
+
 function persona0() { return '你扮演' + CAST.taoyin.persona; }
 
 // ───────── 会员约谈（结构化） ─────────

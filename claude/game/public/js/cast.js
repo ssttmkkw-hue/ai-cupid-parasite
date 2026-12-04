@@ -23,7 +23,12 @@ export const CAST = {
   player: { name: '男主', color: '#6b7a8f' },
   taoyin: {
     name: '小桃', full: '桃音', color: '#ff7aa8',
-    art: { ghost: 'assets/taoyin_ghost.webp', q: 'assets/taoyin_ghost.webp', human: 'assets/taoyin_human.webp' },
+    // B 版定稿（1204_桃音美术/桃音_B版定稿）：ghost＝手机里的 Q 版；spirit＝第一章刚登场的幽灵（人形图＋半透明，B 版还没有专门的幽灵图）；human_*＝人形四套衣服
+    art: {
+      ghost: 'assets/taoyin_ghost.webp', spirit: 'assets/taoyin_human.webp', ghost_t: 'assets/taoyin_ghost_t.webp', q: 'assets/taoyin_face.webp',
+      human: 'assets/taoyin_human.webp', human_t: 'assets/taoyin_human_t.webp',
+      human_dress: 'assets/taoyin_human_dress.webp', human_ivory: 'assets/taoyin_human_ivory.webp',
+    },
     persona: '见习爱神桃音，自称小桃。元气、调皮、喜欢吐槽男主、有点自以为是；嘴硬，被戳穿会心虚地「我们换个话题！」。叫男主「老板」或「搭档」。喜欢焦糖布丁（吃不到）。怕黑。说话短、带感叹号，偶尔「哼哼」「嘿嘿」「锵锵」。不知道自己的姻缘，也不解释为什么会消失、奶奶和她的过去。',
   },
   grandma: { name: '奶奶', color: '#b08968' },
