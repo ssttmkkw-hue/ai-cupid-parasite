@@ -20,7 +20,7 @@ export const VENUES = {
 };
 
 export const CAST = {
-  player: { name: '男主', color: '#6b7a8f' },
+  player: { name: '男主', color: '#6b7a8f', art: 'assets/player.webp', art_work: 'assets/player_work.webp' },
   taoyin: {
     name: '小桃', full: '桃音', color: '#ff7aa8',
     // B 版定稿（1204_桃音美术/桃音_B版定稿）：ghost＝手机里的 Q 版（05_Q版_小翅膀：衬衫 W1 / T 恤 W2 / 连衣裙 W3 / 卫衣 W4，按场合自动换，见 ui.js taoyinOutfit）；spirit＝半透明人形幽灵（12/4 起剧本不再使用：第一章降临 CG 之后直接接 Q 版）；human_*＝人形四套衣服
@@ -61,7 +61,7 @@ export const CAST = {
   },
   gu_yanchuan: {
     name: '顾言川', age: 27, job: '创业者', type: '理性分析派', color: '#4a6b8a', gender: 'm',
-    art: '',
+    art: 'assets/gu_yanchuan.webp',
     quote: '心动可以量化。至于这个人，我的样本还不够。',
     persona: '和朋友合伙创业，把恋爱拆成评分项和流程，带着平板和《个人恋爱规划V3.2》。客气、利落，一被追问喜欢谁就讲个没完。',
     obstacles: [
@@ -85,7 +85,7 @@ export const CAST = {
   },
   lu_yang: {
     name: '陆阳', age: 24, job: '健身教练', type: '外貌完美主义', color: '#e08a3c', gender: 'm',
-    art: '',
+    art: 'assets/lu_yang.webp',
     quote: '第一眼都不好看，怎么忍得住看第二眼？',
     persona: '年轻健身教练，自律健康帅气，奶茶无糖炸鸡去皮，约会前连袜子都配好。自信、阳光、爱邀人跑步，很会拍照。',
     obstacles: [
@@ -109,7 +109,7 @@ export const CAST = {
   },
   xu_zhiyuan: {
     name: '许知远', age: 26, job: '公务员', type: '温柔照顾系', color: '#7aa37a', gender: 'm',
-    art: '',
+    art: 'assets/xu_zhiyuan.webp',
     quote: '喜欢一个人，当然是她舒服就好。我的话，都可以。',
     persona: '踏实温柔，聚会时会顺手把热水纸巾放好，记得别人的小习惯。总说「都可以」，写理想约会整张纸都是对方喜欢的事。',
     obstacles: [
@@ -132,7 +132,7 @@ export const CAST = {
   },
   shen_yizhou: {
     name: '沈一舟', age: 26, job: '自由插画师', type: '独居自由主义', color: '#8a7ab0', gender: 'm',
-    art: '',
+    art: 'assets/shen_yizhou.webp',
     quote: '谈恋爱以后，周末还能临时决定一个人出门吗？',
     persona: '接插画约稿，喜欢关掉通知沿陌生街道慢慢逛。享受独处，话不多但很会观察，有艺术感。来的第一句是「我来办理退会」。',
     obstacles: [
@@ -203,7 +203,7 @@ export const CAST = {
   },
   qiao_yi: {
     name: '乔奕', age: 24, job: '体育活动策划', type: '傲娇系', color: '#e0525b', gender: 'f',
-    art: '',
+    art: 'assets/qiao_yi.webp',
     quote: '先表白的人就输了！',
     persona: '独立直接不服输，五公里 22 分，说反话，吃醋不承认，嘴上拒绝约会却认真挑衣服。会叫陆阳「去皮炸鸡先生」。',
     obstacles: [
@@ -226,7 +226,7 @@ export const CAST = {
   },
   ruan_li: {
     name: '阮梨', age: 24, job: '咖啡师', type: '天然小恶魔系', color: '#c9a86a', gender: 'f',
-    art: '',
+    art: 'assets/ruan_li.webp',
     quote: '喜欢你呀！这样说有什么问题吗？',
     persona: '咖啡师，天然，随口说「喜欢你呀」，给每个人做专属拉花，身上连着好几根红线自己却不知道。不善拒绝。',
     obstacles: [
@@ -249,7 +249,7 @@ export const CAST = {
   },
   song_mian: {
     name: '宋眠', age: 26, job: '自由插画师', type: '慵懒猫系', color: '#9aa8c2', gender: 'f',
-    art: '',
+    art: 'assets/song_mian.webp',
     quote: '谈恋爱还要出门？不能躺着谈吗？',
     persona: '慵懒、怕麻烦、讨厌被打乱节奏，相亲时会问「每周最多约会一次可以吗」。和苏糖是反差朋友。说话慢，常打哈欠。',
     obstacles: [

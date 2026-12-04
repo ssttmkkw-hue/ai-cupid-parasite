@@ -11,20 +11,25 @@
 @bg office
 @time 9月30日
 @fx black
+// 男主立绘只在开场出现（Codex P01 上班装 / P02 婚介所日常装），之后回到第一人称
+@show 男主:work center
 【抱着纸箱走出公司】
 @bg street
 【手机弹出一条通知：关于您祖母遗产的手续】
 男主：三十岁，没谈过恋爱。这个月失业，奶奶也走了。
+@clear
 @card CHAPTER 01|爱神小姐，你找错人了！|
 @bg agency_out
 @time 10月1日
 【奶奶留下的钥匙，打开了一家小小的婚介所】
 @bg agency
+@show 男主 center
 男主：她留给我的……居然是婚介所？
 【墙上贴满了情侣的合照。每一张都笑得很开心】
 男主：找个机会转让吧。
 @fx shake
 ？？？：不行！！！
+@hide 男主
 
 ## SC02 爱神降临
 @fx white

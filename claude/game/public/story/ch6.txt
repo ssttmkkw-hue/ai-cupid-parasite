@@ -43,7 +43,7 @@
 @action 1 | 圣诞前的核心行动
 
 ## SC04 圣诞夜
-@bg city_night
+@bg xmas
 @time 12月24日 夜
 @clear
 【灯饰街。到处都是一对一对的人】
@@ -53,7 +53,7 @@
 @clear
 桃音（手机）：老板……那边。
 @milestone 1
-@bg city_night
+@bg xmas
 @clear
 @show 桃音:ghost center
 桃音（手机）：……

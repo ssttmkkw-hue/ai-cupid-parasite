@@ -19,6 +19,9 @@ button { font: inherit; cursor: pointer; border: 0; }
 #sprites { position: absolute; inset: 0; pointer-events: none; }
 .sprite { position: absolute; bottom: 14cqh; height: 62cqh; transform: translateX(-50%); transition: left .35s, opacity .35s, filter .25s, transform .25s; filter: brightness(.82); }
 .sprite.speaking { filter: none; }
+#sprites.crowd .sprite:not(.ghost) { height: 50cqh; bottom: 22cqh; }
+#sprites.crowd[data-n="4"] .sprite:not(.ghost), #sprites.crowd[data-n="5"] .sprite:not(.ghost) { height: 44cqh; bottom: 26cqh; }
+#sprites.crowd .sprite.ghost:not(.spirit) { height: 28cqh; bottom: 31cqh; }   /* 小桃浮在大家胸口前，不挡脸 */
 .sprite img { height: 100%; display: block; }
 /* Q 版（手机里）：不透明＋白描边，再压一层淡阴影，和粉色背景拉开（12/4 用户定） */
 .sprite.ghost img { filter: drop-shadow(.35cqw 0 0 #fff) drop-shadow(-.35cqw 0 0 #fff) drop-shadow(0 .35cqw 0 #fff) drop-shadow(0 -.35cqw 0 #fff) drop-shadow(0 .6cqh 1cqw rgba(90,40,60,.28)); animation: float 3.2s ease-in-out infinite; }
@@ -41,6 +44,12 @@ button { font: inherit; cursor: pointer; border: 0; }
 #cg { position: absolute; inset: 0; background: #1a1418 center/cover; display: flex; align-items: center; justify-content: center; z-index: 5; }
 #cg .cg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; animation: cgin 1.2s ease-out; }
 @keyframes cgin { from { opacity: 0; transform: scale(1.06); filter: brightness(1.8); } to { opacity: 1; transform: none; filter: none; } }
+#cg.prop { background: radial-gradient(ellipse at 50% 34%, rgba(60,30,45,.5), rgba(20,10,16,.78) 72%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#cg .cg-prop { position: absolute; left: 0; right: 0; top: 14cqh; display: flex; flex-direction: column; align-items: center; animation: propin .7s cubic-bezier(.2,1.4,.4,1); }
+#cg .cg-prop img { width: 58cqw; filter: drop-shadow(0 0 3cqw rgba(255,214,120,.75)) drop-shadow(0 1.5cqh 2cqw rgba(0,0,0,.3)); animation: float 3.2s ease-in-out infinite; }
+#cg .cg-prop b { margin-top: 1.5cqh; color: #fff; font-size: 4.2cqw; letter-spacing: .3em; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+#cg .cg-prop small { margin: 1.2cqh 9cqw 0; color: rgba(255,255,255,.92); font-size: 3.4cqw; line-height: 1.6; text-align: center; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+@keyframes propin { from { opacity: 0; transform: scale(.6) translateY(4cqh); } to { opacity: 1; transform: none; } }
 #cg .cg-ph { color: #fff; text-align: center; padding: 6cqw; border: 1px dashed rgba(255,255,255,.4); border-radius: 12px; margin: 8cqw; margin-bottom: 30cqh; font-size: 3.6cqw; line-height: 1.7; background: rgba(255,122,168,.12); }
 #cg .cg-ph b { display: block; color: var(--pink); margin-bottom: 1cqh; font-size: 4cqw; }
 
@@ -197,3 +206,6 @@ button { font: inherit; cursor: pointer; border: 0; }
 .free-box .input-row { margin-top: 0; }
 .free-box .input-row input { padding: 1.8cqw 3cqw; font-size: 3.4cqw; }
 @keyframes fbin { from { transform: translateY(2cqh); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* 起名面板上的男主立绘（Codex P02） */
+.nm-portrait { display: block; height: 30cqh; margin: -2cqh auto 1cqh; object-fit: contain; filter: drop-shadow(0 1cqh 1.5cqw rgba(0,0,0,.18)); }

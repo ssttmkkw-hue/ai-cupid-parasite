@@ -386,7 +386,7 @@ export function consultExtras(id, r) {
 
 async function askName() {
   U.hideDialog();
-  const p = U.panel(`<h2>男主的名字</h2><p class="muted">ChatGPT 稿里只有「林先生」，名字待定。默认「林朝」。</p>
+  const p = U.panel(`<img class="nm-portrait" src="assets/player.webp" alt=""><h2>男主的名字</h2><p class="muted">三十岁，母胎单身，刚失业。<br>默认「林朝」（ChatGPT 稿里只有「林先生」）。</p>
     <div class="input-row"><input id="nm" maxlength="6" value="${U.esc(G.playerName)}"><button class="btn primary small" id="nm-ok">确定</button></div>`);
   await new Promise(res => {
     const ok = () => { const v = p.querySelector('#nm').value.trim(); if (v) G.playerName = v; res(); };

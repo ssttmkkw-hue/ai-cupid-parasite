@@ -9,33 +9,34 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export { esc };
 
 // ───────── 背景 ─────────
-// 有图的用 Codex 美术，没有的画占位（标签写明待补的背景）
+// Codex 微信竖屏背景（codex/美术/微信竖屏背景，9:16 原生构图，assets/bg/）。没有图的画占位（标签写明待补）
+// 「键_滤镜」有专门画好的夜景/黄昏图时直接用那张，不再叠全局滤镜（Codex 要求）；drawn＝这张本身就是该时段
+const I = k => ({ img: `assets/bg/${k}.webp` });
 const BG = {
-  agency:      { img: 'assets/bg_agency_b.webp' },
-  agency_rest: { img: 'assets/bg_agency_a.webp' },
-  agency_desk: { img: 'assets/bg_agency_c.webp' },
-  room:        { img: 'assets/bg_room.webp' },
-  office:      { ph: '原公司办公室', grad: '#8d9bb0,#5d6a80' },
-  street:      { ph: '公司楼下・傍晚', grad: '#f3a683,#786fa6' },
-  agency_out:  { ph: '婚介所外观', grad: '#ffd3e0,#f7a1c4' },
-  konbini:     { ph: '便利店・夜', grad: '#2d3561,#a0e7e5' },
-  buffet:      { ph: '自助餐厅', grad: '#f8c291,#e58e26' },
-  chen_room:   { ph: '陈默的房间・夜', grad: '#1e272e,#485460' },
+  agency: I('agency'), agency_rest: I('agency_rest'), agency_desk: I('agency_desk'), room: I('room'),
+  office: I('office'), street: { ...I('street'), drawn: ['dusk'] }, agency_out: I('agency_out'),
+  konbini: { ...I('konbini'), drawn: ['night'] }, buffet: I('buffet'), chen_room: { ...I('chen_room'), drawn: ['night'] },
+  park: I('park'), amusement: I('amusement'), boardgame: I('boardgame'), arcade: I('arcade'),
+  city_night: { ...I('city_night'), drawn: ['night'] }, xmas: { ...I('xmas'), drawn: ['night'] },
+  sweets: I('sweets'), tanabata: { ...I('tanabata'), drawn: ['night'] },
+  // 时段差分
+  agency_rest_night: I('agency_rest_night'), agency_night: I('agency_rest_night'),   // 婚介所夜景只有休息区机位
+  room_night: I('room_night'), room_dark: I('room_night'), park_dusk: I('park_dusk'),
+  // 约会地点（VENUES 的中文名）与剧本里的中文键
+  '桌游店': I('boardgame'), '甜品店': I('sweets'), '电玩城': I('arcade'), '公园散步': I('park'),
+  '游乐园': I('amusement'), '便利店夜宵': { ...I('konbini'), drawn: ['night'] }, '咖啡馆': I('buffet'),
   game:        { ph: '游戏画面《星界远征》', grad: '#0c2461,#6a89cc' },
-  park:        { ph: '公园', grad: '#b8e994,#78e08f' },
-  amusement:   { ph: '游乐园', grad: '#f78fb3,#f3a683' },
-  city_night:  { ph: '城市街道・夜', grad: '#2c2c54,#706fd3' },
   festival:    { ph: '节日活动会场', grad: '#ff9ff3,#feca57' },
-  arcade:      { ph: '电玩城', grad: '#6c5ce7,#fd79a8' },
-  sweets:      { ph: '甜品店・七夕装饰', grad: '#fbc2eb,#a6c1ee' },
-  tanabata:    { ph: '七夕夜・灯饰', grad: '#1e1b4b,#c084fc' },
   black:       { grad: '#000,#000' },
   white:       { grad: '#fff,#fff' },
 };
 export function setBg(key, mod = '') {
-  const el = $('#bg'), b = BG[key] || { ph: key, grad: '#888,#555' };
+  const el = $('#bg');
+  let b = BG[key] || { ph: key, grad: '#888,#555' }, cls = mod;
+  if (mod && BG[key + '_' + mod]) { b = BG[key + '_' + mod]; cls = ''; }       // 有画好的时段图
+  else if (mod && b.drawn?.includes(mod)) cls = '';
   G.view.bg = key; G.view.bgMod = mod;
-  el.className = mod;
+  el.className = cls;
   el.innerHTML = '';
   if (b.img) { el.style.background = `url(${b.img}) center/cover`; }
   else {
@@ -52,11 +53,12 @@ export function showSprite(id, form = '', pos = 'center') {
   if (!el) { el = document.createElement('div'); el.dataset.id = id; $('#sprites').appendChild(el); }
   if (id === 'taoyin' && (!form || form === 'ghost')) form = taoyinOutfit();
   const ghost = id === 'taoyin' && !String(form).startsWith('human');
-  const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : c.art;
+  const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : (c['art_' + form] || c.art);
   el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph');
   el.style.left = (POS[pos] ?? Number(pos) ?? 50) + '%';
   el.style.setProperty('--c', c.color);
   el.innerHTML = art ? `<img src="${art}" alt="${esc(c.name)}">` : `<div class="sil"></div><div class="sil-name">${esc(c.name)}</div><div class="sil-tag">立绘待补</div>`;
+  crowd();
 }
 // 小桃 Q 版（小翅膀版）按场合换衣服：节日章节穿连衣裙、冬天（12–2 月）穿卫衣，其余衬衫。剧本写死形态（ghost_t 等）时不换
 const FESTIVE = new Set(['ch6', 'ch8', 'ch9', 'ch10']);
@@ -66,8 +68,10 @@ export function taoyinOutfit() {
   const m = dayToDate(s.day).getUTCMonth() + 1;
   return m === 12 || m <= 2 ? 'ghost_hoodie' : 'ghost';
 }
-export function hideSprite(id) { document.querySelector(`.sprite[data-id="${id}"]`)?.remove(); }
-export function clearSprites() { $('#sprites').innerHTML = ''; }
+// 三人以上同台时整体缩小（Codex 竖屏测试：四位会员会互相遮挡、挡住中间的小桃）
+function crowd() { const n = document.querySelectorAll('#sprites .sprite:not(.ghost)').length; $('#sprites').dataset.n = n; $('#sprites').classList.toggle('crowd', n >= 3); }
+export function hideSprite(id) { document.querySelector(`.sprite[data-id="${id}"]`)?.remove(); crowd(); }
+export function clearSprites() { $('#sprites').innerHTML = ''; crowd(); }
 function highlight(id) {
   document.querySelectorAll('.sprite').forEach(s => s.classList.toggle('speaking', !id || s.dataset.id === id || !document.querySelector(`.sprite[data-id="${id}"]`)));
 }
@@ -155,12 +159,20 @@ export async function card(c1, c2, c3 = '') {
   el.classList.add('hidden'); el.onclick = null;
 }
 // 有图的 CG：标题 → 图（竖版 9:16）。没登记的画占位
+// prop：Codex 道具图（缺项补绘 PR01–05），浮在当前背景上方，不是整张 CG
 const CG = {
   '神圣降临': 'assets/cg/descend.webp',     // 第一章：玩家第一次见到桃音（B 版定稿 06_神圣降临CG/_02）
+  '七夕约定': { prop: 'assets/prop/lock.webp' },
+  '命运的相遇': { prop: 'assets/prop/cakebox.webp' },
+  '最大的布丁，加焦糖': { prop: 'assets/prop/pudding.webp' },
+  '奶奶的信': { prop: 'assets/prop/letter.webp' },
+  '神界代理人': { prop: 'assets/prop/plush.webp' },
 };
 export async function showCg(title, desc) {
-  const el = $('#cg'), img = CG[title];
-  el.innerHTML = img ? `<img class="cg-img" src="${img}" alt="${esc(title)}">`
+  const el = $('#cg'), c = CG[title];
+  el.classList.toggle('prop', !!c?.prop);
+  el.innerHTML = typeof c === 'string' ? `<img class="cg-img" src="${c}" alt="${esc(title)}">`
+    : c?.prop ? `<div class="cg-prop"><img src="${c.prop}" alt="${esc(title)}"><b>${esc(title)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div>`
     : `<div class="cg-ph"><b>CG・${esc(title)}</b>${esc(desc || '')}<br><small>（CG 待补）</small></div>`;
   el.classList.remove('hidden');
 }
