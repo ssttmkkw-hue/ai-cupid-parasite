@@ -56,6 +56,7 @@ function val(tok) {
   if (tok === 'power') return G.sim.power;
   if (tok === 'bond') return G.sim.bond;
   if (tok.startsWith('joined.')) return G.sim.joined[idOf(tok.slice(7))] ? 1 : 0;
+  if (tok.startsWith('single.')) { const id = idOf(tok.slice(7)); return G.sim.couples.some(c => c.a === id || c.b === id) ? 0 : 1; }
   return G.flags[tok] ?? 0;
 }
 export function cond(expr) {
@@ -135,6 +136,36 @@ async function exec(n) {
     case 'free': return freeNode(a);
     case 'consult': return consultNode(a);
     case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id, !!free); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
+    case 'milestone': {          // @milestone 2 [soft]：这一章结束时至少几对（章节告白节点）
+      const [n, soft] = a.split(/\s+/);
+      const { milestone } = await import('./sandbox.js');
+      await milestone(+n, soft === 'soft'); refreshHud(); return null;
+    }
+    case 'action': {             // @action 1 | 标题：章节里的核心撮合行动（可跳过）
+      const [n, title] = a.split('|');
+      const { chapterAction } = await import('./sandbox.js');
+      await chapterAction((title || '').trim() || '核心行动', +n || 1); refreshHud(); return null;
+    }
+    case 'dyn': {                // @dyn top 2 | 这一段要演什么：按当前关系挑人，AI 补几句（离线有兜底）
+      const [head, brief] = a.split('|');
+      const [mode, n] = head.trim().split(/\s+/);
+      const { dynBeat } = await import('./sandbox.js');
+      await dynBeat(mode || 'top', +n || 1, (brief || '').trim()); return null;
+    }
+    case 'toppair': {            // 把最有戏的一对写进 flags：TP（key）、TA、TB（名字）
+      const t = S.topPairs(G.sim, 1)[0];
+      G.flags.TP = t ? S.coupleKey(t.a, t.b) : ''; G.flags.TA = t ? CAST[t.a].name : ''; G.flags.TB = t ? CAST[t.b].name : '';
+      return null;
+    }
+    case 'taoyin_answer': return taoyinAnswerNode(a);
+    case 'moment': {             // @moment 标题|台词|人名：剧本里直接弹名场面卡（可存图分享）
+      const [t, line, who] = a.split('|').map(x => sub((x || '').trim()));
+      const { addMoment } = await import('./state.js'); const { showMoment } = await import('./share.js');
+      const id = idOf(who) || 'taoyin';
+      const mo = addMoment({ kind: 'bond', key: 'm_' + t, title: t, line, by: who, a: id });
+      if (mo) { U.hideDialog(); await showMoment(mo); }
+      return null;
+    }
     case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }
     case 'couples': {            // 剧情里列出已成的情侣
       for (const c of G.sim.couples) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
@@ -245,6 +276,18 @@ async function freeNode(a) {
     const name = id === 'taoyin' ? (G.unlocked.phone ? '桃音（手机）' : '桃音') : CAST[id].name;
     for (const l of lines) await U.say(name, l, { id });
   }
+  return null;
+}
+
+// 第十一章：男主回应桃音的告白。默认（跳过/快捷句）＝亲口告白；自由输入明确拒绝时走伙伴收束（不算失败）
+async function taoyinAnswerNode(a) {
+  const text = await U.freeInput({ title: '你想怎么回答她？', chips: ['好啊。不过这次，我想亲自来。'], placeholder: '说出你的回答（跳过＝默认）' });
+  G.flags.taoyin_answer = text || '';
+  if (!text || text.startsWith('好啊。不过这次')) { G.flags.partner_end = 0; return null; }
+  await U.say(G.playerName, text, { id: 'player' });
+  const { judgeTaoyinAnswer } = await import('./ai.js');
+  G.flags.partner_end = (await judgeTaoyinAnswer(text)) ? 1 : 0;
+  G.flags.custom_answer = 1;
   return null;
 }
 

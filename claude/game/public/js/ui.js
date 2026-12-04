@@ -26,6 +26,8 @@ const BG = {
   city_night:  { ph: '城市街道・夜', grad: '#2c2c54,#706fd3' },
   festival:    { ph: '节日活动会场', grad: '#ff9ff3,#feca57' },
   arcade:      { ph: '电玩城', grad: '#6c5ce7,#fd79a8' },
+  sweets:      { ph: '甜品店・七夕装饰', grad: '#fbc2eb,#a6c1ee' },
+  tanabata:    { ph: '七夕夜・灯饰', grad: '#1e1b4b,#c084fc' },
   black:       { grad: '#000,#000' },
   white:       { grad: '#fff,#fff' },
 };

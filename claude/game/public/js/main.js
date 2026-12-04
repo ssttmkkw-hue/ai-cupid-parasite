@@ -7,9 +7,11 @@ import { openPhone, closePhone } from './phone.js';
 import { refreshHud, refreshToolbar } from './hud.js';
 import { checkAI, AI } from './ai.js';
 import { dateLabel as dateLabelOf } from './sim.js';
+import * as S from './sim.js';
 import './autoplay.js';
 
-const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'];
+// 第一～四章连播；之后是「营业日＋章节」交替（第五～十一章由 sandbox.js 按日程表播放）
+const ORDER = ['ch1', 'ch2', 'ch3', 'ch4'];
 
 async function play(file, label) {
   U.$('#title-screen').classList.add('hidden');
@@ -22,10 +24,7 @@ async function play(file, label) {
       if (sig.done) {                         // 一章放完，自动接下一章
         const i = ORDER.indexOf(G.file);
         if (i >= 0 && i < ORDER.length - 1) { sig = { jump: ORDER[i + 1] }; continue; }
-        // 第一幕（第一～五章）结束：手机玩家的自然下线点
-        G.mode = 'sandbox'; save(0);
-        const k = await U.choose(['继续玩第二幕', '先到这里（已自动存档）'], { title: '第一幕 完' });
-        if (k === 1) break;
+        G.mode = 'sandbox';
         sig = { sandbox: true }; continue;
       }
       break;
@@ -64,7 +63,7 @@ U.$('#t-chapter').onclick = () => {
   U.$('#title-screen').classList.add('hidden');
   const p = U.panel(`<h2>章节选择（试玩用）</h2>
     <div class="actions" style="grid-template-columns:1fr">
-    ${[['ch1', '第一章 爱神小姐，你找错人了！'], ['ch2', '第二章 这些人真的想谈恋爱吗？'], ['ch3', '第三章 恋爱这种事，也需要面试吗？'], ['ch4', '第四章 才不是喜欢他呢！'], ['ch5', '第五章 第一次约会，禁止谈恋爱！'], ['sandbox', '直接进入第二幕（营业日，10/7 起）']].map(([k, n]) => `<button class="btn" data-c="${k}">${n}</button>`).join('')}
+    ${[['ch1', '第一章 爱神小姐，你找错人了！'], ['ch2', '第二章 这些人真的想谈恋爱吗？'], ['ch3', '第三章 恋爱这种事，也需要面试吗？'], ['ch4', '第四章 才不是喜欢他呢！'], ['sandbox', '第四章之后：营业日（10/10 起）'], ['ch5', '第五章 双十一（跳过营业日）'], ['ch6', '第六章 圣诞'], ['ch7', '第七章 休息日'], ['ch8', '第八章 情人节'], ['ch9', '第九章 520'], ['ch10', '第十章 七夕前夕'], ['ch11', '第十一章 第零次告白']].map(([k, n]) => `<button class="btn" data-c="${k}">${n}</button>`).join('')}
     <button class="btn" data-c="">返回</button></div>`);
   p.onclick = e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
@@ -73,12 +72,23 @@ U.$('#t-chapter').onclick = () => {
     if (!c) return toTitle();
     newGame();
     // 跳章时补齐前面章节解锁的东西
-    const idx = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'sandbox'].indexOf(c);
-    if (idx >= 1) Object.assign(G.unlocked, { phone: true, chat: true });
-    if (idx >= 2) Object.assign(G.unlocked, { members: true, group: true, lock: true, power: true });
-    G.sim.day = [0, 0, 1, 1, 3, 6][idx];
-    for (const id of Object.keys(G.sim.members)) G.flags['met_' + id] = idx >= 4 ? 1 : 0;
-    if (c === 'sandbox') { G.sim.day = 4; return startSandbox(); }
+    const idx = ['ch1', 'ch2', 'ch3', 'ch4'].indexOf(c);
+    if (idx >= 1 || idx < 0) Object.assign(G.unlocked, { phone: true, chat: true });
+    if (idx >= 2 || idx < 0) Object.assign(G.unlocked, { members: true, group: true, lock: true, power: true });
+    G.sim.day = idx >= 0 ? [0, 0, 1, 1][idx] : 3;
+    for (const id of Object.keys(G.sim.members)) G.flags['met_' + id] = idx < 0 || idx >= 3 ? 1 : 0;
+    if (idx < 0) {                 // 营业日或第五章以后：直接把日期拨到那一章，前面的章节记为已看
+      G.flags.sandbox_intro = c === 'sandbox' ? 0 : 1;
+      if (c !== 'sandbox') {
+        const ev = S.SCHEDULE.find(e => e.id === c);
+        G.sim.day = S.keyToDay(ev.date);
+        for (const e of S.SCHEDULE) if (e.id && S.keyToDay(e.date) < G.sim.day) G.flags['done_' + e.id] = 1;
+        const need = { ch7: 1, ch8: 1, ch9: 2, ch10: 3, ch11: 3 }[c] || 0;   // 跳过的章节节点：补成对数
+        for (const [a, b] of S.milestonePairs(G.sim, need)) S.confess(G.sim, a, b);
+        if (['ch8', 'ch9', 'ch10', 'ch11'].includes(c)) G.flags.human_ok = 1;
+      }
+      return startSandbox();
+    }
     play(c);
   };
 };

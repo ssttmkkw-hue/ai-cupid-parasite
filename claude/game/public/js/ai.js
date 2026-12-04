@@ -254,6 +254,53 @@ ${B.name}的真实喜好（只有引擎知道，不要直接说出来）：心�
   }
 }
 
+// ───────── 章节里的动态桥段（ChatGPT 稿写「按关系选用 / AI 补足」的地方）─────────
+// pairs：[[男, 女], …]（引擎按当前关系挑好）；brief：这一段要演什么；who 只能是这些人、男主、小桃。
+const DYN_OFF = [
+  ['{A}：……你今天，有空吗？', '{B}：有。……你问这个干嘛？', '桃音（手机）：老板！他们在约！在约了！'],
+  ['{B}：这个给你。顺路买的。', '{A}：……顺路？这家店在城另一头吧。', '{B}：就、就是顺路！'],
+  ['{A}：上次你说的那家店，我去了。', '{B}：一个人？', '{A}：……下次想和你一起去。'],
+];
+export async function dynScene({ pairs = [], brief = '', max = 6 }) {
+  const ids = [...new Set(pairs.flat())];
+  const names = ids.map(id => CAST[id].name);
+  const rel = pairs.map(([a, b]) => {
+    const fa = feelingLevel(G.sim, a, b), fb = feelingLevel(G.sim, b, a);
+    const couple = G.sim.couples.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+    const W = { high: '很在意', mid: '有好感', low: '还没什么感觉' };
+    return `${CAST[a].name}×${CAST[b].name}：${couple ? '已经是情侣' : `${CAST[a].name}对${CAST[b].name}${W[fa]}，${CAST[b].name}对${CAST[a].name}${W[fb]}`}`;
+  }).join('；');
+  const who = ids.map(id => `${CAST[id].name}（${CAST[id].type}。${CAST[id].persona}）`).join('\n');
+  const sys = `${WORLD}\n${STYLE}\n给固定剧情补一小段动态桥段。\n这一段要演：${brief}\n人物：\n${who}\n关系现状（必须符合，不要让还没感觉的人突然告白）：${rel}\n写 ${Math.min(max, 2 + pairs.length * 2)} 句以内的对白，每句不超过 30 字；说话的人只能是：${names.join('、')}，或者「桃音（手机）」（只有男主能听见她，她叫男主「老板」，不叫「男主」）、「男主」。不要写告白成功，不要编造人物档案以外的大事。\n只输出 JSON：{"lines":[{"who":"名字","text":"…"}]}`;
+  try {
+    const d = await call([{ role: 'system', content: sys }, { role: 'user', content: '开始。' }], { json: true, tier: 'fast' });
+    const ok = new Set([...names, '桃音（手机）', '小桃', '桃音', '男主']);
+    const lines = (d?.lines || []).filter(l => l && l.text && ok.has(String(l.who))).slice(0, max)
+      .map(l => ({ who: String(l.who) === '小桃' || String(l.who) === '桃音' ? '桃音（手机）' : String(l.who), text: clean(String(l.text)).slice(0, 60) }));
+    if (lines.length >= 2) return { lines };
+    throw new Error('short');
+  } catch (e) {
+    console.warn('dynScene 兜底：', e?.message || e);
+    const lines = [];
+    pairs.forEach(([a, b], i) => DYN_OFF[i % DYN_OFF.length].forEach(t => {
+      const [w, ...x] = t.replace(/\{A\}/g, CAST[a].name).replace(/\{B\}/g, CAST[b].name).split('：');
+      lines.push({ who: w, text: x.join('：') });
+    }));
+    return { lines, offline: true };
+  }
+}
+
+// 第十一章：男主对桃音告白时自由输入——明确拒绝才走伙伴收束，其余都按接受处理
+export async function judgeTaoyinAnswer(text) {
+  if (/不喜欢|拒绝|不行|不可以|做朋友|只是搭档|只当|没感觉|对不起/.test(text) && !/不是不喜欢|怎么会不喜欢/.test(text)) {
+    try {
+      const d = await call([{ role: 'system', content: '桃音向男主告白，男主回了一句话。判断男主是否「明确拒绝」恋爱关系。只输出 JSON：{"reject":true或false}。开玩笑、害羞、绕弯子、反问都不算拒绝。' }, { role: 'user', content: text }], { json: true, tier: 'fast', temperature: 0 });
+      return !!d?.reject;
+    } catch { return /不喜欢你|拒绝|做朋友|只是搭档/.test(text); }
+  }
+  return false;
+}
+
 // ───────── 夜间导演：把事件写成消息 ─────────
 const DM_OFF = ['今天谢谢你。', '那个……你上次说的店，我去了。', '睡了吗？', '刚看到一个视频，感觉你会喜欢。', '下次活动你去吗？'];
 const GROUP_OFF = {

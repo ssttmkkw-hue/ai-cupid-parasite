@@ -5,7 +5,7 @@ import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
 export const TUNING = {
   apPerDay: 3,
   powerMax: 10, powerRegen: 2, powerOnCouple: 3,
-  confess: { affinity: 60, spark: 50, growth: 50 },
+  confess: { affinity: 48, spark: 38, growth: 40 },     // 12/4 新流程只有 8 个营业日，门槛从 60/50/50 下调
   date: { affinity: 7, spark: 6, trust: 4, like: { affinity: 4, spark: 3 }, potentialSparkMul: 1.3 },
   consult: { loosen: [3, 13, 22], blessedCap: 32, trustCap: 3 },
   skill: { perceive: 2, bless: 2, boost: 3, boostSpark: 12 },
@@ -24,21 +24,25 @@ export const TUNING = {
 };
 
 export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
-// 短路线：两幕、14 个营业日（手机一次约 1 小时：第一幕＝第一～五章，第二幕＝秋冬，第三幕＝春夏）
-// 有 id 的日子是节日：白天先演节日事件，再正常营业
+// ChatGPT V0.3–V0.5 全流程：第一～四章之后，「营业日」和「章节」交替。
+// 有 id 的是章节日（演 ChatGPT 的章节剧本）；没有 id 的是营业日（3 行动点的撮合沙盒）。
+// goal：这一章结束时至少几对（圣诞保底 1，情人节争取 2，520 凑满 3）；soft＝只在两人互相有好感时才推。
+export const END_ID = 'ch11';
 export const SCHEDULE = [
-  { date: '2026-10-07', act: 2 }, { date: '2026-10-18', act: 2 }, { date: '2026-10-30', act: 2 },
-  { date: '2026-11-11', act: 2, id: 'ev_1111', name: '单身的人也要过节！' },
-  { date: '2026-11-28', act: 2 }, { date: '2026-12-12', act: 2 },
-  { date: '2026-12-24', act: 2, id: 'ev_xmas', name: '平安夜不想一个人', actEnd: true },
-  { date: '2027-01-01', act: 3, id: 'ev_newyear', name: '新年愿望不许说出来' },
-  { date: '2027-02-14', act: 3, id: 'ev_valentine', name: '巧克力是义理还是本命？' },
-  { date: '2027-03-20', act: 3 }, { date: '2027-04-17', act: 3 },
-  { date: '2027-05-20', act: 3, id: 'ev_520', name: '520，说出来就输了' },
-  { date: '2027-07-10', act: 3 },
-  { date: '2027-08-07', act: 3, id: 'ev_qixi_eve', name: '七夕前夜' },
-  { date: '2027-08-08', act: 3, id: 'ending', name: '七夕' },
+  { date: '2026-10-10', act: 1 }, { date: '2026-10-24', act: 1 },
+  { date: '2026-11-11', act: 1, id: 'ch5', name: '单身的人也要过节！', actEnd: true },
+  { date: '2026-11-25', act: 2 }, { date: '2026-12-10', act: 2 },
+  { date: '2026-12-24', act: 2, id: 'ch6', name: '圣诞节之前，一定要脱单吗？', goal: 1 },
+  { date: '2027-01-09', act: 2, id: 'ch7', name: '爱神小姐的休息日', actEnd: true },
+  { date: '2027-01-23', act: 3 }, { date: '2027-02-06', act: 3 },
+  { date: '2027-02-14', act: 3, id: 'ch8', name: '情人节的巧克力，究竟该送给谁？', goal: 2, soft: true },
+  { date: '2027-03-20', act: 3 }, { date: '2027-04-24', act: 3 },
+  { date: '2027-05-20', act: 3, id: 'ch9', name: '喜欢一个人，原来会变成这样', goal: 3 },
+  { date: '2027-08-07', act: 3, id: 'ch10', name: '夏天结束之前' },
+  { date: '2027-08-08', act: 3, id: 'ch11', name: '第零次告白' },
 ];
+// 圣诞之前不会自然告白（双十一 0/3、圣诞第一对是剧本节点）
+export const FIRST_CONFESS_DAY = '2026-12-24';
 export const FIXED_EVENTS = SCHEDULE.filter(e => e.id);
 
 // ───────── 工具 ─────────
@@ -95,7 +99,7 @@ function ruleMatches(s, rule, self, partner, venue) {
   return true;
 }
 
-function applyDelta(s, a, b, d, notes, fakeSpark = false) {
+export function applyDelta(s, a, b, d, notes, fakeSpark = false) {
   const r = R(s, a, b);
   if (!r) return;
   // 边际递减：越高越难涨（负值不递减）
@@ -424,10 +428,9 @@ export function heartEffect(s, id, partner) {
   if (partner) applyDelta(s, id, partner, { spark: C.spark, affinity: 4 });
   s.log.push({ type: 'heart', day: s.day, id, partner });
 }
+// 休息日、人形、布丁已由 ChatGPT 第七章承担；这里只剩 Claude 队提案的「停电」
 export const BOND_EVENTS = [
-  { bond: 18, after: '2026-10-15', id: 'tb_holiday', name: '爱神小姐的休息日' },
-  { bond: 32, after: '2026-11-20', id: 'tb_dark', name: '停电的晚上' },
-  { bond: 46, after: '2027-02-14', id: 'tb_human', name: '最大的布丁，加焦糖' },
+  { bond: 25, after: '2026-11-20', id: 'tb_dark', name: '停电的晚上' },
 ];
 // 按顺序触发：前一个没看过，后一个不会来
 export function bondEventCandidate(s, flags) {
@@ -466,7 +469,7 @@ export function eventToday(s) { return FIXED_EVENTS.find(e => keyToDay(e.date) =
 export const scheduleToday = s => SCHEDULE.find(e => keyToDay(e.date) === s.day) || null;
 export const actOf = s => (SCHEDULE.find(e => keyToDay(e.date) >= s.day) || SCHEDULE[SCHEDULE.length - 1]).act;
 // 剩余营业日（给 HUD / 小桃用）
-export const daysLeft = s => SCHEDULE.filter(e => keyToDay(e.date) > s.day && e.id !== 'ending').length;
+export const daysLeft = s => SCHEDULE.filter(e => keyToDay(e.date) > s.day && !e.id).length;
 // 进入沙盒时对齐到第一个营业日
 export function enterSchedule(s) {
   const first = keyToDay(SCHEDULE[0].date);
@@ -480,7 +483,7 @@ export function advance(s) {
   for (const r of Object.values(s.rel)) { r.spark = clamp(r.spark - TUNING.sparkDecay); r.fake = clamp(r.fake - 3); }
   s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerRegen);
   const ev = eventToday(s);
-  if (ev && ev.id !== 'ending') s.festival = festivalBoost(s); else s.festival = null;
+  if (ev && ev.id !== END_ID && ev.id !== 'ch10') s.festival = festivalBoost(s); else s.festival = null;
   return ev;
 }
 // 节日魔法：每个节日给最有戏的两对一点推力（保底：普通玩下去都能成三对）
@@ -503,18 +506,30 @@ export function festivalBoost(s) {
   s.log.push({ type: 'festival', day: s.day, pairs: out });
   return out;
 }
-// 保底助攻（平安夜保底 1 对、七夕前夜保底 3 对）：还差几对，就把最有戏的几对直接推过线（只要两人至少互相有点好感）
-export function qixiRescue(s, goal = TUNING.goal) {
-  const need = goal - s.couples.length, out = [];
+// 章节告白节点：先看谁已经自然够格（真心话），不够再把最有戏的几对推过线。
+// soft＝只推互相好感 ≥ rescueMin 的；否则（圣诞、520）一定凑够。
+export function milestonePairs(s, goal, soft = false) {
+  const out = [], used = new Set();
+  for (const c of confessionCandidates(s)) {
+    if (s.couples.length + out.length >= goal) break;
+    if (used.has(c.a) || used.has(c.b)) continue;
+    used.add(c.a); used.add(c.b); out.push([c.a, c.b, 'natural']);
+  }
+  const need = goal - s.couples.length - out.length;
+  if (need > 0) for (const [a, b] of rescuePairs(s, need, soft ? TUNING.festival.rescueMin : 0, used)) out.push([a, b, 'push']);
+  return out;
+}
+export function qixiRescue(s, goal = TUNING.goal) { return rescuePairs(s, goal - s.couples.length, TUNING.festival.rescueMin, new Set()); }
+function rescuePairs(s, need, min, used) {
+  const out = [];
   if (need <= 0) return out;
   const C = TUNING.confess, pairs = [];
   for (const a of MEN) for (const b of WOMEN) {
     if (!available(s, a) || !available(s, b)) continue;
     const m = Math.min(R(s, a, b).affinity, R(s, b, a).affinity);
-    if (m >= TUNING.festival.rescueMin) pairs.push({ a, b, m });
+    if (m >= min) pairs.push({ a, b, m: m * 2 + R(s, a, b).spark + R(s, b, a).spark });
   }
   pairs.sort((x, y) => y.m - x.m);
-  const used = new Set();
   for (const p of pairs) {
     if (out.length >= need || used.has(p.a) || used.has(p.b)) continue;
     used.add(p.a); used.add(p.b);
@@ -524,6 +539,18 @@ export function qixiRescue(s, goal = TUNING.goal) {
     }
     out.push([p.a, p.b]);
   }
+  return out;
+}
+// 最有戏的几对（还没成的）：给章节里的动态桥段挑人
+export function topPairs(s, n = 2) {
+  const pairs = [];
+  for (const a of MEN) for (const b of WOMEN) {
+    if (!available(s, a) || !available(s, b)) continue;
+    pairs.push({ a, b, sc: R(s, a, b).affinity + R(s, b, a).affinity + R(s, a, b).spark + R(s, b, a).spark });
+  }
+  pairs.sort((x, y) => y.sc - x.sc);
+  const used = new Set(), out = [];
+  for (const p of pairs) { if (out.length >= n || used.has(p.a) || used.has(p.b)) continue; used.add(p.a); used.add(p.b); out.push(p); }
   return out;
 }
 export const lockCount = s => Math.min(TUNING.goal, s.couples.length);

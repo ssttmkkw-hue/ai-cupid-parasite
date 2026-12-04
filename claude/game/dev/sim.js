@@ -1,4 +1,4 @@
-// 无头模拟：用几种策略的机器人跑完 10/1 → 七夕，看能成几对、什么时候成。
+// 无头模拟：用几种策略的机器人跑完 10/10 → 七夕（营业日＋ChatGPT 章节日交替），看各章节点成几对。
 // node dev/sim.js [局数]
 import * as S from '../public/js/sim.js';
 import { CAST, MEN, WOMEN, VENUES } from '../public/js/cast.js';
@@ -30,10 +30,22 @@ function play(seed, skill, focus) {
   targets.sort(() => S.rng(s) - 0.5);
   const firsts = [], flags = {};
   let asks = 0, answered = 0;
+  const at = {}, pushes = { natural: 0, push: 0 };
   while (true) {
     const ev = S.eventToday(s);
-    if (ev?.id === 'ending') break;
-    if (ev && ev.id !== 'ending') S.groupActivity(s, Object.keys(s.joined).filter(id => S.available(s, id)), ['amusement', 'boardgame', 'park', 'cafe'][Math.floor(S.rng(s) * 4)]);
+    // 章节日：演 ChatGPT 章节（不花行动点、没有夜晚），只结算告白节点
+    if (ev) {
+      if (ev.id === S.END_ID) break;
+      S.groupActivity(s, Object.keys(s.joined).filter(id => S.available(s, id)), ['amusement', 'boardgame', 'park', 'cafe'][Math.floor(S.rng(s) * 4)]);
+      if (ev.id === 'ch6' || ev.id === 'ch8') {           // @action 1：章节里的一次核心行动（约最有戏的一对）
+        const tp = S.topPairs(s, 1)[0]; if (tp) { S.simulateDate(s, tp.a, tp.b, bestVenue(tp.a, tp.b)); actions++; }
+      }
+      if (ev.goal) for (const [a2, b2, kind] of S.milestonePairs(s, ev.goal, ev.soft)) { S.confess(s, a2, b2); firsts.push(ev.id + (kind === 'push' ? '推' : '')); pushes[kind]++; scenes++; }
+      at[ev.id] = s.couples.length;
+      scenes++;
+      S.advance(s);
+      continue;
+    }
     const active = targets.filter(([a, b]) => S.available(s, a) && S.available(s, b)).slice(0, focus);
     while (s.ap > 0 && active.length) {
       const [a, b] = active[Math.floor(S.rng(s) * active.length)];
@@ -74,21 +86,17 @@ function play(seed, skill, focus) {
       answered++;
     }
     nights++;
-    if (ev?.id === 'ev_qixi_eve') for (const [a2, b2] of S.qixiRescue(s)) { S.confess(s, a2, b2); firsts.push('七夕前夜助攻'); scenes++; }
-    if (ev?.id === 'ev_xmas') for (const [a2, b2] of S.qixiRescue(s, 1)) { S.confess(s, a2, b2); firsts.push('平安夜助攻'); scenes++; }
-    if (ev) scenes++;
     let budget = 2;
-    const c = S.nightConfession(s);
+    const c = s.day >= S.keyToDay(S.FIRST_CONFESS_DAY) ? S.nightConfession(s) : null;
     if (c) { S.confess(s, c.a, c.b); firsts.push(S.dateLabel(s.day)); scenes++; budget--; }
     const h = S.heartEventCandidate(s, flags);
     if (h && budget > 0) { S.heartEffect(s, h.id, h.partner); flags['heart_' + h.id] = S.dateLabel(s.day); scenes++; budget--; }
     const b = S.bondEventCandidate(s, flags);
     if (b && budget > 0) { flags[b.id] = S.dateLabel(s.day); scenes++; budget--; }
-    if (ev?.id === 'ev_qixi_eve' && !flags.tb_human) { flags.tb_human = '七夕前夜'; scenes++; }
     if (S.rng(s) < 0.7) s.bond = Math.min(100, s.bond + S.TUNING.bond.nightChat);
     S.advance(s);
   }
-  return { couples: s.couples.length, firsts, s, flags, asks, answered, actions, nights, scenes, rescued: firsts.filter(f => f === '七夕前夜助攻').length, xmas: s.couples.filter(c => c.day <= S.keyToDay('2026-12-24')).length };
+  return { couples: s.couples.length, firsts, s, flags, asks, answered, actions, nights, scenes, at, pushes };
 }
 
 for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['高手', 0.95, 3]]) {
@@ -101,10 +109,13 @@ for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['
   const ok = res.filter(r => r.couples >= 3).length;
   const first = res.filter(r => r.firsts[0]).map(r => r.firsts[0]);
   const hearts = res.reduce((n, r) => n + Object.keys(r.flags).filter(k => k.startsWith('heart_')).length, 0) / RUNS;
-  const bonds = ['tb_holiday', 'tb_dark', 'tb_human'].map(k => k + ' ' + (res.filter(r => r.flags[k]).length / RUNS * 100).toFixed(0) + '%').join(' ');
+  const bonds = ['tb_dark'].map(k => k + ' ' + (res.filter(r => r.flags[k]).length / RUNS * 100).toFixed(0) + '%').join(' ');
   const asks = res.reduce((n, r) => n + r.asks, 0) / RUNS;
   const avg = k => (res.reduce((n, r) => n + r[k], 0) / RUNS).toFixed(1);
-  console.log(`[${label}] 营业日 ${avg('nights')}　行动 ${avg('actions')}　作者场景 ${avg('scenes')}　七夕助攻 平均 ${avg('rescued')} 对（${(res.filter(r => r.rescued).length / RUNS * 100).toFixed(0)}% 的局用到）　第二幕结束时已成 ${avg('xmas')} 对`);
+  const atAvg = id => (res.reduce((n, r) => n + (r.at[id] ?? 0), 0) / RUNS).toFixed(2);
+  const pAvg = k => (res.reduce((n, r) => n + r.pushes[k], 0) / RUNS).toFixed(2);
+  console.log(`[${label}] 营业日 ${avg('nights')}　行动 ${avg('actions')}　作者场景 ${avg('scenes')}　章节节点推过线 平均 ${pAvg('push')} 对（自然够格 ${pAvg('natural')}）`);
+  console.log(`[${label}] 双十一 ${atAvg('ch5')} 对　圣诞 ${atAvg('ch6')}　情人节 ${atAvg('ch8')}　520 ${atAvg('ch9')}　（目标 0 / ≥1 / 2 / 3）　双十一非 0 的局 ${res.filter(r => r.at.ch5 > 0).length}`);
   console.log(`[${label}] 心动事件 平均 ${hearts.toFixed(1)}/10 人　羁绊 ${bonds}　私信求助 平均 ${asks.toFixed(1)} 次`);
   console.log(`[${label}] 达成三对 ${(ok / RUNS * 100).toFixed(0)}%  对数分布 ${dist.map((n, i) => i + ':' + n).join(' ')}  首对样例 ${first.slice(0, 5).join(' ')}`);
 }

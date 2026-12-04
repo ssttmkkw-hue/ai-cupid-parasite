@@ -3,7 +3,7 @@ import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
 import { G, save, pushChat, addMoment } from './state.js';
 import * as U from './ui.js';
 import * as S from './sim.js';
-import { dateScene, nightText, taoyinReply, whisperScene } from './ai.js';
+import { dateScene, nightText, taoyinReply, whisperScene, dynScene } from './ai.js';
 import { consultSession, idOf, runFile, loadFile } from './player.js';
 import { quip, WHISPER_CHIPS } from './quips.js';
 import { showMoment } from './share.js';
@@ -17,17 +17,36 @@ export async function sandboxLoop() {
   S.enterSchedule(G.sim);
   G.unlocked.lock = G.unlocked.power = G.unlocked.members = G.unlocked.phone = G.unlocked.group = true;
   refreshHud(); refreshToolbar();
-  if (G.flags.pending_ev) {       // 幕间下线后回来：先补上当天的节日事件
-    const id = G.flags.pending_ev; G.flags.pending_ev = '';
-    await runFile('events', id);
-  }
+  if (!G.flags.sandbox_intro) { G.flags.sandbox_intro = 1; await runFile('events', 'sandbox_intro'); }
   while (true) {
+    // 今天是章节日（读档回来、或刚推进到）：先把章节演完
+    const end = await playChapterDays();
+    if (end) return end;
     const r = await dayScreen();
-    if (r === 'night') {
-      const end = await night();
-      if (end) return end;
+    if (r === 'night') { await night(); S.advance(G.sim); refreshHud(); }
+  }
+}
+
+// 章节日：演 ChatGPT 的章节剧本；演完自动推进到下一天，直到遇到营业日
+async function playChapterDays() {
+  const s = G.sim;
+  for (let ev = S.eventToday(s); ev; ev = S.eventToday(s)) {
+    if (!G.flags['done_' + ev.id]) {
+      const resume = G.file === ev.id && G.label ? G.label : null;
+      G.view.time = '';
+      await runFile(ev.id, resume);
+      G.flags['done_' + ev.id] = 1;
+    }
+    if (ev.id === S.END_ID) return 'ending';
+    S.advance(s); refreshHud();
+    if (ev.actEnd) {                // 幕间：手机玩家一次约一小时，这里是自然的下线点
+      save(0);
+      U.hideDialog(); U.clearSprites();
+      const i = await U.choose([`继续玩第${ev.act === 1 ? '二' : '三'}幕`, '先到这里（已自动存档）'], { title: `第${ev.act === 1 ? '一' : '二'}幕 完` });
+      if (i === 1) return 'pause';
     }
   }
+  return null;
 }
 
 // ───────── 白天 ─────────
@@ -38,7 +57,7 @@ function dayScreen() {
     const s = G.sim, nx = S.nextFixedEvent(s);
     const act = S.actOf(s), left = S.daysLeft(s);
     const p = U.panel(`<h2>${S.dateLabel(s.day)}・营业中</h2>
-      <p class="muted">${act === 2 ? '第二幕・秋冬篇' : '第三幕・春夏篇'}　还剩 ${left} 个营业日　心之锁 ${S.lockCount(s)}/3<br>行动点 ${s.ap}/${T.apPerDay}　神力 ✦${s.power}${nx ? `　下一个节日：${S.dateLabel(S.keyToDay(nx.date))} ${U.esc(nx.name)}` : ''}</p>
+      <p class="muted">${['', '第一幕・秋', '第二幕・冬', '第三幕・春夏'][act]}　还剩 ${left} 个营业日　心之锁 ${S.lockCount(s)}/3<br>行动点 ${s.ap}/${T.apPerDay}　神力 ✦${s.power}${nx ? `<br>下一章：${S.dateLabel(S.keyToDay(nx.date))}「${U.esc(nx.name)}」` : ''}</p>
       ${s.blessed ? `<p class="tag">爱神祝福待命：${CAST[s.blessed].name}</p>` : ''}
       ${briefingHtml(s)}
       <div class="actions">
@@ -340,17 +359,10 @@ async function night() {
   await U.say('小桃', lines.length ? '老板！今晚的情报来啦！' : '今晚好安静啊……大家都睡了吗？', { id: 'taoyin' });
   for (const l of lines) await U.say('', l, { kind: 'stage' });
 
-  // 作者场景：一晚最多两个（保底助攻 → 自然告白 → 会员心动事件 → 小桃羁绊事件）
-  const today = S.scheduleToday(s);
+  // 作者场景：一晚最多两个（自然告白 → 会员心动事件 → 小桃羁绊事件）。圣诞之前不会自然告白（剧本节点）
   let budget = 2;
-  const rescueGoal = today?.id === 'ev_xmas' ? 1 : today?.id === 'ev_qixi_eve' ? T.goal : 0;
-  const rescued = rescueGoal ? S.qixiRescue(s, rescueGoal) : [];
-  if (rescued.length) {
-    G.flags.rescue_kind = today.id === 'ev_xmas' ? 'xmas' : 'qixi';
-    await runFile('events', 'rescue');
-    for (const [a, b] of rescued) await playConfession(a, b);
-  }
-  for (let c; budget > 0 && (c = S.nightConfession(s));) { await playConfession(c.a, c.b); budget--; }
+  if (s.day >= S.keyToDay(S.FIRST_CONFESS_DAY))
+    for (let c; budget > 0 && (c = S.nightConfession(s));) { await playConfession(c.a, c.b); budget--; }
   const h = budget > 0 && S.heartEventCandidate(s, G.flags);
   if (h) {
     G.flags._hid = h.id; G.flags._hp = h.partner;
@@ -369,7 +381,6 @@ async function night() {
     if (mo) await showMoment(mo);
   };
   if (bd) { await bondScene(bd.id); budget--; }
-  if (today?.id === 'ev_qixi_eve' && !G.flags.tb_human) await bondScene('tb_human');
   U.setBg('room', 'night'); U.clearSprites(); refreshHud();
 
   U.showSprite('taoyin', 'ghost', 'center');
@@ -396,43 +407,90 @@ async function night() {
     break;
   }
   U.clearSprites(); U.hideDialog();
-  if (today?.actEnd) {
-    G.flags.lockn = S.lockCount(s);
-    await runFile('events', 'act2_end');
-  }
   await U.fx('black');
-  const ev = S.advance(s);
-  refreshHud();
-  G.flags.lockn = S.lockCount(s); G.flags.need = T.goal - S.lockCount(s);
-  if (today?.actEnd) {           // 幕间：手机玩家一次一小时，这里是自然的下线点
-    G.flags.pending_ev = ev && ev.id !== 'ending' ? ev.id : '';
-    save(0);
-    U.hideDialog();
-    const i = await U.choose(['继续玩第三幕', '先到这里（已自动存档）'], { title: '第二幕 完' });
-    if (i === 1) return 'pause';
-    G.flags.pending_ev = '';
-  }
-  if (ev) {
-    if (ev.id === 'ending') { await runFile('events', 'ending'); return 'ending'; }
-    await runFile('events', ev.id);
-  }
-  return null;
+  G.flags.lockn = S.lockCount(s);
 }
 
-async function playConfession(a, b) {
+export async function playConfession(a, b, { quiet = false } = {}) {
   const s = G.sim;
   const by = S.initiator(s, a, b), other = by === a ? b : a;
+  G.flags.RECALL = recallLine(a, b);
   S.confess(s, a, b);
   G.flags.A = CAST[a].name; G.flags.B = CAST[b].name; G.flags.BY = CAST[by].name; G.flags.OTHER = CAST[other].name;
   G.flags.BYLINE = CAST[by].confess.say; G.flags.YESLINE = CAST[other].confess.yes;
-  G.flags.lock = S.lockCount(s);
+  G.flags.lock = S.lockCount(s); G.flags.quiet = quiet ? 1 : 0;
   G.vars.confess = { a, b, by, other };
   refreshHud();
   await runFile('events', 'confess');
   const mo = addMoment({ kind: 'confess', key: 'c_' + S.coupleKey(a, b), title: `${CAST[by].name} × ${CAST[other].name}`, line: CAST[by].confess.say, by: CAST[by].name, a: by, b: other });
   if (mo) await showMoment(mo);
-  U.setBg('room', 'night');
-  if (s.couples.length === T.goal) await runFile('events', 'lock_full');
+  if (!quiet) U.setBg('room', 'night');
+  if (s.couples.length === T.goal && !quiet) await runFile('events', 'lock_full');
+}
+
+// 告白时回忆真实因果（ChatGPT V0.4：不虚构玩家做过的事）：只引用日志里真的发生过的
+function recallLine(a, b) {
+  const s = G.sim, A = CAST[a].name, B = CAST[b].name, two = l => (l.a === a && l.b === b) || (l.a === b && l.b === a);
+  const w = s.log.find(l => l.type === 'whisper' && l.landed > 0 && [a, b].includes(l.coached) && [a, b].includes(l.listener));
+  if (w) return `老板，还记得吗？${S.dateLabel(w.day)}，你在耳麦里给${CAST[w.coached].name}出的那个主意。就是那天，${CAST[w.listener].name}的红线第一次亮了。`;
+  const d = s.log.find(l => l.type === 'date' && two(l) && !l.group);
+  if (d) return `${S.dateLabel(d.day)}，是老板安排他们第一次单独见面的。在${VENUES[d.venue]?.name || '那里'}。`;
+  const c = s.log.filter(l => l.type === 'consult' && [a, b].includes(l.id) && l.loosen > 0);
+  if (c.length) return `老板约谈${CAST[c[0].id].name}说的那些话，${CAST[c[0].id].name}好像一直记着呢。`;
+  return `……其实老板什么都没做。是他们自己走到这一步的。`;
+}
+
+// ───────── 章节里的撮合（@milestone / @action / @dyn）─────────
+export async function milestone(goal, soft = false) {
+  const pairs = S.milestonePairs(G.sim, goal, soft);
+  const file = G.file, label = G.label;          // 告白在 events 里演，演完把读档位置还给章节
+  for (const [a, b] of pairs) await playConfession(a, b, { quiet: true });
+  G.file = file; G.label = label;
+  G.flags.lock = S.lockCount(G.sim); G.flags.newc = pairs.length;
+  return pairs.length;
+}
+// 章节里的「核心行动」：一次约谈 / 安排见面 / 小桃技能，可以跳过（跳过就让 NPC 自己推一把，不冒领功劳）
+export async function chapterAction(title = '核心行动', n = 1) {
+  const s = G.sim, ap0 = s.ap;
+  for (let i = 0; i < n; i++) {
+    U.hideDialog();
+    const p = U.panel(`<h2>${U.esc(title)}</h2><p class="muted">${n > 1 ? `第 ${i + 1}/${n} 次　` : ''}想帮谁一把？</p>
+      <div class="actions">
+        <button class="btn" data-a="consult">约谈会员<small>AI 对话・说中障碍</small></button>
+        <button class="btn" data-a="date">安排见面<small>两人约会＋耳麦</small></button>
+        <button class="btn" data-a="skill">小桃技能<small>感知・祝福・助力</small></button>
+        <button class="btn" data-a="phone">看手机<small>档案・姻缘</small></button>
+      </div><div class="actions" style="grid-template-columns:1fr"><button class="btn" data-a="skip">交给他们自己（跳过）</button></div>`);
+    const a = await new Promise(r => { p.onclick = e => { const b = e.target.closest('[data-a]'); if (b) r(b.dataset.a); }; });
+    U.closePanel();
+    if (a === 'phone') { openPhone('members'); await waitPhoneClosed(); i--; continue; }
+    if (a === 'skip') { const t = S.topPairs(s, 1)[0]; if (t) { S.applyDelta(s, t.a, t.b, { affinity: 3, spark: 3 }); S.applyDelta(s, t.b, t.a, { affinity: 3, spark: 3 }); } continue; }
+    s.ap = 1;
+    await ({ consult: doConsult, date: doDate, skill: doSkill })[a]();
+    if (s.ap === 1 && a !== 'skill') i--;     // 选人时取消了：不算次数
+  }
+  s.ap = ap0; refreshHud(); U.clearSprites();
+}
+// 动态桥段：mode＝top（还没成的最有戏几对）/ couples（已成的情侣）
+export async function dynBeat(mode, n, brief) {
+  const s = G.sim;
+  const pairs = mode === 'couples' ? s.couples.slice(0, n).map(c => [c.a, c.b]) : S.topPairs(s, n).map(p => [p.a, p.b]);
+  if (!pairs.length) return;
+  U.clearSprites();
+  const [a, b] = pairs[0];
+  U.showSprite(a, '', 'l2'); U.showSprite(b, '', 'r2');
+  const { lines } = await dynScene({ pairs, brief });
+  let shown = `${a}+${b}`;
+  for (const l of lines) {
+    const id = idOf(l.who);
+    if (id && id !== 'player' && id !== 'taoyin' && !shown.includes(id)) {    // 换到下一对时换立绘
+      const pr = pairs.find(p => p.includes(id));
+      if (pr) { U.clearSprites(); U.showSprite(pr[0], '', 'l2'); U.showSprite(pr[1], '', 'r2'); shown = pr.join('+'); }
+    }
+    const name = id === 'player' ? G.playerName : id === 'taoyin' ? '桃音（手机）' : id ? CAST[id].name : l.who;
+    await U.say(name, l.text, { id });
+  }
+  G.flags.dyn_names = pairs.map(([x, y]) => `${CAST[x].name}和${CAST[y].name}`).join('、');
 }
 
 // 从剧本里取场景标题和「最后一句某人的台词」做名场面卡
