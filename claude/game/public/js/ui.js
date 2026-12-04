@@ -154,9 +154,14 @@ export async function card(c1, c2, c3 = '') {
   if (UI.fast) await sleep(250); else await new Promise(res => { el.onclick = () => res(); });
   el.classList.add('hidden'); el.onclick = null;
 }
+// 有图的 CG：标题 → 图（竖版 9:16）。没登记的画占位
+const CG = {
+  '神圣降临': 'assets/cg/descend.webp',     // 第一章：玩家第一次见到桃音（B 版定稿 06_神圣降临CG/_02）
+};
 export async function showCg(title, desc) {
-  const el = $('#cg');
-  el.innerHTML = `<div class="cg-ph"><b>CG・${esc(title)}</b>${esc(desc || '')}<br><small>（CG 待补）</small></div>`;
+  const el = $('#cg'), img = CG[title];
+  el.innerHTML = img ? `<img class="cg-img" src="${img}" alt="${esc(title)}">`
+    : `<div class="cg-ph"><b>CG・${esc(title)}</b>${esc(desc || '')}<br><small>（CG 待补）</small></div>`;
   el.classList.remove('hidden');
 }
 export function hideCg() { $('#cg').classList.add('hidden'); }
