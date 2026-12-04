@@ -7,7 +7,7 @@
   const filters = $("#filters");
   const variants = $("#variants");
   const viewer = $("#viewer");
-  const categoryNames = { all: "全部", confession: "告白", expression: "表情", outfit: "衣装", pose: "动作", motion: "动态", source: "原画" };
+  const categoryNames = { all: "全部", confession: "告白", expression: "表情", outfit: "衣装" };
   let current = people.find(person => person.id === "wen-ning");
   let activeFilter = "all";
   let returnFocus;
