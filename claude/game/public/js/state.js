@@ -57,3 +57,6 @@ export function loadSave(slot) {
   return G;
 }
 export function exportSave() { return JSON.stringify(G); }
+
+// 网址带 ?debug 时显示调试信息（告白条件试验值、离线原因）。正式玩家看不到（试玩报告 U4/U8）
+export const DEBUG = typeof location !== 'undefined' && /[?&]debug/.test(location.search);

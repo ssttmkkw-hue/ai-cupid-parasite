@@ -1,5 +1,5 @@
 // 入口：标题画面、章节串联、工具栏
-import { G, newGame, loadSave, listSaves, save, setG, exportSave } from './state.js';
+import { G, newGame, loadSave, listSaves, save, setG, exportSave, DEBUG } from './state.js';
 import * as U from './ui.js';
 import { runFile } from './player.js';
 import { sandboxLoop } from './sandbox.js';
@@ -164,6 +164,6 @@ document.addEventListener('keydown', e => {
 window.__xd = { get G() { return G; }, setG, U, play, AI };
 
 checkAI().then(a => {
-  U.$('#ai-status').textContent = a.online ? `AI 已连接（${a.model}）` : `离线模式：${a.reason}（流程照常可玩，AI 对话用预设回应）`;
+  U.$('#ai-status').textContent = a.online ? `AI 已连接（${a.model}）` : DEBUG ? `离线模式：${a.reason}（流程照常可玩，AI 对话用预设回应）` : 'AI 暂时连不上，也能完整玩到结局';
   if (!a.online) (window.__xdOffline = true);
 });

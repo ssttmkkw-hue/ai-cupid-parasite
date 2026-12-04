@@ -7,8 +7,10 @@ html, body { margin: 0; height: 100%; background: #2a2128; font-family: "PingFan
 button { font: inherit; cursor: pointer; border: 0; }
 .hidden { display: none !important; }
 
-/* 竖屏舞台：9:16，按窗口缩放 */
-#stage { position: absolute; left: 50%; top: 50%; width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); transform: translate(-50%, -50%); overflow: hidden; background: #000; container-type: size; user-select: none; }
+/* 竖屏舞台：电脑上 9:16；更细长的手机（19.5:9 等）铺满整个高度，背景 cover 裁两边（试玩报告 U1）。
+   dvh 不含手机浏览器的地址栏；不支持 dvh 的浏览器退回 vh */
+#stage { position: absolute; left: 50%; top: 50%; width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 21 / 9)); transform: translate(-50%, -50%); overflow: hidden; background: #000; container-type: size; user-select: none; }
+@supports (height: 100dvh) { #stage { width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 21 / 9)); } }
 #bg { position: absolute; inset: 0; background-size: cover; background-position: center; transition: filter .6s, opacity .4s; }
 #bg.ph { display: flex; align-items: center; justify-content: center; }
 #bg .ph-label { color: rgba(255,255,255,.75); font-size: 3.4cqw; border: 1px dashed rgba(255,255,255,.5); padding: 1.5cqw 3cqw; border-radius: 8px; background: rgba(0,0,0,.15); margin-bottom: 40cqh; }
@@ -17,19 +19,19 @@ button { font: inherit; cursor: pointer; border: 0; }
 #bg.dusk { filter: sepia(.35) saturate(1.2) brightness(.85); }
 
 #sprites { position: absolute; inset: 0; pointer-events: none; }
-.sprite { position: absolute; bottom: 14cqh; height: 62cqh; transform: translateX(-50%); transition: left .35s, opacity .35s, filter .25s, transform .25s; filter: brightness(.82); }
+.sprite { position: absolute; bottom: 14cqh; height: min(62cqh, 110cqw); transform: translateX(-50%); transition: left .35s, opacity .35s, filter .25s, transform .25s; filter: brightness(.82); }
 .sprite.speaking { filter: none; }
-#sprites.crowd .sprite:not(.ghost) { height: 50cqh; bottom: 22cqh; }
-#sprites.crowd[data-n="4"] .sprite:not(.ghost), #sprites.crowd[data-n="5"] .sprite:not(.ghost) { height: 44cqh; bottom: 26cqh; }
-#sprites.crowd .sprite.ghost:not(.spirit) { height: 28cqh; bottom: 31cqh; }   /* 小桃浮在大家胸口前，不挡脸 */
+#sprites.crowd .sprite:not(.ghost) { height: min(50cqh, 89cqw); bottom: 22cqh; }
+#sprites.crowd[data-n="4"] .sprite:not(.ghost), #sprites.crowd[data-n="5"] .sprite:not(.ghost) { height: min(44cqh, 78cqw); bottom: 26cqh; }
+#sprites.crowd .sprite.ghost:not(.spirit) { height: min(28cqh, 50cqw); bottom: 31cqh; }   /* 小桃浮在大家胸口前，不挡脸 */
 .sprite img { height: 100%; display: block; }
 /* Q 版（手机里）：不透明＋白描边，再压一层淡阴影，和粉色背景拉开（12/4 用户定） */
 .sprite.ghost img { filter: drop-shadow(.35cqw 0 0 #fff) drop-shadow(-.35cqw 0 0 #fff) drop-shadow(0 .35cqw 0 #fff) drop-shadow(0 -.35cqw 0 #fff) drop-shadow(0 .6cqh 1cqw rgba(90,40,60,.28)); animation: float 3.2s ease-in-out infinite; }
-.sprite.ghost { height: 40cqh; bottom: 30cqh; }
+.sprite.ghost { height: min(40cqh, 71cqw); bottom: 30cqh; }
 /* 桃音人形原图裁到大腿、身体前倾，同高时脸比其他会员大一圈，缩一点对齐 */
-.sprite.tao-human { height: 52cqh; }
+.sprite.tao-human { height: min(52cqh, 92cqw); }
 /* 幽灵形态：人形大小、半透明、发光、漂浮 */
-.sprite.ghost.spirit { height: 52cqh; bottom: 16cqh; }
+.sprite.ghost.spirit { height: min(52cqh, 92cqw); bottom: 16cqh; }
 .sprite.ghost.spirit img { opacity: .72; filter: drop-shadow(0 0 2.4cqw rgba(255,170,210,.95)) brightness(1.08); }
 .sprite.ph { width: 25cqw; height: 50cqh; }
 .sprite .sil { position: absolute; inset: 0; }
@@ -209,3 +211,6 @@ button { font: inherit; cursor: pointer; border: 0; }
 
 /* 起名面板上的男主立绘（Codex P02） */
 .nm-portrait { display: block; height: 30cqh; margin: -2cqh auto 1cqh; object-fit: contain; filter: drop-shadow(0 1cqh 1.5cqw rgba(0,0,0,.18)); }
+
+/* 有选项时提示条挪到下方，不压住选项标题（试玩报告 U3） */
+#stage:has(#choices:not(.hidden):not(:empty)) #toasts { top: auto; bottom: 36cqh; }

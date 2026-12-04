@@ -8,6 +8,7 @@
 
 ## SC01 又心动了
 @bg agency
+@card CHAPTER 02|这些人真的想谈恋爱吗？|
 @show 苏糖 center
 @set met_su_tang=1
 苏糖：刚从云南回来！飞机晚点、行李差点拿错，还遇到一只超级可爱的猫！你喜欢猫吗？给你看照片！

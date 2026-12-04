@@ -9,7 +9,7 @@ export function refreshHud() {
   // 剧情里 @time 自带日期（如「9月30日 下午」）时，不再重复显示游戏日期
   $('#hud-date').textContent = /月|七夕/.test(t) ? '' : dateLabel(G.sim.day);
   $('#hud-time').textContent = t;
-  const sb = G.mode === 'sandbox';
+  const sb = G.mode === 'sandbox' && !/^ch\d/.test(G.file || '');   // 第五～十一章在沙盒里播，播章节时不显示行动点
   $('#hud-ap').classList.toggle('hidden', !sb);
   $('#hud-ap').textContent = `行动 ${G.sim.ap}/${TUNING.apPerDay}`;
   $('#hud-power').classList.toggle('hidden', !G.unlocked.power);

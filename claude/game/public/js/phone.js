@@ -1,6 +1,6 @@
 // 手机：聊天 / 会员 / 姻缘 / 日程 / 神力（随剧情解锁）
 import { CAST, MEMBER_IDS, MEN, WOMEN } from './cast.js';
-import { G, pushChat } from './state.js';
+import { G, pushChat, DEBUG } from './state.js';
 import { $, esc, avatar } from './ui.js';
 import * as S from './sim.js';
 import { taoyinReply, memberConsult } from './ai.js';
@@ -113,7 +113,7 @@ function lockView() {
   return `<div class="lock">${[0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">♥</span>`).join('')}</div>
     <p style="text-align:center" class="muted">七夕之约 ${n}/3・距离七夕还有 ${S.keyToDay('2027-08-08') - G.sim.day} 天</p>
     ${couples}<h3>正在发展的关系</h3>${pairs.map(p => p.html).join('') || '<p class="muted">还看不出什么。安排见面、组织活动之后，这里会出现苗头。</p>'}
-    <p class="muted">告白条件（试验值）：双方好感 ≥ ${S.TUNING.confess.affinity}、心动 ≥ ${S.TUNING.confess.spark}，且双方关键障碍松动 ≥ ${S.TUNING.confess.growth}。「错觉」是刺激带来的假心动，不算数。</p>`;
+    ${DEBUG ? `<p class="muted">告白条件（试验值）：双方好感 ≥ ${S.TUNING.confess.affinity}、心动 ≥ ${S.TUNING.confess.spark}，且双方关键障碍松动 ≥ ${S.TUNING.confess.growth}。</p>` : ''}<p class="muted">「错觉」是刺激带来的假心动，不算数。</p>`;
 }
 
 // ───────── 日程 ─────────

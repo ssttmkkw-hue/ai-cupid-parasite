@@ -264,19 +264,29 @@ async function freeNode(a) {
   const topic = parts.join(' ');
   const chips = chipStr.split('/').map(x => x.trim()).filter(Boolean);
   const fallback = fbStr.split('/').map(x => x.trim()).filter(Boolean);
+  const left = [...chips];
   for (let t = 0; t < turns; t++) {
-    const text = await U.freeInput({ title: t ? '再说一句？' : ids.length > 1 ? '插一句？（点名谁，谁接话）' : `插一句？（${CAST[id].name}会接话）`, chips: t ? [] : chips });
+    const text = await U.freeInput({ title: t ? '再说一句？（也可以跳过）' : ids.length > 1 ? '插一句？（点名谁，谁接话）' : `插一句？（${CAST[id].name}会接话）`, chips: left });
     if (!text) break;
     G.flags.free_count = (G.flags.free_count || 0) + 1;
     id = addressed(text, ids) || id;
+    // 离线兜底：第 i 个快捷句对应第 i 条兜底句；兜底句是写给第一位接话人的，点名别人时用那人自己的台词（试玩报告 A6/A7）
+    const ci = chips.indexOf(text); if (ci >= 0) left.splice(left.indexOf(text), 1);
+    const fb = id !== ids[0] ? (CAST[id]?.offline || []) : ci >= 0 && fallback[ci] ? [fallback[ci]] : fallback;
     const p = U.say(G.playerName, text, { id: 'player' });
-    const r = freeReply({ id, topic, text, fallback });   // 玩家那句播放时并行请求
+    const r = freeReply({ id, topic, text, fallback: fb });   // 玩家那句播放时并行请求
     await p;
     const { lines } = await r;
-    const name = id === 'taoyin' ? (G.unlocked.phone ? '桃音（手机）' : '桃音') : CAST[id].name;
+    const name = id === 'taoyin' ? taoyinLabel() : CAST[id].name;
     for (const l of lines) await U.say(name, l, { id });
   }
   return null;
+}
+
+// 人形桃音站在舞台上时不再标「（手机）」（试玩报告 T1）
+function taoyinLabel() {
+  if (document.querySelector('#sprites .sprite[data-id="taoyin"].tao-human:not(.spirit)')) return '桃音';
+  return G.unlocked.phone ? '桃音（手机）' : '桃音';
 }
 
 // 第十一章：男主回应桃音的告白。默认（跳过/快捷句）＝亲口告白；自由输入明确拒绝时走伙伴收束（不算失败）
@@ -357,7 +367,7 @@ function consultChips(id) {
   const c = CAST[id], m = G.sim.members[id], out = [];
   const known = m.revealed.obst.filter(i => c.obstacles[i].key).concat(m.revealed.obst).filter((v, i, a) => a.indexOf(v) === i);
   const i0 = known.sort((x, y) => m.obst[x] - m.obst[y])[0];
-  if (i0 != null) out.push(`我觉得你有点「${c.obstacles[i0].t}」。`);
+  if (i0 != null) out.push(c.obstacles[i0].a || `我觉得你有点「${c.obstacles[i0].t}」。`);   // 老板口吻的一句话，障碍名只在系统行和档案里
   else out.push('你理想的恋爱是什么样？');
   const p = S.bestPartner(G.sim, id);
   if (p) { out.push(`你觉得${CAST[p].name}怎么样？`); out.push(`${CAST[p].name}跟我说，挺在意你的。`); }

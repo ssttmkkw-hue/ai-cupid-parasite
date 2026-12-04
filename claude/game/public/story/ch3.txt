@@ -8,6 +8,7 @@
 
 ## SC01 预约事故
 @bg agency
+@card CHAPTER 03|恋爱这种事，也需要面试吗？|
 @time 10月2日 10:00
 【十点整。门铃响了四次】
 @show 顾言川 left

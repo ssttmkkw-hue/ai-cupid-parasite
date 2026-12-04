@@ -3,7 +3,7 @@ import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
 import { G, save, pushChat, addMoment } from './state.js';
 import * as U from './ui.js';
 import * as S from './sim.js';
-import { dateScene, nightText, taoyinReply, whisperScene, dynScene } from './ai.js';
+import { dateScene, dateTail, nightText, taoyinReply, whisperScene, dynScene } from './ai.js';
 import { consultSession, idOf, runFile, loadFile } from './player.js';
 import { quip, WHISPER_CHIPS } from './quips.js';
 import { showMoment } from './share.js';
@@ -36,6 +36,7 @@ async function playChapterDays() {
       G.view.time = '';
       await runFile(ev.id, resume);
       G.flags['done_' + ev.id] = 1;
+      G.file = ''; G.label = null;      // 章节演完，回到营业日（HUD 据此重新显示行动点）
     }
     if (ev.id === S.END_ID) return 'ending';
     S.advance(s); refreshHud();
@@ -68,7 +69,7 @@ function dayScreen() {
         <button class="btn" data-a="skill">小桃技能<small>花神力，不花行动点</small></button>
         <button class="btn" data-a="phone">看手机<small>会员档案・姻缘</small></button>
       </div>
-      <div class="actions" style="grid-template-columns:1fr"><button class="btn primary" data-a="end">${s.ap ? '提前打烊' : '打烊・进入夜晚'}</button></div>
+      <div class="actions" style="grid-template-columns:1fr"><button class="btn ${s.ap ? '' : 'primary'}" data-a="end">${s.ap ? `提前打烊<small>还剩 ${s.ap} 行动点</small>` : '打烊・进入夜晚'}</button></div>
       `);
     p.onclick = async e => {
       const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
@@ -158,8 +159,9 @@ async function doDate() {
   if (!v) return;
   G.sim.ap -= 1; refreshHud();
   const rep = S.simulateDate(G.sim, m[0], f[0], v);
-  await playDate(rep);
+  await playDate(rep, { tail: false });          // 见面开场 → 耳麦 → 按耳麦结果收尾（试玩报告 A4）
   rep.whisper = await whisperMoment(rep);
+  await playTail(rep, rep.whisper ? rep.whisper.landed : null);
   rep.lies = S.settleLies(G.sim, rep.a, rep.b);
   await dateReport(rep);
   const w = rep.whisper, lie = (rep.lies || [])[0];
@@ -219,23 +221,32 @@ async function whisperMoment(rep) {
   if (res.learned) U.toast(`记下了${CAST[listener].name}的${res.learned === 'heart' ? '心动点' : '雷点'}（手机・会员档案）`);
   U.hideDialog(); U.clearSprites();
   if (res.landed > 0) {
-    const best = sc.lines.find(l => idOf(l.who) === coached) || sc.lines[0];
+    const best = sc.offline ? sc.lines.find(l => idOf(l.who) === listener) : (sc.lines.find(l => idOf(l.who) === coached) || sc.lines[0]);
     const mo = addMoment({ kind: 'whisper', title: `${CAST[coached].name} × ${CAST[listener].name}・${v.name}`, line: best?.text, by: best ? (idOf(best.who) ? CAST[idOf(best.who)].name : best.who) : '', a: coached, b: listener });
     if (mo) await showMoment(mo);
   }
   return { coached, listener, text, followed, ...res, offline: sc.offline };
 }
 
-async function playDate(rep) {
+async function playLines(lines) {
+  for (const l of lines) {
+    const id = idOf(l.who);
+    await U.say(id ? (id === 'taoyin' ? '小桃' : CAST[id].name) : l.who, l.text, { id, kind: l.who ? 'say' : 'narr' });
+  }
+}
+async function playDate(rep, { tail = true } = {}) {
   U.setBg(VENUES[rep.venue].name);
   U.clearSprites(); U.showSprite(rep.a, '', 'l2'); U.showSprite(rep.b, '', 'r2');
   await U.say('', `${CAST[rep.a].name}和${CAST[rep.b].name}在${VENUES[rep.venue].name}见面了。`, { kind: 'stage' });
-  const lines = await dateScene(rep);
-  for (const l of lines) {
-    const id = idOf(l.who);
-    await U.say(id ? CAST[id].name : l.who, l.text, { id, kind: l.who ? 'say' : 'narr' });
-  }
+  await playLines(await dateScene(rep));
+  if (tail) await playLines(dateTail(rep));
   U.hideDialog();
+}
+async function playTail(rep, landed) {
+  U.setBg(VENUES[rep.venue].name);
+  U.clearSprites(); U.showSprite(rep.a, '', 'l2'); U.showSprite(rep.b, '', 'r2');
+  await playLines(dateTail(rep, landed));
+  U.hideDialog(); U.clearSprites();
 }
 
 function fmt(d) {
@@ -244,10 +255,13 @@ function fmt(d) {
 }
 async function dateReport(rep) {
   const s = G.sim;
-  const note = rep.notes.map(n => {
-    const known = s.members[n.who].revealed.rules.includes(n.rule);
-    return `<li>${CAST[n.who].name}：${known ? U.esc(n.text) : '<span class="muted">好像有什么特别的反应……（感知后可见）</span>'}</li>`;
-  }).join('');
+  const seen = new Set(), knownN = [], unknown = new Set();
+  for (const n of rep.notes) {
+    if (s.members[n.who].revealed.rules.includes(n.rule)) { if (!seen.has(n.who + n.rule)) { seen.add(n.who + n.rule); knownN.push(n); } }
+    else unknown.add(CAST[n.who].name);
+  }
+  const note = knownN.map(n => `<li>${CAST[n.who].name}：${U.esc(n.text)}</li>`).join('')
+    + (unknown.size ? `<li class="muted">${[...unknown].join('、')}好像还有什么特别的反应……用小桃的「姻缘感知」能看清。</li>` : '');
   const p = U.panel(`<h2>见面报告</h2><p>${CAST[rep.a].name} × ${CAST[rep.b].name}・${VENUES[rep.venue].name}</p>
     ${rep.mishap ? `<p class="tag">小意外：${U.esc(rep.mishap)}</p>` : ''}
     <div class="card">${CAST[rep.a].name}→${CAST[rep.b].name}：${fmt(rep.totals[rep.a])}<br>${CAST[rep.b].name}→${CAST[rep.a].name}：${fmt(rep.totals[rep.b])}</div>
@@ -483,11 +497,10 @@ export async function dynBeat(mode, n, brief) {
   const { lines } = await dynScene({ pairs, brief });
   let shown = `${a}+${b}`;
   for (const l of lines) {
-    const id = idOf(l.who);
-    if (id && id !== 'player' && id !== 'taoyin' && !shown.includes(id)) {    // 换到下一对时换立绘
-      const pr = pairs.find(p => p.includes(id));
-      if (pr) { U.clearSprites(); U.showSprite(pr[0], '', 'l2'); U.showSprite(pr[1], '', 'r2'); shown = pr.join('+'); }
-    }
+    const id = l.who ? idOf(l.who) : null;
+    const pr = l.pair || (id && id !== 'player' && id !== 'taoyin' && !shown.includes(id) ? pairs.find(p => p.includes(id)) : null);
+    if (pr && pr.join('+') !== shown) { U.clearSprites(); U.showSprite(pr[0], '', 'l2'); U.showSprite(pr[1], '', 'r2'); shown = pr.join('+'); }   // 换到下一对时换立绘
+    if (!l.who) { await U.say('', l.text, { kind: 'stage' }); continue; }
     const name = id === 'player' ? G.playerName : id === 'taoyin' ? '桃音（手机）' : id ? CAST[id].name : l.who;
     await U.say(name, l.text, { id });
   }

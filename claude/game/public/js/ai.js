@@ -3,6 +3,7 @@
 import { CAST, VENUES, displayName, MEMBER_IDS, SPEAKER_ALIAS } from './cast.js';
 import { G } from './state.js';
 import { dateLabel, offlineJudge, R, keyGrowth, feelingLevel, isCross, offlineWhisper } from './sim.js';
+import { WHISPER_ACT, WHISPER_TYPED, REACT, FEEL_HIGH, FEEL_MID, FEEL_LOW, DYN_PRE, DYN_COUPLE, DATE_TAIL, pick } from './offline.js';
 
 export const AI = { online: false, model: null, reason: '' };
 
@@ -142,8 +143,10 @@ ${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : '
     const j = offlineJudge(id, userText);
     const it = offlineIntent(id, userText);
     if (it.intent === 'flirt') j.obstacle_hit = -1;
+    const asked = it.intent !== 'relay' && /怎么样|觉得|印象|看法|在意/.test(userText) ? mentioned(id, userText)[0] : null;
     const reply = it.intent === 'flirt' ? FLIRT_OFF[Math.floor(Math.random() * FLIRT_OFF.length)]
       : j.obstacle_hit >= 0 && Math.random() < 0.8 ? offlineHitLine(id, j.obstacle_hit)
+      : asked ? offlineFeel(id, asked)
       : c.offline[Math.floor(Math.random() * c.offline.length)];
     return { reply, mood: j.obstacle_hit >= 0 ? 'thinking' : 'neutral', ...j, memory: '', offline: true, ...it };
   }
@@ -156,9 +159,15 @@ function offlineIntent(id, text) {
   if (/(跟我|和我)(约会|出去|吃饭|交往)|我喜欢你|做我女朋友|做我男朋友/.test(text)) return { intent: 'flirt', about: null, claim: '' };
   return { intent: 'advice', about: null, claim: '' };
 }
+// 说中了哪条只写在系统行（约谈窗口的 note），不写进角色的话
 function offlineHitLine(id, i) {
-  const t = CAST[id].obstacles[i].t;
-  return ['……你怎么知道的？', '这个……我没想过。', '你说得好像有点道理。', '才、才不是这样！……也许有一点。'][i % 4] + `（${CAST[id].name}好像被说中了「${t}」）`;
+  return ['……你怎么知道的？', '这个……我没想过。', '你说得好像有点道理。', '才、才不是这样！……也许有一点。'][i % 4];
+}
+// 离线探口风：引擎的心声档位（很在意 / 还不错 / 没感觉）照样生效
+function offlineFeel(id, o) {
+  const lv = feelingLevel(G.sim, id, o);
+  const t = lv === 'high' ? FEEL_HIGH[id] : pick(lv === 'mid' ? FEEL_MID : FEEL_LOW);
+  return t.replace(/\{O\}/g, CAST[o].name);
 }
 function sanitizeConsult(id, d, userText = '') {
   const n = (v, lo, hi, def = 0) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : def;
@@ -186,7 +195,7 @@ const MOOD_TEXT = { spark: '气氛明显有点心动', warm: '聊得很愉快、
 export async function dateScene(rep) {
   const a = CAST[rep.a], b = CAST[rep.b], v = VENUES[rep.venue].name;
   const facts = [`地点：${v}`, `整体：${MOOD_TEXT[rep.mood]}`, rep.mishap ? `小意外：${rep.mishap}` : '', ...rep.notes.map(x => `${CAST[x.who].name}：${x.text}`)].filter(Boolean).join('\n');
-  const sys = `${WORLD}\n写一段约会小剧场：${a.name}（${a.type}，${a.persona}）和${b.name}（${b.type}，${b.persona}）在${v}见面。\n必须体现这些事实：\n${facts}\n4–6句对白，两人交替，最后可以加一句小桃（在老板手机里偷看）的吐槽。每句不超过30字。\n只输出 JSON：{"lines":[{"who":"${a.name}","text":"…"}]}`;
+  const sys = `${WORLD}\n写一段约会小剧场：${a.name}（${a.type}，${a.persona}）和${b.name}（${b.type}，${b.persona}）在${v}见面。\n必须体现这些事实：\n${facts}\n这是约会的前半段：写 3–5 句对白，两人交替，可以加一句小桃（在老板手机里偷看）的吐槽。不要写告别、收尾或「今天就到这里」——后面还有耳麦时刻和收尾。每句不超过30字。\n只输出 JSON：{"lines":[{"who":"${a.name}","text":"…"}]}`;
   try {
     const d = await call([{ role: 'system', content: sys }, { role: 'user', content: '开始。' }], { json: true, tier: 'fast' });
     const lines = (d?.lines || []).filter(l => l && l.text).slice(0, 7).map(l => ({ who: String(l.who || ''), text: clean(String(l.text)).slice(0, 60) }));
@@ -195,18 +204,19 @@ export async function dateScene(rep) {
   } catch { return offlineDate(rep); }
 }
 function offlineDate(rep) {
-  const a = CAST[rep.a], b = CAST[rep.b], v = VENUES[rep.venue].name;
-  const L = [];
-  L.push({ who: a.name, text: a.offline[Math.floor(Math.random() * a.offline.length)] });
-  L.push({ who: b.name, text: b.offline[Math.floor(Math.random() * b.offline.length)] });
+  const a = CAST[rep.a], b = CAST[rep.b];
+  const L = [{ who: a.name, text: pick(a.offline) }, { who: b.name, text: pick(b.offline) }];
   if (rep.mishap) L.push({ who: '', text: `（${rep.mishap}。）` });
-  const tail = {
-    spark: [{ who: a.name, text: `……下次，还来${v}吧。` }, { who: b.name, text: '嗯。说好了。' }, { who: '小桃', text: '来了来了来了！老板你看到了吗！' }],
-    warm: [{ who: b.name, text: '今天还挺开心的。' }, { who: a.name, text: '我也是。' }, { who: '小桃', text: '很有共同话题嘛！' }],
-    awkward: [{ who: a.name, text: '……' }, { who: b.name, text: '……' }, { who: '小桃', text: '老板，这是面试吗？' }],
-    normal: [{ who: b.name, text: '那……今天就到这里？' }, { who: a.name, text: '好。' }, { who: '小桃', text: '嗯……也不是没有进展啦！' }],
-  }[rep.mood];
-  return L.concat(tail);
+  return L;
+}
+// 见面收尾：耳麦之后演，气氛按耳麦结果修正（心动 → spark，踩雷 → awkward）
+export function dateTail(rep, landed = null) {
+  const mood = landed === 1 ? 'spark' : landed === -1 ? 'awkward' : rep.mood;
+  const A = CAST[rep.a].name, B = CAST[rep.b].name, V = VENUES[rep.venue].name;
+  return pick(DATE_TAIL[mood] || DATE_TAIL.normal).map(t => {
+    const [w, x] = t.split('|');
+    return { who: { A, B, T: '小桃' }[w], text: x.replace(/\{V\}/g, V) };
+  });
 }
 
 // 离线时会员深夜求助的预设消息（{P} = 在意的人）
@@ -246,21 +256,18 @@ ${B.name}的真实喜好（只有引擎知道，不要直接说出来）：心�
     const landed = [-1, 0, 1].includes(+d?.landed) ? +d.landed : 0;
     return { lines, landed, why: clean(String(d?.why || '')).slice(0, 80) };
   } catch {
+    // 离线不复读玩家的话：照做／走样用现场描写，没照做就说他自己的话
     const landed = followed === 0 ? 0 : offlineWhisper(b, text);
-    const said = followed === 0 ? A.offline[Math.floor(Math.random() * A.offline.length)] : followed === 2 ? '那、那个……' + text.slice(0, 16).replace(/[她他]/g, '你') + '……的意思！' : text.slice(0, 30).replace(/[她他]/g, '你');
-    const react = { 1: B.offline[0] + '……嗯，这样挺好的。', 0: B.offline[2] || '嗯。', '-1': '……啊，这样啊。' }[landed];
+    const act = followed === 0 ? null : (WHISPER_ACT[text] || WHISPER_TYPED)[followed];
+    const first = act ? { who: '', text: act.replace(/\{A\}/g, A.name).replace(/\{B\}/g, B.name) } : { who: A.name, text: pick(A.offline) };
+    const react = REACT[b]?.[landed] || { 1: '……嗯，这样挺好的。', 0: '嗯。', '-1': '……啊，这样啊。' }[landed];
     const why = { 1: `${B.name}好像很吃这一套！`, 0: '嗯……不好不坏吧。', '-1': `老板，${B.name}好像不太喜欢这样……` }[landed];
-    return { lines: [{ who: A.name, text: said }, { who: B.name, text: react }], landed, why, offline: true };
+    return { lines: [first, { who: B.name, text: react }], landed, why, offline: true };
   }
 }
 
 // ───────── 章节里的动态桥段（ChatGPT 稿写「按关系选用 / AI 补足」的地方）─────────
 // pairs：[[男, 女], …]（引擎按当前关系挑好）；brief：这一段要演什么；who 只能是这些人、男主、小桃。
-const DYN_OFF = [
-  ['{A}：……你今天，有空吗？', '{B}：有。……你问这个干嘛？', '桃音（手机）：老板！他们在约！在约了！'],
-  ['{B}：这个给你。顺路买的。', '{A}：……顺路？这家店在城另一头吧。', '{B}：就、就是顺路！'],
-  ['{A}：上次你说的那家店，我去了。', '{B}：一个人？', '{A}：……下次想和你一起去。'],
-];
 export async function dynScene({ pairs = [], brief = '', max = 6 }) {
   const ids = [...new Set(pairs.flat())];
   const names = ids.map(id => CAST[id].name);
@@ -281,11 +288,22 @@ export async function dynScene({ pairs = [], brief = '', max = 6 }) {
     throw new Error('short');
   } catch (e) {
     console.warn('dynScene 兜底：', e?.message || e);
-    const lines = [];
-    pairs.forEach(([a, b], i) => DYN_OFF[i % DYN_OFF.length].forEach(t => {
-      const [w, ...x] = t.replace(/\{A\}/g, CAST[a].name).replace(/\{B\}/g, CAST[b].name).split('：');
-      lines.push({ who: w, text: x.join('：') });
-    }));
+    // 按「还没在一起 / 已是情侣」分组，用过的记在 flags 里，一局里尽量不重复
+    const lines = [], used = new Set(String(G.flags.dyn_used || '').split(',').filter(Boolean));
+    for (const [a, b] of pairs) {
+      const couple = G.sim.couples.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+      const tag = couple ? 'c' : 'p', pool = couple ? DYN_COUPLE : DYN_PRE;
+      let free = pool.map((_, i) => i).filter(i => !used.has(tag + i));
+      if (!free.length) { pool.forEach((_, i) => used.delete(tag + i)); free = pool.map((_, i) => i); }
+      const i = pick(free); used.add(tag + i);
+      for (const t of pool[i]) {
+        const r = t.replace(/\{A\}/g, CAST[a].name).replace(/\{B\}/g, CAST[b].name);
+        if (r.startsWith('【')) { lines.push({ who: '', text: r, pair: [a, b] }); continue; }
+        const [w, ...x] = r.split('：');
+        lines.push({ who: w, text: x.join('：'), pair: [a, b] });
+      }
+    }
+    G.flags.dyn_used = [...used].join(',');
     return { lines, offline: true };
   }
 }
