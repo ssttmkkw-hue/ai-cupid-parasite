@@ -305,15 +305,17 @@ export function applyConsult(s, id, res, mul = 1) {
   return { loosen, trust: m.trust, blessed };
 }
 
-// 回复会员的深夜私信：不花行动点，效果打折；回了就不算「已读不回」
-export function answerDm(s, res) {
+// 回复会员的深夜私信：只是睡前聊两句的气氛戏。回了信任 +2，不结算心结（疏导放在白天的来访和约谈）。
+// dmTail：回过第一句之后，当晚还能再说一句；第二句对方会把话收住、道晚安
+export function answerDm(s) {
   const p = s.pending; if (!p) return null;
   s.pending = null;
   s.members[p.id].trust = clamp(s.members[p.id].trust + 2);
-  const r = applyConsult(s, p.id, res, TUNING.dm.replyMul);
+  s.dmTail = { id: p.id, day: s.day };
   s.log.push({ type: 'dm_answer', day: s.day, id: p.id });
-  return { ...r, id: p.id };
+  return { id: p.id };
 }
+export const dmTailOf = (s, id) => !!s.dmTail && s.dmTail.id === id && s.dmTail.day === s.day;
 
 // 离线判定：按关键词找说中的障碍
 export function offlineJudge(id, text) {

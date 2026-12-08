@@ -23,6 +23,7 @@ const N = id => CAST[id].name;
 const esc = U.esc;
 const WEEK = '日一二三四五六';
 const mood = m => { G.view.bgm = m; bgm(m); };
+const HUB_BGM = 'taoyin_work';            // 营业画面：桃音主题的散步版（全剧听得最多的一首）
 const taoSay = (text, pos = 'center') => { U.showSprite('taoyin', 'ghost', pos); return U.say('小桃', text, { id: 'taoyin' }); };
 const ymd = day => { const d = S.dayToDate(day); return { m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: WEEK[d.getUTCDay()] }; };
 // 演一小段写好的剧本（来访、巧合、群像、告白…），演完把「当前文件」还原，存档点仍然在主界面/章节里
@@ -87,7 +88,7 @@ async function morning() {
   const s = G.sim;
   if (s.morn === s.day) return;
   s.morn = s.day;
-  cleanStage(); U.setBg('agency'); mood('daily');
+  cleanStage(); U.setBg('agency'); mood(HUB_BGM);
   await FX.dayCard({ from: s.prev != null ? ymd(s.prev) : null, to: ymd(s.day), label: '营业日', sub: `${ACT_NAME[S.actOf(s)]}　第 ${bizIndex(s)} / ${BIZ_DAYS.length} 天`, fast: U.UI.fast });
   if (!G.flags.sandbox_intro) { G.flags.sandbox_intro = 1; await sub('events', 'sandbox_intro'); cleanStage(); }
   const later = G.later || []; G.later = [];
@@ -132,7 +133,7 @@ const hearts = s => Array.from({ length: T.goal }, (_, i) => FX.lockSvg(i < S.lo
 
 async function dayScreen() {
   const s = G.sim;
-  G.view.time = ''; cleanStage(); U.setBg('agency'); mood('daily'); refreshHud(); refreshToolbar();
+  G.view.time = ''; cleanStage(); U.setBg('agency'); mood(HUB_BGM); refreshHud(); refreshToolbar();
   save(0);
   const vis = S.visitors(s);
   const vinfo = {}; for (const id of vis) vinfo[id] = await visitInfo(id);
@@ -192,7 +193,7 @@ async function dayScreen() {
         if (a === 'skill') await useSkill(b.dataset.k);
         else if (a === 'visit') await doVisit(b.dataset.id);
         else await ({ contact: doContact, consult: doConsult, group: doGroup, taoyin: doTaoyin })[a]();
-        cleanStage(); U.setBg('agency'); mood('daily'); refreshHud(); save(0);
+        cleanStage(); U.setBg('agency'); mood(HUB_BGM); refreshHud(); save(0);
         draw();
       };
     };
@@ -442,7 +443,7 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
       const listener = coached === rep.a ? rep.b : rep.a;
       const badge = k => { const l = S.tacticLanded(listener, k); return S.knownTaste(s, listener, k) ? `<i class="lb l${l}">${LAND_ICON[l]}</i>` : ''; };
       const el = U.sheet(`<div class="sh-head"><span class="sh-kicker">${icon('mail')}场外求助</span><b>${esc(moment)}</b></div>
-        <div class="sos"><div class="avatar" style="--c:${CAST[coached].color};background-image:url(${CAST[coached].art})"></div><div class="bubble">老板！！现在怎么办！<small>${N(coached)}・刚刚</small></div></div>
+        <div class="sos"><div class="avatar" style="--c:${CAST[coached].color};background-image:url(${U.thumbOf(coached)})"></div><div class="bubble">老板！！现在怎么办！<small>${N(coached)}・刚刚</small></div></div>
         <div class="coach">也可以帮另一位：${[rep.a, rep.b].map(id => `<button class="cz ${id === coached ? 'on' : ''}" data-c="${id}">${U.avatar(id)}<span>${N(id)}<small>信任 ${s.members[id].trust}</small></span></button>`).join('')}</div>
         <div class="tcards">${cards.map((k, i) => `<button class="tcard" data-t="${k}" style="--i:${i}">${badge(k)}<span class="ti">${TACTICS[k].icon}</span><b>${TACTICS[k].name}</b><small>${TACTICS[k].desc}</small></button>`).join('')}</div>
         <div class="input-row"><input maxlength="40" placeholder="或者，自己回一句……"><button class="btn primary small wh-send">发送</button></div>
@@ -642,7 +643,7 @@ async function useSkill(k) {
     await FX.ultCutscene({ art: CAST.taoyin.art.divine, bust: true, short: !!G.flags.ult_seen, fast: U.UI.fast });
     G.flags.ult_seen = 1;
     await ultScene(plan, a, b);
-    cleanStage(); U.setBg('agency'); mood('daily');
+    cleanStage(); U.setBg('agency'); mood(HUB_BGM);
     await taoSay('呼……累死本爱神了！这个要攒好久才能再用一次的！');
   }
 }

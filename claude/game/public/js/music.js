@@ -205,7 +205,7 @@ const VEL = { x: 0.78, X: 1, o: 0.4 };
 // ───────── 曲目：桃音的主题和变奏 ─────────
 // 六首氛围曲（日常、可爱、温柔、夜晚、节日、神秘）是 audio.js 里安静的八音盒循环；这里只写「桃音的主题」。
 // 同一段旋律（D 大调，f#–f#–a 的小跳是她的招呼）换速度、调、乐器和节奏，贯穿整个故事：
-//   taoyin 轻快的本体 / taoyin_night 睡前的摇篮曲 / taoyin_tender 温柔版 / taoyin_divine 神术版 / taoyin_finale 终章
+//   taoyin 轻快的本体（标题画面也用它）/ taoyin_work 营业日的散步版 / taoyin_night 睡前的摇篮曲 / taoyin_tender 温柔版 / taoyin_divine 神术版 / taoyin_finale 终章
 // tr：整首移调（半音）。
 const BACK = '....x.......x...';
 // 主题：A（问）A2（答，收在高音 d）B（抒情的中段）
@@ -238,6 +238,21 @@ const TRACKS = {
         B: { chords: TH.chB, mel: TH.B, lead: 'flute', pad: 0.8, bass: 'r - - . 5 - 8 .', bassKind: 'bounce', comp: '0 2 1 2 0 2 1 2', compInst: 'pluck',
           ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . d6 f#6 . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . a5 c#6 e6`,
           drums: { sh: 'x.o.x.o.x.o.x.o.', r: BACK } },
+      };
+    })(),
+  },
+  // 营业日：主题的散步版。慢一档，笛子吹主旋律，电钢琴分解和弦，鼓只有沙锤和边击；每个营业日都听得到
+  taoyin_work: {
+    bpm: 100, swing: 0.13, level: 0.72,
+    mix: { lead: 0.85, ctr: 0.45, comp: 0.6, bass: 0.65, pad: 0.5, drum: 0.4 },
+    form: ['A', 'A2', 'B', 'A2'],
+    sections: (() => {
+      const base = { chords: TH.chA, lead: 'flute', pad: 0.5, bass: 'r - - . 5 - . . | r - - . 5 - 8 .', comp: '0 1 2 1 3 1 2 1', compInst: 'epiano' };
+      return {
+        A: { ...base, mel: TH.A, drums: { sh: '..o...o...o...o.' } },
+        A2: { ...base, mel: TH.A2, drums: { sh: 'x.o.x.o.x.o.x.o.', r: BACK },
+          ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . a5 c#6 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . f#5 a5 d6` },
+        B: { chords: TH.chB, mel: TH.B, lead: 'bell', pad: 0.8, bass: 'r - - - . . 5 -', comp: 'x - - . . x - .', compInst: 'epiano', drums: { sh: '..o...o...o...o.' } },
       };
     })(),
   },

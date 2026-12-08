@@ -61,12 +61,12 @@ function threadView(t) {
     const name = me ? G.playerName : CAST[m.from]?.name || m.from;
     return `<div class="msg ${me ? 'me' : ''}">${avatar(m.from)}<div><div class="who">${esc(name)}</div><div class="bubble">${esc(m.text)}</div></div></div>`;
   }).join('') || '<p class="muted">还没有消息。</p>';
-  const pend = G.sim?.pending && G.sim.pending.id === t;
-  const canTalk = t === 'taoyin' || pend;
+  const pend = G.sim?.pending && G.sim.pending.id === t, tail = !pend && t !== 'taoyin' && G.sim && S.dmTailOf(G.sim, t);
+  const canTalk = t === 'taoyin' || pend || tail;
   const tip = t === 'taoyin' ? `小桃私聊不花行动点（AI${G.flags.ai_offline ? '・离线' : ''}）。`
-    : `${CAST[t].name}在等你回复。只能回一条，不花行动点；说中了照样能松动障碍（效果打折）。不回的话，下个营业日信任会下降。`;
+    : pend ? `${CAST[t].name}还没睡。今晚可以回两句，不花行动点。` : `还能再说一句。说完，${CAST[t].name}就去睡了。`;
   return `<button class="btn small" data-back="1">${icon('back')}返回</button><div class="msgs" style="margin-top:2cqw">${msgs}</div>
-    ${canTalk ? `<div class="input-row"><input id="ph-in" maxlength="80" placeholder="${t === 'taoyin' ? '和小桃说点什么……' : '回复' + esc(CAST[t].name) + '……'}"><button class="btn primary small" id="ph-send">发送</button></div><p class="muted">${tip}</p>` : '<p class="muted">会员只有主动来问你的时候才能回私信。想和会员聊，在营业时间用「约谈会员」。</p>'}`;
+    ${canTalk ? `<div class="input-row"><input id="ph-in" maxlength="80" placeholder="${t === 'taoyin' ? '和小桃说点什么……' : '回复' + esc(CAST[t].name) + '……'}"><button class="btn primary small" id="ph-send">发送</button></div><p class="muted">${tip}</p>` : ''}`;
 }
 
 // ───────── 会员 ─────────
@@ -197,14 +197,14 @@ function bindSend() {
   const go = async () => {
     const text = input.value.trim(); if (!text) return;
     input.value = ''; btn.disabled = true;
-    if (t !== 'taoyin') {                       // 回复会员私信：一次性的简短约谈
+    if (t !== 'taoyin') {                       // 回复会员的深夜私信：只聊两句，第二句对方把话收住、道晚安
+      const last = S.dmTailOf(G.sim, t);
       const hist = (G.chats[t] || []).filter(m => m.from !== 'sys').slice(-6);
       pushChat(t, 'player', text); redraw();
-      const r = await memberConsult(t, hist, text);
-      const res = S.answerDm(G.sim, r);
-      pushChat(t, t, r.reply); delete G.unread[t];
-      if (res && res.loosen > 0) pushChat(t, 'sys', `说中了「${CAST[t].obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}`);
-      const extra = consultExtras(t, r); if (extra) pushChat(t, 'sys', extra);
+      const r = await memberConsult(t, hist, text, { dm: last ? 2 : 1 });
+      if (last) G.sim.dmTail = null; else S.answerDm(G.sim);
+      pushChat(t, t, r.reply);
+      if (last) pushChat(t, 'sys', `${CAST[t].name}去睡了`);
       delete G.unread[t]; refreshHud(); refreshToolbar(); redraw();
       return;
     }

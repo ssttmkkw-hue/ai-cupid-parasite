@@ -58,7 +58,7 @@ button { font: inherit; cursor: pointer; border: 0; color: inherit; }
 @keyframes talk { 40% { transform: translateY(-.7cqh) scale(1.006); } }
 #sprites.crowd .sprite:not(.ghost) { height: min(50cqh, 89cqw); bottom: 22cqh; }
 #sprites.crowd[data-n="4"] .sprite:not(.ghost), #sprites.crowd[data-n="5"] .sprite:not(.ghost) { height: min(44cqh, 78cqw); bottom: 26cqh; }
-#sprites.crowd .sprite.ghost:not(.spirit) { height: min(28cqh, 50cqw); bottom: 31cqh; }   /* 小桃浮在大家胸口前，不挡脸 */
+#sprites.crowd .sprite.ghost:not(.spirit), .sprite.ghost.tuck:not(.spirit) { height: min(28cqh, 50cqw); bottom: 31cqh; z-index: 3; }   /* 小桃浮在大家胸口前，不挡脸 */
 /* Q 版小桃：白描边＋淡阴影，慢慢上下漂 */
 .sprite.ghost { height: min(40cqh, 71cqw); bottom: 30cqh; }
 .sprite.ghost img { filter: drop-shadow(.35cqw 0 0 #fff) drop-shadow(-.35cqw 0 0 #fff) drop-shadow(0 .35cqw 0 #fff) drop-shadow(0 -.35cqw 0 #fff) drop-shadow(0 .8cqh 1.4cqw rgba(90,40,60,.3)); animation: float 3.2s ease-in-out infinite; }

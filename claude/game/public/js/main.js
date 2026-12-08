@@ -61,7 +61,7 @@ function toTitle() {
   U.setAuto(false); U.setSkip(false); FX.particles('off'); FX.camera('out');
   $('#hud').classList.add('hidden'); $('#toolbar').classList.add('hidden');
   $('#title-screen').classList.remove('hidden');
-  bgm('tender');
+  bgm('taoyin');
   refreshTitle();
 }
 // 读档 / 回标题：流程进行中就刷新页面（最干净），在标题画面就直接进
@@ -259,7 +259,7 @@ function applySettings() {
 }
 // 鉴赏：CG（看过才亮）＋音乐
 const TRACKS = [['daily', '日常・咨询室的下午'], ['cute', '可爱・甜品店的招牌曲'], ['tender', '温柔・心动的距离'], ['night', '夜晚・打烊之后'], ['festive', '节日・街上的灯'], ['mystic', '神术・红线'],
-  ['taoyin', '桃音的主题'], ['taoyin_night', '桃音・晚安'], ['taoyin_tender', '桃音・认真的时候'], ['taoyin_divine', '桃音・爱神的样子'], ['taoyin_finale', '桃音・七夕']];
+  ['taoyin', '桃音的主题（标题）'], ['taoyin_work', '桃音・营业日'], ['taoyin_night', '桃音・晚安'], ['taoyin_tender', '桃音・认真的时候'], ['taoyin_divine', '桃音・爱神的样子'], ['taoyin_finale', '桃音・七夕']];
 function showGallery(tab = 'cg') {
   const seen = SEEN.cg || [], n = U.CG_LIST.filter(c => seen.includes(c.title)).length;
   const p = U.panel(`${U.phead('鉴赏', 'GALLERY')}
@@ -269,7 +269,7 @@ function showGallery(tab = 'cg') {
       : `<button class="locked" disabled>${icon('lock')}<span>？？？</span></button>`).join('')}</div><p class="muted" style="text-align:center">在故事里看过的画面会收在这里。</p>`
       : `<div class="tracks">${TRACKS.map(([k, name]) => `<button class="track" data-bgm="${k}">${icon('music')}<span>${name}</span></button>`).join('')}<button class="track" data-bgm="">${icon('close')}<span>停止</span></button></div><p class="muted" style="text-align:center">音乐由浏览器实时合成，没有音频文件。</p>`}`, 'sys');
   p.onclick = e => {
-    if (e.target.closest('[data-close]')) { if (tab === 'music') bgm(running ? G.view.bgm || 'daily' : 'tender'); return U.closePanel(); }
+    if (e.target.closest('[data-close]')) { if (tab === 'music') bgm(running ? G.view.bgm || 'daily' : 'taoyin'); return U.closePanel(); }
     const t = e.target.closest('[data-tab]'); if (t) return showGallery(t.dataset.tab);
     const m = e.target.closest('[data-bgm]');
     if (m) { p.querySelectorAll('.track').forEach(x => x.classList.toggle('on', x === m && !!m.dataset.bgm)); return bgm(m.dataset.bgm || 'off'); }
@@ -343,7 +343,8 @@ $('#stage').addEventListener('wheel', e => { if (e.deltaY < 0 && running && !bus
 window.__xd = { get G() { return G; }, setG, U, S, FX, play, jumpTo, AI, SET };
 
 applySettings();
-bgm('tender');                  // 第一次点击之后才真正出声（浏览器限制）
+U.preloadThumbs();
+bgm('taoyin');                  // 第一次点击之后才真正出声（浏览器限制）
 checkAI().then(a => {
   $('#ai-status').textContent = a.online ? `AI 已连接${DEBUG ? `（${a.model}）` : ''}　自由输入由 AI 回应` : DEBUG ? `离线模式：${a.reason}` : '离线模式：也能完整玩到结局';
   if (!a.online) window.__xdOffline = true;

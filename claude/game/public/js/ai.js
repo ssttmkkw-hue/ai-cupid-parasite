@@ -118,7 +118,9 @@ const FEEL_STYLE = {
 function mentioned(id, text) {
   return MEMBER_IDS.filter(o => o !== id && isCross(id, o) && [CAST[o].name, ...Object.keys(SPEAKER_ALIAS).filter(k => SPEAKER_ALIAS[k] === o)].some(n => text.includes(n)));
 }
-export async function memberConsult(id, history, userText) {
+// opts.dm：深夜私信。1＝第一句（简短）；2＝最后一句（把话收住、道晚安，不再开新话题）
+const DM_BYE = ['嗯。那我先睡了。老板晚安。', '知道了。……谢谢老板。晚安。', '我再想想。老板也早点休息。', '好。今天就先这样。晚安。', '……嗯。说出来好多了。晚安，老板。'];
+export async function memberConsult(id, history, userText, opts = {}) {
   const c = CAST[id], m = G.sim.members[id];
   const obst = c.obstacles.map((o, i) => `${i}. ${o.t}`).join('\n');
   const recent = [userText, ...history.slice(-2).map(h => h.text)].join(' ');
@@ -132,6 +134,7 @@ export async function memberConsult(id, history, userText) {
 ${obst}
 ${feel}
 ${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : ''}
+${opts.dm === 2 ? '现在是深夜，你们在发私信，这是今晚的最后一条：先用一句话回应老板，然后自然地把话收住、道晚安（说要去睡了）。不要提问，不要开新话题。' : opts.dm ? '现在是深夜，你们在发私信：回答要短，一两句，像睡前随手回的消息。' : ''}
 判断老板这句话：有没有说中你的某条障碍（编号0–4，没说中填-1）；他的建议对你有多大用（0没用/1有点道理/2真的听进去了）。说中不等于你立刻接受，可以嘴硬，但被说中时语气要有变化。
 再判断这句话的类型 intent：advice（恋爱建议）/question（提问）/relay（转述某位会员对你的感情或评价，about 填那人名字，claim 填 likes 或 dislikes）/flirt（老板自己在撩你、约你，而不是帮你撮合；此时 obstacle_hit 必须填 -1）/smalltalk/insult。
 只输出 JSON：{"reply":"你的回答","mood":"happy|shy|annoyed|surprised|thinking|sad|neutral","obstacle_hit":-1,"advice_quality":0,"trust_delta":0,"memory":"值得记住的一句事实，可为空","intent":"advice","about":"","claim":""}`;
@@ -144,7 +147,8 @@ ${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : '
     const it = offlineIntent(id, userText);
     if (it.intent === 'flirt') j.obstacle_hit = -1;
     const asked = it.intent !== 'relay' && /怎么样|觉得|印象|看法|在意/.test(userText) ? mentioned(id, userText)[0] : null;
-    const reply = it.intent === 'flirt' ? FLIRT_OFF[Math.floor(Math.random() * FLIRT_OFF.length)]
+    const reply = opts.dm === 2 ? DM_BYE[Math.floor(Math.random() * DM_BYE.length)]
+      : it.intent === 'flirt' ? FLIRT_OFF[Math.floor(Math.random() * FLIRT_OFF.length)]
       : j.obstacle_hit >= 0 && Math.random() < 0.8 ? offlineHitLine(id, j.obstacle_hit)
       : asked ? offlineFeel(id, asked)
       : c.offline[Math.floor(Math.random() * c.offline.length)];

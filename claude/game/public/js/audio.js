@@ -3,7 +3,7 @@
 import { SET } from './settings.js';
 import { hasTrack, makePlayer } from './music.js';
 
-const BAND_LEVEL = 0.3;
+const BAND_LEVEL = 0.5, BOX_LEVEL = 0.62;   // 主题比氛围曲响一档：主题要让人记住，氛围曲只是垫着
 let ctx = null, master = null, sfxBus = null, bgmBus = null, bgmIn = null, boxBus = null;
 function ac() {
   if (ctx) return ctx;
@@ -15,7 +15,7 @@ function ac() {
   bgmBus = ctx.createGain(); bgmBus.connect(master);
   boxBus = ctx.createGain(); boxBus.connect(bgmBus);                    // 八音盒（六首氛围曲）
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.012; comp.release.value = 0.22;
-  const band = ctx.createGain(); band.gain.value = BAND_LEVEL;
+  const band = ctx.createGain(); band.gain.value = BAND_LEVEL / BOX_LEVEL;
   bgmIn = ctx.createGain(); bgmIn.connect(comp); comp.connect(band); band.connect(bgmBus);   // 小乐队（桃音主题）→ 压缩 → 压到和八音盒差不多响
   applyVolume();
   return ctx;
@@ -24,7 +24,7 @@ export function unlock() { const c = ac(); if (c && c.state === 'suspended') c.r
 export function applyVolume() {
   if (!ctx) return;
   sfxBus.gain.value = SET.sfx * 0.9;
-  bgmBus.gain.setTargetAtTime(SET.bgm * 0.5, ctx.currentTime, 0.2);
+  bgmBus.gain.setTargetAtTime(SET.bgm * BOX_LEVEL, ctx.currentTime, 0.2);
 }
 const live = () => ctx && ctx.state === 'running';
 

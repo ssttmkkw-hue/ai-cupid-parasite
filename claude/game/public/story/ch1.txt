@@ -8,6 +8,7 @@
 @date 0
 
 ## SC01 三十岁，重新开业
+@bgm tender
 @bg office
 @time 9月30日
 @fx black

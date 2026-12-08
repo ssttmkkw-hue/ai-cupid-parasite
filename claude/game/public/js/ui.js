@@ -88,7 +88,7 @@ export function showSprite(id, form = '', pos = 'center') {
   const x = POS[pos] ?? (Number(pos) || 50);
   const speaking = el.classList.contains('speaking');
   el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph') + (speaking || fresh ? ' speaking' : '');
-  el.style.left = x + '%';
+  el.dataset.x = x; el.style.left = x + '%';
   el.style.setProperty('--c', c.color);
   const inn = el.querySelector('.sp-in');
   if (!art) inn.innerHTML = `<div class="sil"></div><div class="sil-name">${esc(c.name)}</div><div class="sil-tag">立绘待补</div>`;
@@ -116,7 +116,24 @@ export function taoyinOutfit() {
   return m === 12 || m <= 2 ? 'ghost_hoodie' : 'ghost';
 }
 // 三人以上同台时整体缩小（四位会员会互相遮挡、挡住中间的小桃）
-function crowd() { const n = document.querySelectorAll('#sprites .sprite:not(.ghost):not(.leave)').length; $('#sprites').dataset.n = n; $('#sprites').classList.toggle('crowd', n >= 3); }
+function crowd() { const n = document.querySelectorAll('#sprites .sprite:not(.ghost):not(.leave)').length; $('#sprites').dataset.n = n; $('#sprites').classList.toggle('crowd', n >= 3); dodge(); }
+// 小桃和别人站到同一个位置时自动让开：找离大家最远的空位，优先往右。别人走了就回到剧本写的位置
+function dodge() {
+  const t = find('taoyin'); if (!t) return;
+  const want = +t.dataset.x || 50, GAP = 22;
+  const xs = [...document.querySelectorAll('#sprites .sprite:not(.leave)')].filter(e => e !== t).map(e => +e.dataset.x || parseFloat(e.style.left) || 50);
+  const near = x => Math.min(...xs.map(o => Math.abs(o - x)));
+  let x = want;
+  if (xs.length && near(want) < GAP) {
+    let best = -1;
+    for (let c = 18; c <= 82; c += 2) {
+      const sc = Math.min(near(c), GAP + 8) * 10 + (c > want ? 3 : 0) - Math.abs(c - want) / 10;     // 先看离人远不远，再偏向右边、偏向近处
+      if (sc > best) { best = sc; x = c; }
+    }
+  }
+  t.classList.toggle('tuck', xs.length > 0 && near(x) < GAP);      // 实在没空位：缩小一号，浮在大家前面
+  t.style.left = x + '%';
+}
 function leave(el) {
   if (UI.fast) return el.remove();
   el.classList.add('leave'); setTimeout(() => el.remove(), 300);
@@ -407,7 +424,7 @@ const PHOTO = { '刚才那张': 'lu_yang_box', '雨天・咖啡馆': 'rain_cafe'
 // 写法不变：标题|第一条/第二条…。标题带「聊天记录」时每条可以写「名字：内容」，标题里的那个人在左边；
 // 其余按标题判断整屏是收到的（「X的回复」「陆阳 14:02」「…通知」）还是发出去的（「发给X」「草稿」「A → B」）。
 const idOfName = n => Object.keys(CAST).find(k => CAST[k].name === n) || null;
-const wxAvatar = name => { const id = idOfName(name), c = id && CAST[id]; return c ? `<i class="wx-av" style="background-image:url(${c.art});--c:${c.color}"></i>` : `<i class="wx-av no">${esc((name || '')[0] || '')}</i>`; };
+const wxAvatar = name => { const id = idOfName(name), c = id && CAST[id]; return c && c.art ? `<i class="wx-av" style="background-image:url(${thumbOf(id)});--c:${c.color}"></i>` : `<i class="wx-av no">${esc((name || '')[0] || '')}</i>`; };
 function phoneShot(title, body) {
   const rows = String(body || '').split('/').map(x => x.trim()).filter(Boolean);
   const chat = /聊天记录/.test(title), other = (/和(.+?)的聊天记录/.exec(title) || [])[1] || '';
@@ -468,10 +485,13 @@ export async function fx(kind) {
 }
 
 // ───────── 头像 ─────────
+// 头像和半身卡用小图（assets/thumb，320 宽，每张 20–40KB），不用等整张立绘；开场就预加载好
+export const thumbOf = id => `assets/thumb/${id}.webp`;
+export function preloadThumbs() { for (const id of Object.keys(CAST)) if (id !== 'grandma') { const im = new Image(); im.src = id === 'taoyin' ? CAST.taoyin.art.q : thumbOf(id); } }
 export function avatar(id, extra = '') {
-  if (id === 'player') return `<div class="avatar face" style="--c:#6b7a8f;background-image:url(${CAST.player.art});background-size:230%;background-position:50% 9%" ${extra}></div>`;
+  if (id === 'player') return `<div class="avatar face" style="--c:#6b7a8f;background-image:url(${thumbOf('player')});background-size:230%;background-position:50% 9%" ${extra}></div>`;
   const c = CAST[id]; if (!c) return `<div class="avatar noart" style="--c:#aaa" data-n="?"></div>`;
-  const art = id === 'taoyin' ? c.art.q : c.art;
+  const art = id === 'taoyin' ? c.art.q : c.art && thumbOf(id);
   return art
     ? `<div class="avatar${id === 'taoyin' ? ' face' : ''}" style="--c:${c.color};background-image:url(${art})" ${extra}></div>`
     : `<div class="avatar noart" style="--c:${c.color}" data-n="${esc(c.name[0])}" ${extra}></div>`;
@@ -553,7 +573,7 @@ export function closeSheet() { document.querySelector('#sheet')?.remove(); }
 // 半身像（用立绘裁）
 export function bust(id, form = '') {
   const c = CAST[id]; if (!c) return '';
-  const art = id === 'taoyin' ? c.art.q : (c['art_' + form] || c.art);
+  const art = id === 'taoyin' ? c.art.q : (c['art_' + form] || thumbOf(id));
   return `<div class="bust" style="--c:${c.color};background-image:url(${art})"></div>`;
 }
 // ───────── 心结（障碍）的可视化 ─────────
