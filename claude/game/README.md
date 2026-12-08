@@ -41,6 +41,7 @@ public/story/        剧本（格式见 docs/剧本格式.md）
   ch1–ch14.txt         主线            visits.txt    来访事件（v_<id>_2 / _3）
   groups.txt           群像 g01–g08    chance.txt    偶遇 e01–e15
   pairs.txt            专属告白 / 后日谈              members.txt   会员心动事件
+  night.txt            睡前小剧场 49 段（每晚一段）
   taoyin_talk.txt      陪小桃 tt_1–tt_8               events.txt    营业日说明、通用告白、三锁全亮
 public/js/
   main.js              入口：标题、系统菜单、存读档、设置、鉴赏、章节选择
@@ -49,7 +50,8 @@ public/js/
   sim.js               纯逻辑：数值、日程、关系阶段、邀约、巧合、大招、告白判定（TUNING 是全部试验值）
   ui.js                界面层：背景、立绘、对话框、选项、文字卡、面板、弹层
   fx.js                演出：粒子、表情、动作、镜头、点亮仪式、切入、大招过场、翻日历
-  audio.js             合成音效与音乐      settings.js  设置与鉴赏记录      icons.js  SVG 图标
+  music.js             六首合成曲（文本写谱）
+  audio.js             音效与音乐播放      settings.js  设置与鉴赏记录      icons.js  SVG 图标
   phone.js / hud.js / share.js / autoplay.js
   cast.js              角色数据            tactics.js   主意卡、会员口味、约会开场
   ai.js / offline.js / quips.js            AI 提示词与离线兜底、小桃吐槽

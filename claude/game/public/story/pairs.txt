@@ -55,12 +55,14 @@
 许知远：这次不是「都可以」。我喜欢你。
 @show 唐可可:confession r2
 唐可可：这一点都不像漫画……
+@fx flash
+@cg 这一页，我想自己画|柜台上摊着那本初恋剧本。两个人凑得很近，谁都没有去看烟花。
 唐可可：可是这一页，我想自己画。
 唐可可：我也喜欢你。就现在。
 @particles hearts
-@fx flash
 许知远：……下次的蛋糕，我想自己选口味。草莓的。
 唐可可：那就双倍草莓！
+@cgend
 @camera out
 桃音（手机）：{RECALL}
 @if !quiet
@@ -73,7 +75,7 @@
 ## confess_lu_yang__wen_ning 头发不影响对话
 @quote 陆阳|我现在发型乱了，脸也红了……但我还是想现在说。
 @clear
-@bg street dusk
+@bg library_gate dusk
 @bgm tender
 @particles rain
 @sfx rain
@@ -112,11 +114,12 @@
 温宁：我也喜欢你。刚刚确认的。
 @particles hearts
 @fx flash
+@cg 头发不影响对话|雨后的图书馆门口。地上全是晚霞。他弯下腰，她抱着那本精装书，没有往后退。
 陆阳：等一下，我先确认一下发型——
-@motion 陆阳 shake
 陆阳：算了。不确认了！
 温宁：头发不影响对话。
 温宁：……也不影响别的。
+@cgend
 @camera out
 桃音（手机）：{RECALL}
 @if !quiet
@@ -129,7 +132,7 @@
 ## confess_bai_yingyue__shen_yizhou 半个人的距离
 @quote 白映月|……你可以坐近一点。
 @clear
-@bg park dusk
+@bg riverside dusk
 @bgm tender
 @show 沈一舟:confession l2
 @show 白映月:confession r2
@@ -168,9 +171,11 @@
 白映月：……你可以坐近一点。
 @endif
 @motion 沈一舟 step
+@fx flash
+@cg 半个人的距离|河边的长椅。速写本摊在两个人中间。她的手，停在了那一页上。
 【半个人的距离，没有了】
 @particles hearts
-@fx flash
+@cgend
 @camera out
 桃音（手机）：{RECALL}
 @if !quiet

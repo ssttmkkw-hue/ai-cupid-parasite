@@ -119,3 +119,8 @@
 .dc-ring { position: absolute; top: -2.4cqw; left: 26%; width: 2.2cqw; height: 6cqw; border-radius: 99px; background: linear-gradient(#f2d9a2, #c99a48); z-index: 3; } .dc-ring.r2 { left: auto; right: 26%; }
 .dc-label { margin-top: 5cqh; font-family: var(--serif); font-weight: 900; font-size: 5.6cqw; color: var(--pink-d); letter-spacing: .16em; animation: dlgin .6s var(--ease) .9s both; text-align: center; padding: 0 8cqw; line-height: 1.5; }
 .dc-sub { margin-top: 1cqh; font-size: 3.2cqw; color: var(--ink-l); letter-spacing: .1em; animation: fadein .6s 1.2s both; }
+
+/* 「爱神勇气」专用半身（taoyin_divine.webp，3:4）：放大一点，光环和翅膀跟着头和肩的位置走 */
+.ult.bust .u-art { top: 8.5cqh; width: 76cqw; margin-left: -38cqw; height: 57cqh; -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
+.ult.bust .u-halo { top: 6.6cqh; }
+.ult.bust .u-wings { top: 21cqh; }

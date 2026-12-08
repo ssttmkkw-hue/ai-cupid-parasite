@@ -167,14 +167,14 @@ export async function skillCutin({ icon = '', name = '', sub = '', face = '', to
 
 // 大招「爱神勇气」过场：变暗 → 魔法阵 → 桃音人形＋光翼＋光环 → 技能名 → 白光。第一次完整（约 3.4 秒），之后短版；随时点击跳过
 const WING = '<svg class="wing" viewBox="0 0 120 150"><path d="M118 96C92 92 64 74 44 46 30 26 18 12 2 4c2 22 8 42 20 58-8-2-14-6-20-12 2 22 12 40 30 52-6 0-12-2-18-6 6 18 22 32 44 36 22 4 44-8 60-36z"/><path class="w2" d="M112 100C88 96 66 84 50 62M104 110C84 110 62 100 44 84M98 122C80 124 62 118 46 106"/></svg>';
-export async function ultCutscene({ art = '', name = '爱神勇气', en = "CUPID'S COURAGE", short = false, fast = false }) {
+export async function ultCutscene({ art = '', name = '爱神勇气', en = "CUPID'S COURAGE", short = false, fast = false, bust = false }) {
   if (fast) return;
   short = short || SET.reduce;
   sfx('wing');
   const t = short ? 1500 : 3400;
   setTimeout(() => { burst('petal', 50, 40, 26); burst('star', 50, 40, 18); }, short ? 250 : 1000);
   setTimeout(() => sfx('magic'), short ? 500 : 1700);
-  await overlay('ult' + (short ? ' short' : ''), `
+  await overlay('ult' + (short ? ' short' : '') + (bust ? ' bust' : ''), `
     <div class="u-veil"></div>
     <svg class="u-circle" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="52"/><path d="M100 8l79.700 138H20.300zM100 192L20.300 54h159.400z"/><path class="thread" d="M8 100c30-40 62 40 92 0s62 40 92 0"/></svg>
     <div class="u-wings">${WING}${WING}</div>

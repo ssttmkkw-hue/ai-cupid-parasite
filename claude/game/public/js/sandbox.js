@@ -31,7 +31,10 @@ async function sub(file, label) {
   try { return await runFile(file, label); } finally { G.file = f; G.label = l; }
 }
 async function hasScene(file, label) { try { return (await loadFile(file)).idx[label] != null; } catch { return false; } }
-const cleanStage = () => { U.clearSprites(); U.hideDialog(); FX.camera('out'); FX.particles('off'); G.view.particles = ''; };
+const emo = (id, type) => { U.expr(id, type); FX.emote(id, type); };   // 漫画符号＋表情差分
+const cleanStage = () => { U.dmClose(true); U.clearSprites(); U.hideDialog(); FX.camera('out'); FX.particles('off'); G.view.particles = ''; };
+// 今天发生过什么（睡前小剧场挑段子用）：约会顺不顺、办没办活动、陪没陪小桃、用没用大招、有没有新的一对
+const td = () => { const s = G.sim; if (s.today?.day !== s.day) s.today = { day: s.day }; return s.today; };
 function know(a, b) { const k = S.coupleKey(a, b), l = (G.flags.known_pairs || '').split(',').filter(Boolean); if (!l.includes(k)) { l.push(k); G.flags.known_pairs = l.join(','); } }
 
 export async function sandboxLoop() {
@@ -66,9 +69,11 @@ async function playChapterDays() {
     S.advance(s); refreshHud();
     if (ev.actEnd) {
       save(0);
-      cleanStage(); U.setBg('agency_night'); mood('night');
+      cleanStage(); U.setBg('act' + ev.act); mood('tender');       // 幕间：婚介所门口，这一季的样子
       const i = await U.choose([`继续：第${ev.act === 1 ? '二' : '三'}幕`, '先到这里（已自动存档）'], { title: `第${ev.act === 1 ? '一' : '二'}幕　完`, kind: 'menu' });
       if (i === 1) return 'pause';
+      U.setBg('act' + (ev.act + 1));                                // 换季
+      if (!U.UI.fast) { await U.sleep(900); await U.card(`ACT ${ev.act + 1}`, ACT_NAME[ev.act + 1], ev.act === 1 ? '圣诞节之前，点亮第一格' : '520 之前，点亮剩下的两格'); }
     }
   }
   return null;
@@ -309,7 +314,7 @@ async function doContact() {
     const lv = S.feelingLevel(s, id, o);
     const line = (lv === 'high' ? FEEL_HIGH[id] : pick(lv === 'mid' ? FEEL_MID : FEEL_LOW)).replace(/\{O\}/g, N(o));
     U.showSprite(id, lv === 'high' ? 'shy' : '', 'center');
-    if (lv === 'high') FX.emote(id, 'blush');
+    if (lv === 'high') emo(id, 'blush');
     await U.say(N(id) + '（电话）', line, { id });
     m.trust = Math.min(100, m.trust + 2);
     await taoSay({ high: `老板！${N(id)}说起${N(o)}的时候，记得好多小事！`, mid: `嗯……${N(id)}对${N(o)}印象不坏，但还没到那一步。`, low: `${N(id)}对${N(o)}……好像还没什么感觉呢。` }[lv], 'r2');
@@ -319,7 +324,7 @@ async function doContact() {
   await U.say(G.playerName, `想约${N(o)}的话，就约吧。搞砸了算我的。`, { id: 'player' });
   const r = S.invite(s, id, o);
   if (!r.dared) {
-    U.showSprite(id, 'reaction', 'center'); FX.emote(id, 'sweat');
+    U.showSprite(id, 'reaction', 'center'); emo(id, 'sweat');
     await U.say(N(id) + '（电话）', pick(HESITATE), { id });
     await taoSay(`没敢开口……卡住${N(id)}的，是「${c.obstacles[r.block].t}」。不过说出来以后，松了一点点！下次会更敢的。`, 'r2');
     U.toast(`${N(id)}的心结松动了一点`);
@@ -334,7 +339,7 @@ async function doContact() {
     await taoSay(`「改天」不是拒绝！${N(o)}的红线没有躲开。下次再约，一定会去的！`, 'r2');
     return;
   }
-  U.showSprite(id, 'shy', 'center'); FX.emote(id, '!'); FX.motion(id, 'jump');
+  U.showSprite(id, 'shy', 'center'); emo(id, '!'); FX.motion(id, 'jump');
   await U.say(N(id) + '（电话）', pick(ACCEPTED), { id });
   await U.say(N(id) + '（电话）', '老板，去哪里好？帮我参谋一下！', { id });
   U.hideDialog();
@@ -368,6 +373,7 @@ async function runDate(m, f, v, { by = null, sure = false } = {}) {
   rep.whisper = await heartMoment(rep, { by, sure });
   await playTail(rep, rep.whisper ? rep.whisper.landed : null);
   rep.lies = S.settleLies(G.sim, rep.a, rep.b);
+  td().date = { a: rep.a, b: rep.b, r: rep.whisper ? rep.whisper.landed : 0 };
   await dateReport(rep);
 }
 async function playLines(lines) {
@@ -465,11 +471,11 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
       const line = DO_LINES[coached][k].replace(/\{B\}/g, N(listener));
       if (line.startsWith('【')) await U.say('', line.slice(1, -1), { kind: 'stage' }); else await U.say(N(coached), line, { id: coached });
       landed = tl;
-    } else if (followed === 2) { FX.emote(coached, 'sweat'); await U.say(N(coached), FUMBLE[coached], { id: coached }); landed = tl > 0 ? 0 : tl; }
+    } else if (followed === 2) { emo(coached, 'sweat'); await U.say(N(coached), FUMBLE[coached], { id: coached }); landed = tl > 0 ? 0 : tl; }
     else { await U.say(N(coached), pick(CAST[coached].offline), { id: coached }); landed = Math.random() < 0.25 ? 1 : 0; }
     U.showSprite(listener, landed > 0 ? 'shy' : landed < 0 ? 'reaction' : '', listener === rep.a ? 'l2' : 'r2');
-    if (landed > 0) { FX.emote(listener, 'heart'); FX.burst('heart', listener === rep.a ? 34 : 66, 34, 12); await U.fx('pulse'); }
-    else if (landed < 0) { FX.emote(listener, 'gloom'); sfx('fail'); FX.motion(listener, 'back'); }
+    if (landed > 0) { emo(listener, 'heart'); FX.burst('heart', listener === rep.a ? 34 : 66, 34, 12); await U.fx('pulse'); }
+    else if (landed < 0) { emo(listener, 'gloom'); sfx('fail'); FX.motion(listener, 'back'); }
     await U.say(N(listener), pick(REACT2[listener][landed]), { id: listener });
     if (followed !== 0 && S.learnTaste(s, listener, k) && landed !== 0) { learned = { k, landed }; U.toast(`记下了：${N(listener)}${landed > 0 ? '吃' : '怕'}「${TACTICS[k].name}」这一套`); }
     why = followed === 0 ? `${N(coached)}没看手机，自由发挥了！` : landed > 0 ? `正中红心！${N(listener)}最吃这一套：${TASTE_WHY[listener].love}。` : landed < 0 ? `踩雷了……${TASTE_WHY[listener].mine}。` : followed === 2 ? `${N(coached)}太紧张，说走样了……信任再高一点就好了。` : `嗯……${N(listener)}觉得还行，不好不坏。`;
@@ -478,7 +484,7 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
     const sc = await whisperScene({ a: coached, b: listener, venue: rep.venue, moment, text: choice.text, followed });
     await playLines(sc.lines);
     landed = sc.landed; offline = sc.offline; why = sc.why || '';
-    if (landed > 0) { FX.emote(listener, 'heart'); FX.burst('heart', listener === rep.a ? 34 : 66, 34, 12); }
+    if (landed > 0) { emo(listener, 'heart'); FX.burst('heart', listener === rep.a ? 34 : 66, 34, 12); }
   }
   const res = S.applyWhisper(s, coached, listener, followed, landed, sure ? 1.5 : 1);
   await taoSay(why || quip(landed > 0 ? 'whisper_hit' : landed < 0 ? 'whisper_miss' : 'date_warm', { A: N(coached), B: N(listener) }));
@@ -530,7 +536,7 @@ async function doGroup() {
     g = plans[i] || null;
   } else if (plans.length) g = plans[0];
   if (!g) { v = await pickVenue(MEMBER_IDS.filter(id => S.available(s, id)), '集体活动去哪里？'); if (!v) return; }
-  s.ap -= 2; S.gainEvent(s, 2); refreshHud();
+  s.ap -= 2; S.gainEvent(s, 2); refreshHud(); td().group = 1;
   if (g) {
     seen.push(g.id);
     cleanStage(); U.setBg(g.bg); if (g.fx) { FX.particles(g.fx); G.view.particles = g.fx; }
@@ -558,6 +564,7 @@ async function doTaoyin() {
   s.ap -= 1; refreshHud();
   const n = G.flags.talk_n || 0;
   G.flags.talk_n = n + 1;
+  td().tao = 1;
   cleanStage(); U.setBg('agency'); mood('tender');
   await sub('taoyin_talk', TALKS[n % TALKS.length]);
   s.bond = Math.min(100, s.bond + T.bond.taoyin); S.gainEvent(s); s.power = Math.min(T.powerMax, s.power + 1);
@@ -613,7 +620,7 @@ async function useSkill(k) {
     G.flags.A = N(a); G.flags.B = N(b);
     await sub('chance', eid);
     const fill = t => t.replace(/\{A\}/g, N(a)).replace(/\{B\}/g, N(b));
-    if (r.outcome === 'click') { U.showSprite(b, 'shy', 'r2'); FX.emote(b, 'note'); }
+    if (r.outcome === 'click') { U.showSprite(b, 'shy', 'r2'); emo(b, 'note'); }
     for (const t of pick(CHANCE_END[r.outcome])) { const l = fmtLine(fill(t)); if (!l.who) await U.say('', l.text, { kind: 'stage' }); else await U.say(l.who, l.text, { id: idOf(l.who) }); }
     await taoSay(CHANCE_TAO[r.outcome]);
     U.toast({ click: `${N(a)}和${N(b)}聊开了，红线靠近了一大步`, ok: `${N(a)}和${N(b)}的红线靠近了一点`, leave: `${N(a)}和${N(b)}只是打了个招呼` }[r.outcome]);
@@ -630,9 +637,9 @@ async function useSkill(k) {
     const who = plan.who, other = who === a ? b : a;
     const what = { invite: `${N(who)}会主动约${N(other)}出去`, break: `${N(who)}会亲手跨过心里那个结`, confess: `${N(who)}会向${N(other)}告白`, promise: `${N(who)}会约${N(other)}：${FEST()}那天，有话要说` }[plan.kind];
     if (!U.UI.fast && !(await U.confirmBox(`${N(a)} × ${N(b)}　现在：${S.STAGES[plan.stage]}\n\n决定性的一步：\n${what}`, '发动', '再想想'))) return;
-    S.ultUse(s, a, b); know(a, b); refreshHud();
+    S.ultUse(s, a, b); know(a, b); refreshHud(); td().ult = 1;
     cleanStage(); mood('mystic');
-    await FX.ultCutscene({ art: CAST.taoyin.art.human_ivory || CAST.taoyin.art.human, short: !!G.flags.ult_seen, fast: U.UI.fast });
+    await FX.ultCutscene({ art: CAST.taoyin.art.divine, bust: true, short: !!G.flags.ult_seen, fast: U.UI.fast });
     G.flags.ult_seen = 1;
     await ultScene(plan, a, b);
     cleanStage(); U.setBg('agency'); mood('daily');
@@ -646,7 +653,7 @@ async function ultScene(plan, a, b) {
     U.setBg('street', 'dusk'); mood('tender'); U.showSprite(who, '', 'center');
     await U.say('', `${N(who)}盯着手机里那个名字，看了很久。这一次，没有删掉。`, { kind: 'stage' });
     await U.say(N(who), `「这个周末有空吗？我想约你。不是顺路，是专门的。」……发、发出去了。`, { id: who });
-    sfx('phone'); FX.emote(who, '!');
+    sfx('phone'); emo(who, '!');
     await U.say(N(who), `回了。……说「好」。`, { id: who });
     S.invite(s, who, other, true);
     const v = likedVenues(other)[0] || likedVenues(who)[0] || 'cafe';
@@ -662,7 +669,7 @@ async function ultScene(plan, a, b) {
     await U.say(N(who), `我有件事，一直没敢说。`, { id: who });
     await U.say(N(who), `我这个人，总是「${CAST[who].obstacles[oi].t}」。你大概早就看出来了。`, { id: who });
     await U.say(N(who), `……今天不想这样了。至少，在你面前不想。`, { id: who });
-    U.showSprite(other, 'shy', P(other)); FX.emote(other, 'heart'); FX.burst('heart', 50, 36, 16); await U.fx('pulse');
+    U.showSprite(other, 'shy', P(other)); emo(other, 'heart'); FX.burst('heart', 50, 36, 16); await U.fx('pulse');
     await U.say(N(other), pick(REACT2[other][1]), { id: other });
     U.toast(`${N(who)}跨过了心里的结。${N(a)}和${N(b)}进入了「尝试」`);
     return;
@@ -672,7 +679,7 @@ async function ultScene(plan, a, b) {
     FX.motion(who, 'step');
     await U.say(N(who), `${FEST()}那天，可以把时间留给我吗？`, { id: who });
     await U.say(N(who), `我有话想说。想在那天说。`, { id: who });
-    U.showSprite(other, 'shy', P(other)); FX.emote(other, 'blush');
+    U.showSprite(other, 'shy', P(other)); emo(other, 'blush');
     await U.say(N(other), `……好。我等你。`, { id: other });
     await taoSay(`约好了！${FEST()}的心之锁，本爱神先预定了！`);
     U.toast(`${N(a)}和${N(b)}约好了：${FEST()}见`);
@@ -775,31 +782,52 @@ async function night() {
   }
   cleanStage(); U.setBg('room', 'night'); mood('night'); refreshHud();
   U.showSprite('taoyin', 'ghost', 'center');
-  while (true) {
-    const opts = [];
-    if (s.pending) opts.push(['reply', `回复${N(s.pending.id)}的私信`]);
-    opts.push(['chat', '和小桃聊两句再睡'], ['sleep', '晚安']);
-    const i = await U.choose(opts.map(o => o[1]), { title: '深夜', kind: 'menu' });
-    const k = opts[i][0];
-    if (k === 'reply') { U.hideDialog(); openThread(s.pending.id); await waitPhoneClosed(); continue; }
-    if (k === 'chat') {
-      await U.chatOverlay({
-        title: '深夜・小桃', rounds: 3, quick: ['今天怎么样？', '你觉得谁和谁有戏？', '晚安'],
-        onSend: async (text, history) => {
-          const r = await taoyinReply(history, text, '深夜私人时间，回顾今天的撮合，陪老板聊天');
-          pushChat('taoyin', 'player', text); pushChat('taoyin', 'taoyin', r); delete G.unread.taoyin;
-          return { from: 'taoyin', text: r };
-        },
-      });
-      s.bond = Math.min(100, s.bond + T.bond.nightChat);
-      U.toast(`和小桃的羁绊 +${T.bond.nightChat}`);
-    }
-    break;
+  if (s.pending) {
+    const who = s.pending.id;
+    const i = await U.choose([`回复${N(who)}的私信`, '明天再说'], { title: '深夜', kind: 'menu' });
+    if (i === 0) { U.hideDialog(); openThread(who); await waitPhoneClosed(); }
   }
+  await bedtime();
   U.clearSprites(); U.hideDialog();
   await U.fx('fadeout');
   G.flags.lockn = S.lockCount(s);
   setTimeout(() => U.fx('fadein'), 400);
+}
+
+// ───────── 睡前小剧场（night.txt）：每晚演一段写好的，中间可以接一句话，聊完说晚安 ─────────
+// 场景 id 的前缀＝什么时候能演（见 night.txt 开头的说明）。演过的记在 sim.seen.night，全部演完才会重复。
+const NIGHT_REQ = { ny_04: s => S.lockCount(s) === 1 };     // 台词里说「第一格亮着」
+const SEASONS = [['fall', '2026-10-01', '2026-11-12'], ['xmas', '2026-11-12', '2026-12-24'], ['ny', '2027-01-02', '2027-02-14'], ['spring', '2027-02-15', '2027-05-20']];
+async function pickNightTalk() {
+  const s = G.sim, t = td(), seen = (s.seen.night ||= []);
+  let ids; try { ids = Object.keys((await loadFile('night')).idx); } catch { return null; }
+  const pool = p => ids.filter(x => x.startsWith(p + '_') && !seen.includes(x) && (!NIGHT_REQ[x] || NIGHT_REQ[x](s)));
+  const one = l => l[Math.floor(Math.random() * l.length)];
+  if (!seen.length && bizIndex(s) === 1 && pool('first').length) return one(pool('first'));
+  // 今天有大事：优先聊这件事
+  const big = t.couple ? 'couple' : t.ult ? 'ult' : t.date?.r > 0 ? 'date' : t.date?.r < 0 ? 'flop' : null;
+  if (big && pool(big).length) return one(pool(big));
+  const small = t.group ? 'group' : t.tao ? 'tao' : !t.date ? 'quiet' : null;
+  if (small && pool(small).length && Math.random() < (small === 'quiet' ? 0.25 : 0.6)) return one(pool(small));
+  const sea = SEASONS.find(([, from, to]) => s.day >= S.keyToDay(from) && s.day < S.keyToDay(to))?.[0];
+  const a = sea ? pool(sea) : [], b = pool('any');
+  if (a.length && (Math.random() < 0.5 || !b.length)) return one(a);
+  if (b.length) return one(b);
+  s.seen.night = seen.filter(x => !x.startsWith('any_'));     // 全演过了：随时能演的那批重新来
+  return one(ids.filter(x => x.startsWith('any_')));
+}
+async function bedtime() {
+  const s = G.sim, t = td();
+  const id = await pickNightTalk(); if (!id) return;
+  (s.seen.night ||= []).push(id);
+  const pair = t.couple || t.date;
+  if (pair) { const m = CAST[pair.a].gender === 'm' ? pair.a : pair.b, f = m === pair.a ? pair.b : pair.a; G.flags.DA = N(m); G.flags.DB = N(f); }
+  const said = G.flags.free_count || 0;
+  await sub('night', id);
+  if ((G.flags.free_count || 0) > said) {                      // 接了话才加羁绊
+    s.bond = Math.min(100, s.bond + T.bond.nightChat);
+    U.toast(`和小桃的羁绊 +${T.bond.nightChat}`);
+  }
 }
 
 // ───────── 告白：有写好的组合专属场景（pairs.txt）就演那一段，否则演通用的；之后是点亮心之锁的仪式 ─────────
@@ -807,7 +835,7 @@ export async function playConfession(a, b, { quiet = false } = {}) {
   const s = G.sim;
   const by = S.initiator(s, a, b), other = by === a ? b : a;
   G.flags.RECALL = recallLine(a, b);
-  S.confess(s, a, b);
+  S.confess(s, a, b); td().couple = { a, b };
   G.flags.A = N(a); G.flags.B = N(b); G.flags.BY = N(by); G.flags.OTHER = N(other);
   const man = CAST[a].gender === 'm' ? a : b, woman = man === a ? b : a; G.flags.M = N(man); G.flags.F = N(woman);
   G.flags.BYLINE = CAST[by].confess.say; G.flags.YESLINE = CAST[other].confess.yes;

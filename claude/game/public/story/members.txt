@@ -125,7 +125,7 @@
 
 ## heart_shen_yizhou 沈一舟：我想带你看那个地方
 @quote 沈一舟|下次想一起去吗？我想带你看那个地方。
-@bg park dusk
+@bg riverside dusk
 @bgm tender
 @clear
 @show 沈一舟 center

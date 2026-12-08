@@ -36,7 +36,7 @@
 @return
 
 ## e03 运动用品店同款
-@bg gym
+@bg sports_shop
 @bgm cute
 【健身房前台的用品货架。新到的运动水壶，只剩最后一只】
 @show {A} l2
@@ -81,7 +81,7 @@
 @return
 
 ## e06 雨天借伞
-@bg street
+@bg street_rain
 @bgm daily
 @particles rain
 @sfx rain
@@ -97,7 +97,7 @@
 @return
 
 ## e07 书架上的同一本书
-@bg agency_rest
+@bg bookstore
 @bgm daily
 【婚介所休息区的漂流书架。新到了一本书，书脊上贴着「本周推荐」】
 @show {A} l2
@@ -112,7 +112,7 @@
 @return
 
 ## e08 文具店挑礼物
-@bg sweets
+@bg bookstore
 @bgm daily
 【街角的文具店。贺卡架前，有人已经站了很久】
 @show {B} r2
@@ -220,7 +220,7 @@
 @return
 
 ## e15 共同采购
-@bg street
+@bg supermarket dusk
 @bgm daily
 【超市门口。两个人各拎着一只购物袋，袋子里露出一模一样的纸杯和彩带】
 @show {A} l2

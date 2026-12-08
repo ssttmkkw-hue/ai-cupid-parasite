@@ -30,6 +30,10 @@ const BG = {
   '桌游店': I('boardgame'), '甜品店': I('dessert_shop'), '电玩城': I('arcade'), '公园散步': I('park'),
   '游乐园': I('amusement'), '便利店夜宵': { ...I('konbini'), drawn: ['night'] }, '咖啡馆': I('cafe'),
   '健身房': I('gym'), '展览・写生': I('exhibit'), '高级餐厅': I('fine_dining'),
+  // 第二期补的六张：图书馆门口（雨后黄昏）、河边（黄昏）、书店兼文具、运动用品店、屋檐外的雨街、超市门口（傍晚）
+  library_gate: { ...I('library_gate'), drawn: ['dusk'] }, riverside: { ...I('riverside'), drawn: ['dusk'] }, bookstore: I('bookstore'),
+  sports_shop: I('sports_shop'), street_rain: I('street_rain'), supermarket: { ...I('supermarket'), drawn: ['dusk'] },
+  act1: { img: 'assets/cg/act1_autumn.webp' }, act2: { img: 'assets/cg/act2_winter.webp' }, act3: { img: 'assets/cg/act3_spring.webp' },   // 幕间：婚介所门口的三季
   gym: I('gym'), exhibit: I('exhibit'), fine_dining: I('fine_dining'), cafe: I('cafe'), dessert_shop: I('dessert_shop'), confession: I('confession'),
   game: { ph: '游戏画面《星界远征》', grad: '#0c2461,#6a89cc' },
   festival: { ph: '节日活动会场', grad: '#ff9ff3,#feca57' },
@@ -78,6 +82,7 @@ export function showSprite(id, form = '', pos = 'center') {
   const ghost = id === 'taoyin' && !String(form).startsWith('human');
   if (id !== 'taoyin' && NEG.has(form)) form = 'reaction';
   const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : (c['art_' + form] || c.art);
+  el.dataset.form = form || ''; delete el.dataset.expr;
   const x = POS[pos] ?? (Number(pos) || 50);
   const speaking = el.classList.contains('speaking');
   el.className = 'sprite' + (ghost ? ' ghost' : '') + (id === 'taoyin' && (!ghost || form === 'spirit') ? ' tao-human' : '') + (form === 'spirit' ? ' spirit' : '') + (art ? '' : ' ph') + (speaking || fresh ? ' speaking' : '');
@@ -116,6 +121,40 @@ function leave(el) {
 }
 export function hideSprite(id) { const el = find(id); if (el) leave(el); crowd(); }
 export function clearSprites() { document.querySelectorAll('#sprites .sprite:not(.leave)').forEach(leave); crowd(); }
+// ───────── 表情差分 ─────────
+// @emote 的漫画符号会顺手把立绘换成对应的表情；说过三句话自动变回平常的样子。
+// 只在「平常的样子」上换：剧本已经指定了 shy / confession 这些姿势时不动它。
+const EXPR = {
+  ghost: { heart: 'happy', note: 'happy', spark: 'happy', idea: 'smug', anger: 'angry', blush: 'shy', sweat: 'cry', gloom: 'cry', zzz: 'sleepy' },
+  human: { heart: 'smile', note: 'smile', spark: 'smile', idea: 'smile', blush: 'shy', sweat: 'shy', anger: 'pout', gloom: 'pout' },
+  member: { heart: 'smile', note: 'smile', spark: 'smile', idea: 'smile', blush: 'shy', sweat: 'troubled', gloom: 'troubled', dots: 'troubled', anger: 'troubled' },
+};
+function exprArt(id, form, type) {
+  const c = CAST[id]; if (!c) return null;
+  if (id === 'taoyin') {
+    if (form === 'ghost') return c.art['ghost_' + EXPR.ghost[type]];
+    if (['human', 'human_t', 'human_dress'].includes(form)) return c.art[form + '_' + EXPR.human[type]];
+    return null;
+  }
+  return form ? null : c['art_' + EXPR.member[type]];
+}
+export function expr(id, type) {
+  const el = find(id); if (!el) return;
+  const img = el.querySelector('.sp-in img'), art = exprArt(id, el.dataset.form || '', type);
+  if (!img || !art) return;
+  if (img.getAttribute('src') !== art) { img.src = art; if (!UI.fast) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); } }
+  el.dataset.expr = 3;
+}
+function exprTick() {
+  document.querySelectorAll('#sprites .sprite[data-expr]').forEach(el => {
+    const n = +el.dataset.expr - 1;
+    if (n > 0) { el.dataset.expr = n; return; }
+    delete el.dataset.expr;
+    const id = el.dataset.id, c = CAST[id], form = el.dataset.form || '', img = el.querySelector('.sp-in img');
+    const base = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : (c['art_' + form] || c.art);
+    if (img && base && img.getAttribute('src') !== base) img.src = base;
+  });
+}
 function highlight(id) {
   const on = id && find(id);
   document.querySelectorAll('.sprite:not(.leave)').forEach(s => s.classList.toggle('speaking', !on || s.dataset.id === id));
@@ -139,6 +178,7 @@ export async function say(name, text, { kind = 'say', id = null, color = null } 
   d.dataset.kind = kind;
   d.style.setProperty('--nc', color || (id && CAST[id]?.color) || '#ff7aa8');
   if (tag.dataset.n !== (name || '')) { tag.dataset.n = name || ''; tag.querySelector('span').textContent = name || ''; tag.classList.toggle('empty', !name); if (name) { tag.classList.remove('flip'); void tag.offsetWidth; tag.classList.add('flip'); } }
+  exprTick();
   highlight(id);
   logLine(name, text, id);
   ind.classList.remove('on');
@@ -164,15 +204,87 @@ export async function say(name, text, { kind = 'say', id = null, color = null } 
     step();
   });
   ind.classList.add('on');
-  await new Promise(res => {
+  await waitAdvance(chars.length);
+}
+// 等玩家点一下（自动模式按字数等一会儿，快进几乎不等）
+export function waitAdvance(len = 8) {
+  return new Promise(res => {
     let at = null;
     const go = () => { clearTimeout(at); UI.waiting = null; UI.rearm = null; res(); };
     UI.waiting = go;
-    UI.rearm = () => { clearTimeout(at); if (UI.fast) at = setTimeout(go, 50); else if (UI.auto) at = setTimeout(go, SET.autoDelay + chars.length * 55); };
+    UI.rearm = () => { clearTimeout(at); if (UI.fast) at = setTimeout(go, 50); else if (UI.auto) at = setTimeout(go, SET.autoDelay + len * 55); };
     UI.rearm();
   });
 }
 export function hideDialog() { $('#dialog').classList.add('hidden'); }
+
+// ───────── 私信窗口：会员发来的私信演成一来一回的聊天气泡，回复选项也在窗口里 ─────────
+let dm = null;
+export const dmId = () => dm?.id || null;
+export function dmOpen(id, name) {
+  if (dm?.id === id) return;
+  dmClose(true);
+  const el = document.createElement('div');
+  el.className = 'dm-win';
+  el.innerHTML = `<div class="dm-head">${avatar(id)}<div class="dm-who"><b>${esc(name)}</b><span>私信・刚刚</span></div><i class="dm-ic">${icon('chat')}</i></div>
+    <div class="dm-body"><div class="msgs"></div></div><div class="dm-foot hidden"></div>`;
+  $('#stage').appendChild(el);
+  dm = { id, el, name };
+  if (!UI.fast) sfx('pop');
+}
+export function dmClose(now = false) {
+  if (!dm) return;
+  const el = dm.el; dm = null;
+  if (now) return el.remove();
+  el.classList.add('out'); setTimeout(() => el.remove(), 240);
+}
+const dmScroll = () => { const b = dm?.el.querySelector('.dm-body'); if (b) b.scrollTop = 1e6; };
+// from：会员 id 或 'player'
+export async function dmSay(from, text) {
+  if (!dm) return;
+  hideDialog();
+  const me = from === 'player', msgs = dm.el.querySelector('.msgs');
+  if (!me && !UI.fast) {
+    const ty = document.createElement('div'); ty.className = 'typing'; ty.innerHTML = '<i></i><i></i><i></i>';
+    msgs.appendChild(ty); dmScroll();
+    await sleep(Math.min(820, 320 + text.length * 22));
+    ty.remove();
+  }
+  if (!dm) return;
+  msgs.insertAdjacentHTML('beforeend', `<div class="msg ${me ? 'me' : ''}">${me ? '' : avatar(from)}<div class="bubble">${esc(text)}</div></div>`);
+  dmScroll();
+  if (!UI.fast) sfx(me ? 'select' : 'pop');
+  logLine(me ? G.playerName : dm.name + '（私信）', text, from);
+  const win = dm.el; win.classList.add('wait');
+  await waitAdvance([...text].length);
+  win.classList.remove('wait');
+}
+export async function dmNote(text) {
+  if (!dm) return;
+  hideDialog();
+  dm.el.querySelector('.msgs').insertAdjacentHTML('beforeend', `<div class="msg sys"><div class="bubble">${esc(text.replace(/^【|】$/g, ''))}</div></div>`);
+  dmScroll(); logLine('', text, null);
+  await waitAdvance([...text].length);
+}
+// 在私信窗口里选一句回复（或自己打字／先不回）
+export function dmReply({ chips = [], placeholder = '自己写一句……' } = {}) {
+  if (UI.fast || !dm) return Promise.resolve(null);
+  hideDialog();
+  const autoWas = UI.auto; if (autoWas) setAuto(false);
+  return new Promise(res => {
+    const win = dm.el, foot = win.querySelector('.dm-foot');
+    foot.innerHTML = `<div class="dm-hint"><span>${icon('chat')}回复${esc(dm.name)}</span><button class="dm-skip">先不回${icon('next')}</button></div>
+      ${chips.map((c, i) => `<button class="dm-opt" style="--i:${i}">${esc(c)}</button>`).join('')}
+      <div class="input-row"><input maxlength="60" placeholder="${esc(placeholder)}"><button class="btn primary small dm-send">发送</button></div>`;
+    foot.classList.remove('hidden'); win.classList.add('replying'); dmScroll();
+    const input = foot.querySelector('input');
+    const done = v => { foot.classList.add('hidden'); foot.innerHTML = ''; win.classList.remove('replying'); sfx(v ? 'select' : 'click'); if (autoWas) setAuto(true); res(v); };
+    const send = () => { const t = input.value.trim(); if (t) done(t); };
+    foot.querySelector('.dm-send').onclick = send;
+    input.onkeydown = e => { if (e.key === 'Enter') send(); e.stopPropagation(); };
+    foot.onclick = e => { e.stopPropagation(); const b = e.target.closest('.dm-opt'); if (b) done(b.textContent); else if (e.target.closest('.dm-skip')) done(null); };
+  });
+}
 
 // ───────── 自由插话（F 节点）：可跳过，不改剧情 ─────────
 // 返回玩家输入的文字；点「继续」返回 null。快进时直接跳过。
@@ -246,6 +358,15 @@ const CG = {
   '最大的布丁，加焦糖': { img: C('pudding') },
   '奶奶的信': { img: C('grandma_letter'), text: '谢谢你照顾这家婚介所，\n也谢谢你照顾\n那个不懂恋爱的小爱神。', at: [57, 52], w: 52, rot: -5 },
   '第零次告白': { img: C('zeroth_confession') },
+  // 第二期
+  '不用变回去了': { img: C('stay_human') },
+  '击掌': { img: C('highfive') },
+  '橱窗里的合照': { img: C('window_photo') },
+  '这一页，我想自己画': { img: C('confess_keke_xu') },
+  '头发不影响对话': { img: C('confess_lu_wen') },
+  '半个人的距离': { img: C('confess_shen_bai') },
+  '档案照大会': { img: C('group_portraits') },
+  '桌游大会': { img: C('group_boardgame') },
 };
 export const CG_LIST = Object.entries(CG).map(([title, c]) => ({ title, img: c.img }));
 // cg-frame 和原图同比例、贴着舞台高度居中，叠字的百分比坐标才对得上
@@ -278,6 +399,8 @@ export function hideCg() {
   el.classList.add('out'); setTimeout(() => { el.classList.add('hidden'); el.classList.remove('out'); }, 420);
 }
 // 文字卡（@paper）：便签、手机草稿、表格、拍立得、菜单。点击收起
+// 拍立得里的小照片：标题 → 图片（assets/paper/）。没有登记的仍然是「相机图标＋文字」
+const PHOTO = { '刚才那张': 'lu_yang_box', '雨天・咖啡馆': 'rain_cafe', '速写・旧街': 'old_street_sketch' };
 export function paper(style, title, body) {
   if (UI.fast) return sleep(60);
   return new Promise(res => {
@@ -286,7 +409,8 @@ export function paper(style, title, body) {
     const lines = esc(body || '').split('/').map(s => s.trim()).join('<br>');
     const inner = {
       phone: `<div class="pp-bar"><i></i><b>${esc(title)}</b></div><div class="pp-body"><div class="pp-bubble">${lines}</div></div><div class="pp-input"><span>${icon('edit')}</span></div>`,
-      photo: `<div class="pp-pic">${icon('camera')}<span>${lines}</span></div><div class="pp-cap">${esc(title)}</div>`,
+      photo: PHOTO[title] ? `<div class="pp-pic has-img"><img src="assets/paper/${PHOTO[title]}.webp" alt=""></div><div class="pp-cap">${esc(title)}</div><div class="pp-desc">${lines}</div>`
+        : `<div class="pp-pic">${icon('camera')}<span>${lines}</span></div><div class="pp-cap">${esc(title)}</div>`,
       form: `<div class="pp-head">${esc(title)}</div><div class="pp-lines">${lines}</div><div class="pp-stamp">心动<br>补习班</div>`,
       menu: `<div class="pp-head">${icon('heart')}<span>${esc(title)}</span>${icon('heart')}</div><div class="pp-lines">${lines}</div>`,
     }[style] || `<div class="pp-tape"></div><div class="pp-head">${esc(title)}</div><div class="pp-lines">${lines}</div>`;

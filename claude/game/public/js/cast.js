@@ -30,8 +30,12 @@ export const CAST = {
       ghost_dress: 'assets/taoyin_ghost_dress.webp', ghost_hoodie: 'assets/taoyin_ghost_hoodie.webp', q: 'assets/taoyin_face.webp',
       human: 'assets/taoyin_human.webp', human_t: 'assets/taoyin_human_t.webp',
       human_dress: 'assets/taoyin_human_dress.webp', human_ivory: 'assets/taoyin_human_ivory.webp',
+      divine: 'assets/taoyin_divine.webp',      // 「爱神勇气」过场专用的半身
+      // 第二期表情差分：Q 版（衬衫款）六张；人形三套各三张。@emote 会自动换（见 ui.js expr），也可以直接写 @show 桃音:ghost_happy
+      ...Object.fromEntries(['happy', 'angry', 'shy', 'cry', 'smug', 'sleepy'].map(x => ['ghost_' + x, `assets/taoyin_ghost_${x}.webp`])),
+      ...Object.fromEntries(['human', 'human_t', 'human_dress'].flatMap(o => ['smile', 'shy', 'pout'].map(x => [`${o}_${x}`, `assets/taoyin_${o}_${x}.webp`]))),
     },
-    persona: '见习爱神桃音，自称小桃。元气、调皮、喜欢吐槽男主、有点自以为是；嘴硬，被戳穿会心虚地「我们换个话题！」。叫男主「老板」或「搭档」。喜欢焦糖布丁（吃不到）。怕黑。说话短、带感叹号，偶尔「哼哼」「嘿嘿」「锵锵」。不知道自己的姻缘，也不解释为什么会消失、奶奶和她的过去。',
+    persona: '见习爱神桃音，自称小桃。元气、调皮、喜欢吐槽男主、有点自以为是；嘴硬，被戳穿会心虚、结巴、嘴上不认，但会顺着对方的话接下去（不要用「换个话题」来搪塞，也不要自己突然换话题）。叫男主「老板」或「搭档」。喜欢焦糖布丁（吃不到）。怕黑。说话短、带感叹号，偶尔「哼哼」「嘿嘿」「锵锵」。不知道自己的姻缘，也不解释为什么会消失、奶奶和她的过去。',
   },
   grandma: { name: '奶奶', color: '#b08968' },
 
@@ -277,9 +281,9 @@ export const CAST = {
 export const MEMBER_IDS = ['chen_mo', 'gu_yanchuan', 'lu_yang', 'xu_zhiyuan', 'shen_yizhou', 'su_tang', 'tang_keke', 'wen_ning', 'ruan_li', 'bai_yingyue'];
 export const MEN = MEMBER_IDS.filter(id => CAST[id].gender === 'm');
 export const WOMEN = MEMBER_IDS.filter(id => CAST[id].gender === 'f');
-// 表情差分：@show 角色:shy / :reaction / :confession；剧本里的 panic、sad、angry 等负向情绪也走 reaction（见 ui.js）。
+// 表情差分：@show 角色:shy / :reaction / :confession / :smile / :troubled；剧本里的 panic、sad、angry 等负向情绪也走 reaction（见 ui.js）。
 export const EXPR_READY = MEMBER_IDS;   // 12/4 晚：男会员四态也到齐了（codex/新确定版美术/男会员实装立绘，许知远、沈一舟用 v2）
-for (const id of EXPR_READY) for (const f of ['shy', 'reaction', 'confession']) CAST[id]['art_' + f] = `assets/${id}_${f}.webp`;
+for (const id of EXPR_READY) for (const f of ['shy', 'reaction', 'confession', 'smile', 'troubled']) CAST[id]['art_' + f] = `assets/${id}_${f}.webp`;   // smile / troubled 是第二期补的
 
 
 // 剧本里的称呼 → 角色 id

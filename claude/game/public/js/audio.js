@@ -1,8 +1,9 @@
 // 声音：音效、对话「哔哔声」和背景音乐全部用 WebAudio 现场合成，不需要任何音频文件。
 // 浏览器要求先有一次点击才能出声：unlock() 在第一次点击时调用。音量读 settings.js。
 import { SET } from './settings.js';
+import { hasTrack, makePlayer } from './music.js';
 
-let ctx = null, master = null, sfxBus = null, bgmBus = null;
+let ctx = null, master = null, sfxBus = null, bgmBus = null, bgmIn = null;
 function ac() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -10,7 +11,9 @@ function ac() {
   ctx = new AC();
   master = ctx.createGain(); master.connect(ctx.destination);
   sfxBus = ctx.createGain(); sfxBus.connect(master);
-  bgmBus = ctx.createGain(); bgmBus.connect(master);
+  bgmBus = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.012; comp.release.value = 0.22;
+  bgmIn = ctx.createGain(); bgmIn.connect(comp); comp.connect(bgmBus); bgmBus.connect(master);   // 乐队 → 压缩 → 音量
   applyVolume();
   return ctx;
 }
@@ -18,7 +21,7 @@ export function unlock() { const c = ac(); if (c && c.state === 'suspended') c.r
 export function applyVolume() {
   if (!ctx) return;
   sfxBus.gain.value = SET.sfx * 0.9;
-  bgmBus.gain.setTargetAtTime(SET.bgm * 0.5, ctx.currentTime, 0.2);
+  bgmBus.gain.setTargetAtTime(SET.bgm * 0.8, ctx.currentTime, 0.2);
 }
 const live = () => ctx && ctx.state === 'running';
 
@@ -91,55 +94,29 @@ export function blip(id) {
   tone(sfxBus, { type: 'triangle', f: [f, f * 0.96], d: 0.045, v: 0.05 });
 }
 
-// ───────── 背景音乐：四小节循环的八音盒＋铺底 ─────────
-// root：根音（MIDI）；prog：四个和弦（相对根音的半音）；mel：32 个八分音符的旋律（相对根音，null＝休止）；arp：分解和弦的型
-const _ = null;
-const MOODS = {
-  daily: { bpm: 92, root: 60, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], arp: [0, 1, 2, 1, 0, 1, 2, 1], pad: 0.5,
-    mel: [16, _, 19, _, 16, 14, 12, _, 14, _, 19, _, 11, _, 14, _, 12, _, 16, _, 21, 19, 16, _, 17, _, 21, _, 19, _, _, _] },
-  cute: { bpm: 120, root: 67, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], arp: [0, 2, 1, 2, 0, 2, 1, 2], pad: 0.25, stac: true,
-    mel: [12, 16, 19, 16, 12, _, 19, _, 17, 21, 24, 21, 17, _, 21, _, 19, 23, 26, 23, 19, 23, 26, 24, 24, _, 19, _, 24, _, _, _] },
-  tender: { bpm: 70, root: 65, prog: [[0, 4, 7, 11], [4, 7, 11, 14], [-3, 0, 4, 7], [5, 9, 12, 16]], arp: [0, 1, 2, 3, 2, 1, 2, 3], pad: 0.8,
-    mel: [19, _, _, _, 16, _, 12, _, 16, _, _, _, 11, _, 14, _, 12, _, _, 16, 19, _, 24, _, 21, _, _, _, 19, _, _, _] },
-  night: { bpm: 62, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], arp: [0, _, 1, _, 2, _, 1, _], pad: 0.9,
-    mel: [_, _, 12, _, _, _, 15, _, _, _, 12, _, 8, _, _, _, _, _, 10, _, 15, _, 19, _, 17, _, _, _, 14, _, _, _] },
-  festive: { bpm: 126, root: 62, prog: [[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]], arp: [0, 1, 2, 1, 2, 1, 0, 1], pad: 0.3, bells: true,
-    mel: [19, _, 19, _, 19, _, _, _, 19, _, 19, _, 19, _, _, _, 19, 23, 14, 16, 19, _, _, _, 21, 21, 21, 19, 19, _, 16, _] },
-  mystic: { bpm: 66, root: 64, prog: [[0, 7, 14], [2, 9, 16], [-2, 5, 12], [0, 7, 11]], arp: [0, 1, 2, _, 2, 1, 0, _], pad: 1,
-    mel: [_, _, 18, _, 19, _, 23, _, _, _, 21, _, 18, _, 16, _, _, _, 14, _, 17, _, 22, _, 23, _, _, _, 19, _, _, _] },
-};
-let cur = null, timer = null, step = 0, nextT = 0, pending = null;
+// ───────── 背景音乐：曲子和乐器在 music.js，这里只管「现在放哪首」和提前排好接下来的音 ─────────
+let cur = null, player = null, timer = null, step = 0, nextT = 0, pending = null;
+const LOOK = 0.5;
 function sched() {
-  const m = MOODS[cur]; if (!m || !live()) return;
-  const spb = 60 / m.bpm / 2;        // 一个八分音符的秒数
-  while (nextT < ctx.currentTime + 0.4) {
-    const t = nextT - ctx.currentTime, bar = Math.floor(step / 8) % 4, i = step % 8, ch = m.prog[bar];
-    if (i === 0) {                    // 每小节：铺底和弦＋低音
-      for (const n of ch.slice(0, 3)) { tone(bgmBus, { f: hz(m.root + n), t, d: spb * 8.2, v: 0.028 * m.pad, a: spb * 2 }); tone(bgmBus, { f: hz(m.root + n), t, d: spb * 8.2, v: 0.02 * m.pad, a: spb * 2, detune: 7 }); }
-      tone(bgmBus, { type: 'triangle', f: hz(m.root + ch[0] - 12), t, d: spb * 4, v: 0.05 });
-    }
-    const a = m.arp[i];
-    if (a != null) tone(bgmBus, { type: 'triangle', f: hz(m.root + ch[a % ch.length]), t, d: m.stac ? spb * 0.5 : spb * 1.6, v: 0.035 });
-    const n = m.mel[step % 32];
-    if (n != null) {
-      const d = m.stac ? spb * 0.9 : spb * 2.6;
-      tone(bgmBus, { f: hz(m.root + n), t, d, v: 0.085 }); tone(bgmBus, { f: hz(m.root + n) * 2, t, d: d * 0.5, v: 0.02 });
-      if (m.bells) tone(bgmBus, { type: 'triangle', f: hz(m.root + n) * 3, t, d: d * 0.3, v: 0.012 });
-    }
-    step++; nextT += spb;
-  }
+  if (!player || !live()) return;
+  const now = ctx.currentTime;
+  if (nextT < now - 0.05) nextT = now + 0.06;            // 页面切到后台回来：从现在接着排，不补放
+  while (nextT < now + LOOK) { player.play(step, nextT); step++; nextT += player.s16; }
 }
 export function bgm(name) {
   if (name === cur) return;
-  if (!name || name === 'off' || !MOODS[name]) { cur = null; clearInterval(timer); timer = null; return; }
+  if (!name || name === 'off' || !hasTrack(name)) {
+    cur = null; pending = null; clearInterval(timer); timer = null;
+    if (player && ctx) player.fadeOut(ctx.currentTime, 0.5); player = null; return;
+  }
   if (!ac() || !live()) { pending = name; return; }
-  const fresh = !cur;
+  const now = ctx.currentTime, was = player;
+  if (was) was.fadeOut(now, 0.45);
   cur = name; step = 0;
-  // 换曲：先把总线压下去再放开，避免两首叠在一起
-  const now = ctx.currentTime;
-  bgmBus.gain.cancelScheduledValues(now);
-  if (!fresh) { bgmBus.gain.setTargetAtTime(0.0001, now, 0.12); bgmBus.gain.setTargetAtTime(SET.bgm * 0.5, now + 0.5, 0.25); nextT = now + 0.55; }
-  else { bgmBus.gain.setValueAtTime(0.0001, now); bgmBus.gain.setTargetAtTime(SET.bgm * 0.5, now + 0.05, 0.4); nextT = now + 0.1; }
-  if (!timer) timer = setInterval(sched, 120);
+  player = makePlayer(ctx, bgmIn, name);
+  nextT = now + (was ? 0.4 : 0.1);
+  player.fadeIn(nextT - 0.02, was ? 0.12 : 0.5);
+  if (!timer) timer = setInterval(sched, 90);
+  sched();
 }
 export const bgmNow = () => cur || pending;

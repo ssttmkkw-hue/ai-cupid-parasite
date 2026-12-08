@@ -33,14 +33,17 @@ export async function runFile(file, label = null) {
   G.file = file; RT.autoSfx = autoSfx;
   let k = label && idx[label] != null ? idx[label] : 0;
   for (; k < nodes.length; k++) {
+    dmGate(nodes, k);
     const sig = await exec(nodes[k]);
     if (!sig) continue;
     if (sig.goto) {
       if (idx[sig.goto] == null) throw new Error(`${file} 找不到场景 ${sig.goto}`);
       k = idx[sig.goto] - 1; continue;
     }
+    U.dmClose();
     return sig;
   }
+  U.dmClose();
   return { done: true };
 }
 
@@ -48,8 +51,27 @@ const RT = { autoSfx: false };
 // 旧剧本的演出说明 → 音效
 const STAGE_SFX = [[/门铃|叮咚/, 'bell'], [/手机.*震|震动/, 'buzz'], [/提示音|消息.*弹|收到.*消息|手机.*响/, 'phone'], [/快门|咔嚓|拍照/, 'shutter'], [/开门|推门|门开|关门/, 'door'], [/脚步|跑进|冲进/, 'step'], [/心跳|怦/, 'heart'], [/欢呼|鼓掌|掌声/, 'cheer'], [/光芒|金光|发光|神力/, 'magic']];
 async function execList(list) {
-  for (const n of list) { const sig = await exec(n); if (sig) return sig; }
+  for (let i = 0; i < list.length; i++) { dmGate(list, i); const sig = await exec(list[i]); if (sig) return sig; }
   return null;
+}
+// ───────── 私信窗口（@phone）什么时候开着 ─────────
+// 连着的 @phone、男主和小桃的话、旁白、@free 回复都算「还在聊」；换场景、有人登场、弹卡片就收起来。
+const DM_KEEP = new Set(['phone', 'free', 'say', 'narr', 'stage', 'set', 'later', 'sfx', 'bgm', 'emote', 'motion', 'heart', 'fx', 'particles', 'camera', 'if']);
+const DM_PASSIVE = new Set(['set', 'later', 'sfx', 'bgm', 'emote', 'motion', 'heart', 'fx', 'particles', 'camera']);
+function dmGate(list, i) {
+  RT.at = { list, i };
+  const cur = U.dmId(); if (!cur) return;
+  const n = list[i];
+  let keep = DM_KEEP.has(n.op);
+  if (keep && n.op === 'say') { const id = idOf(n.who); keep = id === 'player' || id === 'taoyin'; }
+  if (keep && n.op === 'free') keep = !!n.options && freeHead(sub(n.args || '')).ids[0] === cur;
+  if (!keep) U.dmClose();
+}
+// 下一句「有内容」的是不是对方的私信：是的话，男主这句就是打字回过去的，旁白就是聊天里的时间提示
+function nextIsPhone() {
+  const { list, i } = RT.at || {}; if (!list) return false;
+  for (let j = i + 1; j < list.length; j++) if (!DM_PASSIVE.has(list[j].op)) return list[j].op === 'phone';
+  return false;
 }
 
 // ───────── 条件 ─────────
@@ -94,14 +116,15 @@ async function exec(n) {
     case 'chapter': G.view.chapter = n.title; if (!bgmNow()) { bgm('daily'); G.view.bgm = 'daily'; } return null;
     case 'scene': G.label = n.label; if (G.mode !== 'sandbox' || /^ch\d/.test(G.file)) save(0); return null;   // 营业日里的小段落（来访、巧合…）不单独存档：检查点在主界面
     case 'say': return sayNode(n);
-    case 'narr': await U.say('', sub(n.text), { kind: 'narr' }); return null;
+    case 'narr': if (U.dmId() && nextIsPhone()) { await U.dmNote(sub(n.text)); return null; } await U.say('', sub(n.text), { kind: 'narr' }); return null;
     case 'stage': {
       const t = sub(n.text);
+      if (U.dmId() && nextIsPhone()) { await U.dmNote(t); return null; }
       if (RT.autoSfx && !U.UI.fast) { const m = STAGE_SFX.find(([re]) => re.test(t)); if (m) sfx(m[1]); }
       await U.say('', t, { kind: 'stage' }); return null;
     }
     // ── 第二期演出指令 ──
-    case 'emote': { const [nm, type] = a.split(/\s+/); if (!U.UI.fast) { FX.emote(idOf(nm), type || '!'); await U.sleep(260); } return null; }
+    case 'emote': { const [nm, type] = a.split(/\s+/); if (!U.UI.fast) { U.expr(idOf(nm), type || '!'); FX.emote(idOf(nm), type || '!'); await U.sleep(260); } return null; }
     case 'motion': { const [nm, type] = a.split(/\s+/); if (!U.UI.fast) { FX.motion(idOf(nm), type || 'jump'); await U.sleep(180); } return null; }
     case 'particles': G.view.particles = a === 'off' ? '' : a; FX.particles(a); return null;
     case 'sfx': if (!U.UI.fast) sfx(a); return null;
@@ -161,7 +184,14 @@ async function exec(n) {
     case 'phone': {              // @phone 苏糖：内容   （私聊消息提示）
       const m = a.match(/^(.+?)[：:](.*)$/);
       const who = m[1].trim(), id = idOf(who);
-      if (id) pushChat(id, id, sub(m[2].trim()));
+      if (id && id !== 'player') {   // 会员（或小桃）发来的私信：开聊天窗口，一条一个气泡
+        const text = sub(m[2].trim());
+        pushChat(id, id, text); delete G.unread[id];
+        if (!U.dmId() && !U.UI.fast) sfx('phone');
+        U.dmOpen(id, displayName(id, G));
+        await U.dmSay(id, text);
+        return null;
+      }
       if (!U.UI.fast) sfx('phone');
       await U.say((id ? displayName(id, G) : who) + '（手机）', sub(m[2].trim()), { kind: 'say', id, color: '#8e7cc3' });
       return null;
@@ -257,6 +287,12 @@ async function sayNode(n) {
   else if (id) name = n.who === '桃音' ? '桃音' : CAST[id].name;
   if (n.who === '？？？') name = '？？？';
   const kind = n.tag === '内心' ? 'inner' : 'say';
+  if (id === 'player' && !n.tag && U.dmId() && nextIsPhone()) {   // 私信窗口开着、对方接着回：这句是男主发过去的
+    const text = sub(n.text);
+    pushChat(U.dmId(), 'player', text);
+    await U.dmSay('player', text);
+    return null;
+  }
   if (n.tag && n.tag !== '内心') name += `（${n.tag}）`;
   await U.say(name, sub(n.text), { kind, id: n.who === '？？？' ? 'taoyin' : id });
   return null;
@@ -343,10 +379,14 @@ async function freeNode(a) {
 // @end
 async function freeBlock(n, a) {
   const { ids, turns, topic } = freeHead(a);
-  const left = n.options.map((o, i) => i);
+  const any = n.options.find(o => o.text === '*');     // 「* *」：玩家自己打字、又接不上 AI 时演的下文
+  const left = n.options.map((o, i) => i).filter(i => n.options[i] !== any);
   let id = ids[0];
+  const inDm = U.dmId() === id;                         // 私信窗口里：回复选项和气泡都在窗口里
+  const mine = text => inDm ? (pushChat(id, 'player', text), U.dmSay('player', text)) : U.say(G.playerName, text, { id: 'player' });
   for (let t = 0; t < turns; t++) {
-    const text = await U.freeInput({ title: freeTitle(t, ids), chips: left.map(i => sub(n.options[i].text)) });
+    const chips = left.map(i => sub(n.options[i].text));
+    const text = inDm ? await U.dmReply({ chips }) : await U.freeInput({ title: freeTitle(t, ids), chips });
     if (!text) break;
     G.flags.free_count = (G.flags.free_count || 0) + 1;
     const k = left.find(i => sub(n.options[i].text) === text);
@@ -354,13 +394,18 @@ async function freeBlock(n, a) {
       left.splice(left.indexOf(k), 1);
       const o = n.options[k];
       if (o.set) applySet(o.set);
-      await U.say(G.playerName, text, { id: 'player' });
+      await mine(text);
       const sig = await execList(o.body);
       if (sig) return sig;
       continue;
     }
     id = addressed(text, ids) || id;
-    await aiFree(id, topic, text, id !== ids[0] ? (CAST[id]?.offline || []) : []);
+    const p = mine(text);
+    const r = freeReply({ id, topic, text, fallback: id !== ids[0] ? (CAST[id]?.offline || []) : [] });   // 玩家那句播放时并行请求
+    await p;
+    const res = await r;
+    if (res.offline && any) { const sig = await execList(any.body); if (sig) return sig; continue; }
+    for (const l of res.lines) { if (inDm) { pushChat(id, id, l); delete G.unread[id]; await U.dmSay(id, l); } else await U.say(speakerName(id), l, { id }); }
   }
   return null;
 }
@@ -425,7 +470,7 @@ async function adviseNode(n, a) {
   G.flags.adv = r.grade;
   refreshHud();
   if (!U.UI.fast) {
-    if (r.grade === 'good') { sfx('success'); FX.burst('heart', 50, 38, 16); FX.emote(id, 'heart'); }
+    if (r.grade === 'good') { sfx('success'); FX.burst('heart', 50, 38, 16); U.expr(id, 'heart'); FX.emote(id, 'heart'); }
     else if (r.grade === 'bad') sfx('fail'); else sfx('chime');
   }
   const tip = { good: `说中了「${CAST[id].obstacles[obst].t}」　心结松动 +${r.loosen}`, half: `说到点子边上了　心结松动 +${r.loosen}`, bad: '跑偏了……不过，记住了这个人的反应', skip: `交给${CAST[id].name}自己想　心结松动 +${r.loosen}` }[r.grade];
