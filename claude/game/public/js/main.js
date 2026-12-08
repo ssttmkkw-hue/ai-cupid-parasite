@@ -345,6 +345,9 @@ $('#stage').addEventListener('wheel', e => { if (e.deltaY < 0 && running && !bus
 window.__xd = { get G() { return G; }, setG, U, S, FX, play, jumpTo, AI, SET };
 
 applySettings();
+// 离线缓存（sw.js）：线上版才开；本地调试加 ?sw=1 也能开
+if ('serviceWorker' in navigator && (location.protocol === 'https:' && !/^(localhost|127\.)/.test(location.hostname) || /[?&]sw=1/.test(location.search)))
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 U.preloadThumbs();
 bgm('taoyin');                  // 第一次点击之后才真正出声（浏览器限制）
 // AI 状态：线上版第一次没连上（Render 在休眠）就后台重试，连上后自动切回 AI
