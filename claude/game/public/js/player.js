@@ -278,7 +278,10 @@ async function exec(n) {
     }
     case 'activity': { const { runActivity } = await import('./sandbox.js'); await runActivity(a || 'park'); return null; }
     case 'couples': {            // 剧情里列出已成的情侣
-      for (const c of G.sim.couples) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
+      // 只数会员里真正成了的情侣（桃音和男主不算进业绩）
+      const cs = G.sim.couples.filter(c => MEMBER_IDS.includes(c.a) && MEMBER_IDS.includes(c.b));
+      if (cs.length) await U.say('', `这一年，心动补习班牵起的红线：${cs.length} 对`, { kind: 'stage' });
+      for (const c of cs) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
       return null;
     }
     case 'heart': {              // 心动事件结算：沙盒在跑事件前把 _hid / _hp 写进 flags

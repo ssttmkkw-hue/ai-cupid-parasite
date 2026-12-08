@@ -538,3 +538,5 @@ input[type="range"]::-moz-range-thumb { width: 5cqw; height: 5cqw; border-radius
 #fs-btn:active { transform: scale(.94); }
 @keyframes fs-in { from { opacity: 0; transform: translateY(-2cqw); } to { opacity: 1; transform: none; } }
 #stage.fs-off #hud { padding-right: 17cqw; }
+/* 表格类纸张（会员档案等）：底部留出盖章的空位，印章不再压住最后几行字 */
+.p-form .pp-lines { padding-bottom: 12.4cqw; }
