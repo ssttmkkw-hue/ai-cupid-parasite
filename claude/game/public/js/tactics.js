@@ -1,4 +1,4 @@
-// 约会「心动时刻」（12/8 营业日重做）：老板在耳麦里给一方出主意。
+// 约会「心动时刻」（12/8 营业日重做）：一方发消息求助，老板回一句主意（场外求助）。
 // 固定选项＝九种「招式」卡，每位会员用每种招式的台词、每位会员被撩时的反应，全部预先写好；
 // 只有玩家自己打字时才交给 AI（ai.js whisperScene）。
 // taste：会员作为「被撩的一方」时的口味。love＝心动，mine＝踩雷，其余＝一般。来源：chatgpt/03、04 档案的心动反差与雷点。
@@ -228,10 +228,10 @@ export function likedVenues(id) { return Object.entries(VENUES).filter(([, v]) =
 export function perceiveText(id, r) {
   if (!r || !r.ok) return '神力不够了……';
   const T = r.tactic && TACTICS[r.tactic];
-  if (r.kind === 'love') return `💗 心动招式「${T.icon}${T.name}」——${TASTE_WHY[id].love}`;
-  if (r.kind === 'mine') return `⚡ 雷点招式「${T.icon}${T.name}」——${TASTE_WHY[id].mine}`;
-  if (r.kind === 'like') return `📍 喜欢的地方：${likedVenues(id).map(k => VENUES[k].name).join('、')}`;
-  if (r.kind === 'rule') return `🔍 ${r.text}`;
-  if (r.kind === 'obst') return `🔒 心结：${r.text}`;
+  if (r.kind === 'love') return `心动招式「${T.icon}${T.name}」——${TASTE_WHY[id].love}`;
+  if (r.kind === 'mine') return `雷点招式「${T.icon}${T.name}」——${TASTE_WHY[id].mine}`;
+  if (r.kind === 'like') return `喜欢的地方：${likedVenues(id).map(k => VENUES[k].name).join('、')}`;
+  if (r.kind === 'rule') return `${r.text}`;
+  if (r.kind === 'obst') return `心结：${r.text}`;
   return '已经看得很清楚啦！';
 }

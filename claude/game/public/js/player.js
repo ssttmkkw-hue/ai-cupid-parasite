@@ -6,13 +6,16 @@ import * as U from './ui.js';
 import * as S from './sim.js';
 import { taoyinReply, memberConsult, freeReply } from './ai.js';
 import { refreshHud, refreshToolbar } from './hud.js';
+import * as FX from './fx.js';
+import { sfx, bgm, bgmNow } from './audio.js';
+import { icon } from './icons.js';
 
 const cache = {};
 export async function loadFile(file) {
   if (!cache[file]) {
     const txt = await (await fetch(`story/${file}.txt?v=${Date.now()}`)).text();
     const nodes = parseScript(txt, file);
-    cache[file] = { nodes, idx: indexScenes(nodes) };
+    cache[file] = { nodes, idx: indexScenes(nodes), autoSfx: !/^@sfx /m.test(txt) };   // 没写过 @sfx 的旧剧本：按演出说明里的关键词自动配音效
   }
   return cache[file];
 }
@@ -26,8 +29,8 @@ export function idOf(name) {
 
 // 运行一个文件，从 label 开始；返回 { jump } / { sandbox } / { event }
 export async function runFile(file, label = null) {
-  const { nodes, idx } = await loadFile(file);
-  G.file = file;
+  const { nodes, idx, autoSfx } = await loadFile(file);
+  G.file = file; RT.autoSfx = autoSfx;
   let k = label && idx[label] != null ? idx[label] : 0;
   for (; k < nodes.length; k++) {
     const sig = await exec(nodes[k]);
@@ -41,6 +44,9 @@ export async function runFile(file, label = null) {
   return { done: true };
 }
 
+const RT = { autoSfx: false };
+// 旧剧本的演出说明 → 音效
+const STAGE_SFX = [[/门铃|叮咚/, 'bell'], [/手机.*震|震动/, 'buzz'], [/提示音|消息.*弹|收到.*消息|手机.*响/, 'phone'], [/快门|咔嚓|拍照/, 'shutter'], [/开门|推门|门开|关门/, 'door'], [/脚步|跑进|冲进/, 'step'], [/心跳|怦/, 'heart'], [/欢呼|鼓掌|掌声/, 'cheer'], [/光芒|金光|发光|神力/, 'magic']];
 async function execList(list) {
   for (const n of list) { const sig = await exec(n); if (sig) return sig; }
   return null;
@@ -55,7 +61,10 @@ function val(tok) {
   if (tok === 'couples') return G.sim.couples.length;
   if (tok === 'power') return G.sim.power;
   if (tok === 'bond') return G.sim.bond;
+  if (tok === 'ult') return G.sim.ult || 0;
   if (tok.startsWith('joined.')) return G.sim.joined[idOf(tok.slice(7))] ? 1 : 0;
+  if (tok.startsWith('met.')) { const id = idOf(tok.slice(4)); return G.flags['met_' + id] || G.sim.joined[id] ? 1 : 0; }
+  if (tok.startsWith('couple.')) { const [x, y] = tok.slice(7).split('.').map(idOf); return G.sim.couples.some(c => (c.a === x && c.b === y) || (c.a === y && c.b === x)) ? 1 : 0; }
   if (tok.startsWith('single.')) { const id = idOf(tok.slice(7)); return G.sim.couples.some(c => c.a === id || c.b === id) ? 0 : 1; }
   return G.flags[tok] ?? 0;
 }
@@ -82,11 +91,29 @@ function applySet(str) {
 async function exec(n) {
   const a = sub((n.args || '').trim());
   switch (n.op) {
-    case 'chapter': G.view.chapter = n.title; return null;
-    case 'scene': G.label = n.label; save(0); return null;
+    case 'chapter': G.view.chapter = n.title; if (!bgmNow()) { bgm('daily'); G.view.bgm = 'daily'; } return null;
+    case 'scene': G.label = n.label; if (G.mode !== 'sandbox' || /^ch\d/.test(G.file)) save(0); return null;   // 营业日里的小段落（来访、巧合…）不单独存档：检查点在主界面
     case 'say': return sayNode(n);
     case 'narr': await U.say('', sub(n.text), { kind: 'narr' }); return null;
-    case 'stage': await U.say('', sub(n.text), { kind: 'stage' }); return null;
+    case 'stage': {
+      const t = sub(n.text);
+      if (RT.autoSfx && !U.UI.fast) { const m = STAGE_SFX.find(([re]) => re.test(t)); if (m) sfx(m[1]); }
+      await U.say('', t, { kind: 'stage' }); return null;
+    }
+    // ── 第二期演出指令 ──
+    case 'emote': { const [nm, type] = a.split(/\s+/); if (!U.UI.fast) { FX.emote(idOf(nm), type || '!'); await U.sleep(260); } return null; }
+    case 'motion': { const [nm, type] = a.split(/\s+/); if (!U.UI.fast) { FX.motion(idOf(nm), type || 'jump'); await U.sleep(180); } return null; }
+    case 'particles': G.view.particles = a === 'off' ? '' : a; FX.particles(a); return null;
+    case 'sfx': if (!U.UI.fast) sfx(a); return null;
+    case 'bgm': G.view.bgm = a; bgm(a); return null;
+    case 'camera': FX.camera(a); return null;
+    case 'paper': { const [st, t, ...b] = a.split('|'); U.hideDialog(); await U.paper((st || 'note').trim(), (t || '').trim(), b.join('|').trim()); return null; }
+    case 'later': {              // @later 角色：内容 → 下一个营业日早上的后续反馈
+      const m = a.match(/^(.+?)[：:](.*)$/); if (!m) return null;
+      (G.later ||= []).push({ id: idOf(m[1]) || m[1].trim(), text: m[2].trim() });
+      return null;
+    }
+    case 'after': { const { afterStories } = await import('./sandbox.js'); await afterStories(); return null; }
 
     case 'bg': { const [k, mod] = a.split(/\s+/); U.setBg(k, mod || ''); return null; }
     case 'show': { const [who, pos] = a.split(/\s+/); const [nm, form] = who.split(':'); U.showSprite(idOf(nm), form || '', pos || 'center'); return null; }
@@ -97,7 +124,18 @@ async function exec(n) {
     case 'title': U.hideDialog(); await U.card('', sub(a)); return null;
     case 'card': { U.hideDialog(); const [c1, c2, c3] = a.split('|'); await U.card(c1 || '', sub(c2 || ''), sub(c3 || '')); return null; }
     case 'ui': U.toast(sub(a)); return null;
-    case 'unlock': a.split(/\s+/).forEach(x => G.unlocked[x] = true); refreshToolbar(); refreshHud(); return null;
+    case 'unlock': {
+      for (const x of a.split(/\s+/)) {
+        const fresh = !G.unlocked[x];
+        G.unlocked[x] = true;
+        if (x === 'chance' || x === 'courage') {
+          (G.sim.unlock ||= {})[x] = true;
+          if (x === 'courage') G.sim.ult = S.TUNING.ultMax;
+          if (fresh) { U.hideDialog(); await FX.skillCutin({ name: x === 'chance' ? '命运巧合' : '爱神勇气', sub: 'NEW SKILL　神术解锁', face: CAST.taoyin.art.q, tone: x === 'chance' ? 'green' : 'violet', fast: U.UI.fast }); }
+        }
+      }
+      refreshToolbar(); refreshHud(); return null;
+    }
     case 'set': applySet(a); return null;
     case 'time': G.view.time = a; refreshHud(); return null;
     case 'date': G.sim.day = +a; refreshHud(); return null;
@@ -111,18 +149,25 @@ async function exec(n) {
     case 'trust': { const [nm, num] = a.split(/\s+/); const m = G.sim.members[idOf(nm)]; m.trust = Math.max(0, Math.min(100, m.trust + +num)); return null; }
     case 'obst': { const [nm, i, num] = a.split(/\s+/); const m = G.sim.members[idOf(nm)]; m.obst[+i] = Math.max(0, Math.min(100, m.obst[+i] + +num)); return null; }
     case 'leave': G.sim.joined[idOf(a)] = false; return null;
-    case 'join': G.sim.joined[idOf(a)] = true; return null;
+    case 'join': {
+      const id = idOf(a); if (!id || G.sim.joined[id]) return null;
+      S.join(G.sim, id); G.flags['met_' + id] = 1;
+      pushChat('group', 'sys', `${CAST[id].name} 加入了群聊`);
+      sfx('success'); U.toast(`${CAST[id].name} 正式入会`);
+      return null;
+    }
     case 'cg': { const [t, d] = a.split('|'); U.showCg(t, d); return null; }
     case 'cgend': U.hideCg(); return null;
     case 'phone': {              // @phone 苏糖：内容   （私聊消息提示）
       const m = a.match(/^(.+?)[：:](.*)$/);
       const who = m[1].trim(), id = idOf(who);
       if (id) pushChat(id, id, sub(m[2].trim()));
-      await U.say('📱 ' + (id ? displayName(id, G) : who), sub(m[2].trim()), { kind: 'say', id, color: '#8e7cc3' });
+      if (!U.UI.fast) sfx('phone');
+      await U.say((id ? displayName(id, G) : who) + '（手机）', sub(m[2].trim()), { kind: 'say', id, color: '#8e7cc3' });
       return null;
     }
     case 'name': await askName(); return null;
-    case 'end': { U.hideDialog(); U.clearSprites(); const [c2, c3] = a.split('|'); await U.card('CHAPTER END', sub(c2 || ''), sub(c3 || '')); return null; }
+    case 'end': { U.hideDialog(); U.clearSprites(); FX.particles('off'); G.view.particles = ''; FX.camera('out'); const [c2, c3] = a.split('|'); await U.card('CHAPTER END', sub(c2 || ''), sub(c3 || '')); return null; }
     case 'goto': return { goto: a };
     case 'jump': { const [f, l] = a.split(/\s+/); return { jump: f, label: l || null }; }
     case 'sandbox': return { sandbox: true };
@@ -153,9 +198,10 @@ async function exec(n) {
       const { dynBeat } = await import('./sandbox.js');
       await dynBeat(mode || 'top', +n || 1, (brief || '').trim()); return null;
     }
-    case 'toppair': {            // 把最有戏的一对写进 flags：TP（key）、TA、TB（名字）
-      const t = S.topPairs(G.sim, 1)[0];
-      G.flags.TP = t ? S.coupleKey(t.a, t.b) : ''; G.flags.TA = t ? CAST[t.a].name : ''; G.flags.TB = t ? CAST[t.b].name : '';
+    case 'toppair': {            // 「下一对最可能成的」写进 flags：TP（key）、TM/TF（男/女方名字）；同章的 @milestone 会优先成这一对
+      const t = S.nextPair(G.sim);
+      G.sim.focus = t ? [t.a, t.b] : null;
+      G.flags.TP = t ? S.coupleKey(t.a, t.b) : ''; G.flags.TA = G.flags.TM = t ? CAST[t.a].name : ''; G.flags.TB = G.flags.TF = t ? CAST[t.b].name : '';
       return null;
     }
     case 'taoyin_answer': return taoyinAnswerNode(a);
@@ -184,7 +230,8 @@ async function exec(n) {
       if (id && G.sim.members[id]) {
         S.heartEffect(G.sim, id, p);
         G.flags['heart_' + id] = 1;
-        U.toast(`💗 ${CAST[id].name} 的心之锁松动了${p ? `（对 ${CAST[p].name} 心动上升）` : ''}`);
+        FX.burst('heart', 50, 40, 16); sfx('heart');
+        U.toast(`${CAST[id].name}心里的结松动了${p ? `（对${CAST[p].name}更心动了）` : ''}`);
       }
       return null;
     }
@@ -227,7 +274,7 @@ async function investigateNode(n) {
   const seen = new Set();
   while (seen.size < n.options.length) {
     U.hideDialog();
-    const i = await U.choose(n.options.map(o => '🔍 ' + sub(o.text)), { title: n.args || '调查（全部看完继续）', done: [...seen] });
+    const i = await U.choose(n.options.map(o => sub(o.text)), { title: n.args || '调查（全部看完继续）', done: [...seen], kind: 'look' });
     seen.add(i);
     const sig = await execList(n.options[i].body);
     if (sig) return sig;
@@ -241,7 +288,7 @@ async function chatNode(n) {
   const title = sub(n.args || '会员群');
   const wrap = document.createElement('div');
   wrap.className = 'chat-overlay';
-  wrap.innerHTML = `<div class="co-head"><span>${U.esc(title)}</span><span>点击继续</span></div><div class="co-body"><div class="msgs"></div></div>`;
+  wrap.innerHTML = `<div class="co-head"><span>${icon('chat')} ${U.esc(title)}</span><span class="co-left">点击继续</span></div><div class="co-body"><div class="msgs"></div></div>`;
   document.querySelector('#stage').appendChild(wrap);
   const msgs = wrap.querySelector('.msgs');
   for (const l of n.body) {
@@ -255,7 +302,8 @@ async function chatNode(n) {
       msgs.insertAdjacentHTML('beforeend', `<div class="msg sys"><div class="bubble">${U.esc(sub(l.text))}</div></div>`);
     } else { const sig = await exec(l); if (sig) { wrap.remove(); return sig; } continue; }
     wrap.querySelector('.co-body').scrollTop = 1e6;
-    if (U.UI.fast) await U.sleep(60); else await new Promise(r => { wrap.onclick = () => { wrap.onclick = null; r(); }; });
+    if (U.UI.fast) await U.sleep(50);
+    else { sfx('phone'); await new Promise(r => { let at = null; const go = () => { clearTimeout(at); wrap.onclick = null; r(); }; wrap.onclick = go; if (U.UI.auto) at = setTimeout(go, 1500); }); }
   }
   wrap.remove();
   delete G.unread.group;
@@ -340,7 +388,7 @@ async function aiFree(id, topic, text, fallback) {
 // @end
 // 自由输入交给 AI 判断（说中这条＝good，说中别的＝half）；离线按关键词。结果写进 flags.adv（good/half/bad/skip）
 async function adviseNode(n, a) {
-  const [head, topic = ''] = a.split('|');
+  const [head, topic = '', clue = ''] = a.split('|');
   const [nm, oi] = head.trim().split(/\s+/);
   const id = idOf(nm), obst = +oi || 0, s = G.sim;
   const opts = n.options.map((o, i) => ({ ...o, i, grade: (o.set || 'half').trim() }));
@@ -352,14 +400,16 @@ async function adviseNode(n, a) {
     title: sub(topic.trim()) || `给${CAST[id].name}一点建议`, who: id,
     options: order.map(i => ({ text: sub(opts[i].text), grade: opts[i].grade })),
     blessed: () => s.blessed === id,
+    clue: sub(clue.trim()) || `${CAST[id].name}心里卡着的，是「${CAST[id].obstacles[obst].t}」。`,
   });
-  let grade;
+  let grade, said = '';
   if (pick.kind === 'opt') {
     const o = opts[order[pick.i]];
-    grade = o.grade;
+    grade = o.grade; said = sub(o.text);
     await U.say(G.playerName, sub(o.text), { id: 'player' });
     const sig = await execList(o.body); if (sig) return sig;
   } else if (pick.kind === 'free') {
+    said = pick.text;
     const p = U.say(G.playerName, pick.text, { id: 'player' });
     const r = memberConsult(id, [], pick.text);
     await p;
@@ -371,11 +421,15 @@ async function adviseNode(n, a) {
     grade = 'skip';
     if (skipBody) { const sig = await execList(skipBody); if (sig) return sig; }
   }
-  const r = S.applyAdvice(s, id, obst, grade, G.vars.advPartner || null);
+  const r = S.applyAdvice(s, id, obst, grade, G.vars.advPartner || null, said);
   G.flags.adv = r.grade;
   refreshHud();
-  const tip = { good: `💗 说中了「${CAST[id].obstacles[obst].t}」　松动 +${r.loosen}`, half: `说到点子边上了　松动 +${r.loosen}`, bad: '跑偏了……不过，记住了这个人的反应', skip: `交给${CAST[id].name}自己想　松动 +${r.loosen}` }[r.grade];
-  U.toast(tip + (r.blessed ? '（爱神祝福）' : ''));
+  if (!U.UI.fast) {
+    if (r.grade === 'good') { sfx('success'); FX.burst('heart', 50, 38, 16); FX.emote(id, 'heart'); }
+    else if (r.grade === 'bad') sfx('fail'); else sfx('chime');
+  }
+  const tip = { good: `说中了「${CAST[id].obstacles[obst].t}」　心结松动 +${r.loosen}`, half: `说到点子边上了　心结松动 +${r.loosen}`, bad: '跑偏了……不过，记住了这个人的反应', skip: `交给${CAST[id].name}自己想　心结松动 +${r.loosen}` }[r.grade];
+  U.toast(tip + (r.blessed ? '（心动祝福）' : ''), r.grade);
   return null;
 }
 
@@ -440,7 +494,7 @@ export async function consultSession(id, rounds = 3) {
   const c = CAST[id];
   const blessed = G.sim.blessed === id;
   return U.chatOverlay({
-    title: `约谈：${c.name}${blessed ? '（爱神祝福中）' : ''}`, rounds,
+    title: `约谈：${c.name}${blessed ? '（心动祝福中）' : ''}`, rounds,
     intro: [{ from: id, text: c.offline[0] }],
     quick: () => consultChips(id),
     onSend: async (text, history) => {
@@ -448,7 +502,7 @@ export async function consultSession(id, rounds = 3) {
       const res = S.applyConsult(G.sim, id, r);
       refreshHud();
       let note = '';
-      if (r.obstacle_hit >= 0 && res.loosen > 0) note = `💗 说中了「${c.obstacles[r.obstacle_hit].t}」 松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`;
+      if (r.obstacle_hit >= 0 && res.loosen > 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」 心结松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`;
       else if (r.obstacle_hit >= 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」，但还没听进去`;
       const extra = consultExtras(id, r);
       if (extra) note += (note ? '　' : '') + extra;
@@ -479,23 +533,24 @@ export function consultExtras(id, r) {
     const rr = S.applyRelay(G.sim, id, r.about, r.claim);
     if (!rr) return '';
     const o = CAST[r.about].name;
-    if (rr.repeat) return `📨 ${c.name}：「这话你上次说过了。」（同一句传话只灵一次）`;
-    return rr.claim === 'likes' ? `📨 传话生效：${c.name}开始偷偷在意${o}了（是真是假，两人下次见面就知道）` : `📨 传话：${c.name}对${o}的印象变差了`;
+    if (rr.repeat) return `${c.name}：「这话你上次说过了。」（同一句传话只灵一次）`;
+    return rr.claim === 'likes' ? `传话生效：${c.name}开始偷偷在意${o}了（是真是假，两人下次见面就知道）` : `传话：${c.name}对${o}的印象变差了`;
   }
   if (r.intent === 'flirt') {
     G.flags.flirts = (G.flags.flirts || 0) + 1;
     G.sim.bond = Math.min(100, G.sim.bond + 1);
-    return `📱 小桃：${JEALOUS[Math.min(JEALOUS.length - 1, G.flags.flirts - 1)]}`;
+    return `小桃：${JEALOUS[Math.min(JEALOUS.length - 1, G.flags.flirts - 1)]}`;
   }
   return '';
 }
 
 async function askName() {
   U.hideDialog();
-  const p = U.panel(`<img class="nm-portrait" src="assets/player.webp" alt=""><h2>男主的名字</h2><p class="muted">三十岁，母胎单身，刚失业。<br>默认「林朝」（ChatGPT 稿里只有「林先生」）。</p>
-    <div class="input-row"><input id="nm" maxlength="6" value="${U.esc(G.playerName)}"><button class="btn primary small" id="nm-ok">确定</button></div>`);
+  const p = U.panel(`<div class="nm-box"><img class="nm-portrait" src="assets/player.webp" alt=""><header class="p-head" style="justify-content:center;text-align:center"><div><small>YOUR NAME</small><h2>你的名字</h2></div></header>
+    <p class="muted">三十岁，母胎单身，刚失业。<br>今天起，是一家婚介所的老板。</p>
+    <div class="input-row"><input id="nm" maxlength="6" value="${U.esc(G.playerName)}"></div><button class="btn primary" id="nm-ok">就叫这个</button></div>`);
   await new Promise(res => {
-    const ok = () => { const v = p.querySelector('#nm').value.trim(); if (v) G.playerName = v; res(); };
+    const ok = () => { const v = p.querySelector('#nm').value.trim(); if (v) G.playerName = v; sfx('select'); res(); };
     p.querySelector('#nm-ok').onclick = ok;
     p.querySelector('#nm').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
   });

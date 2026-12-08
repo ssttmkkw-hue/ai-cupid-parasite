@@ -5,24 +5,31 @@ import { TASTE } from './tactics.js';
 
 export const TUNING = {
   apPerDay: 3,
-  powerMax: 10, powerRegen: 3, powerOnCouple: 3,
+  powerMax: 10, powerRegen: 2, powerOnCouple: 3, powerOnEvent: 1,     // V0.9：每个「有效剧情事件」回 1 点神力
   confess: { affinity: 48, spark: 38, growth: 40 },     // 12/4 新流程只有 8 个营业日，门槛从 60/50/50 下调
   date: { affinity: 7, spark: 6, trust: 4, like: { affinity: 4, spark: 3 }, potentialSparkMul: 1.3 },
   consult: { loosen: [3, 13, 22], blessedCap: 32, trustCap: 3 },
-  // 小桃技能（12/8 重做）：透视＝看清一个人；祝福＝这一次一定被认真听、效果加倍；巧合＝不花行动点让两个人偶遇；心声＝选之前先看到每个选项的结果
-  skill: { perceive: 1, bless: 2, chance: 3, mind: 2 },
-  skillBond: { perceive: 0, bless: 0, chance: 25, mind: 45 },     // 羁绊到了才会用（陪小桃、深夜聊天、羁绊事件涨羁绊）
-  chance: { affinity: 7, spark: 5, trust: 3 },
+  // 桃音神术（ChatGPT V0.9 四技能分层）：
+  //   日常  红线透视 ✦1（咨询里一次，或在主界面看清一个人）／心动祝福 ✦2（这次咨询更听得进去）
+  //   中等  命运巧合 ✦4＋1 行动，用完要隔 2 个有效事件：两个人「刚好」遇见，聊不聊得起来看他们自己
+  //   大招  爱神勇气：独立充能（8 个有效事件充满），让已经有心意却不敢动的人，迈出决定性的一步
+  skill: { perceive: 1, bless: 2, chance: 4 },
+  chanceCd: 2, ultMax: 8,
+  chance: { click: { affinity: 9, spark: 7, trust: 4 }, ok: { affinity: 6, spark: 4, trust: 3 }, leave: { affinity: 2, spark: 1, trust: 0 } },
+  // 会员联络：鼓励本人主动邀约。敢不敢开口、对方答不答应，都由会员自己决定
+  invite: { base: 0.30, trust: 1 / 160, affinity: 1 / 190, growth: 1 / 260, nerve: 0.25, acceptBase: 0.55, acceptAff: 1 / 110, hesitateLoosen: 6 },
+  // 关系阶段（V0.8：相遇 → 在意 → 障碍 → 尝试 → 确认）
+  stage: { care: 26, careSpark: 20, close: 36 },
   // 咨询（来访／约谈）：三个固定建议 good/half/bad，或者自由输入、或者交给他自己（skip）
   advice: { loosen: { good: 24, half: 12, bad: 2, skip: 7 }, trust: { good: 6, half: 3, bad: 0, skip: 1 }, blessMul: 1.5, sparkGood: 6 },
-  visitors: 2, arcPartnerMin: 28,
+  visitors: 2, arcPartnerMin: 24,
   goal: 3,
   diminish: 125,               // 边际递减分母
   sparkDecay: 0,               // 轻松向：不见面也不会淡
   dm: { trust: 22, chance: 0.35, replyMul: 0.8 },                   // 会员私信老板（错过不扣分）
   heart: { growth: 30, affinity: 35, loosen: 12, spark: 8 },       // 心动事件
   bond: { taoyin: 10, nightChat: 5 },                                 // 小桃羁绊
-  // 约会耳麦：老板在约会现场给一方出主意，另一方的真实喜好决定效果
+  // 约会场外求助：老板隔着手机给一方出主意，另一方的真实喜好决定效果
   whisper: { followBase: 0.35, followCap: 0.95, hit: { spark: 9, affinity: 4 }, ok: { affinity: 2, spark: 2 }, miss: { affinity: -1, spark: -1 }, trustHit: 3, trustMiss: 0, improvMul: 0.6 },
   // 传话：「她说她喜欢你」——真的就是助攻，假的会在下次两人见面时露馅
   relay: { spark: 6, affinity: 3, likeTrue: 40, exposeTrust: -3, exposeAff: -1, truthBonus: 6, dislike: -2 },
@@ -31,25 +38,37 @@ export const TUNING = {
 };
 
 export const START = new Date(Date.UTC(2026, 9, 1));   // 2026-10-01
-// ChatGPT V0.3–V0.5 全流程：第一～四章之后，「营业日」和「章节」交替。
-// 有 id 的是章节日（演 ChatGPT 的章节剧本）；没有 id 的是营业日（3 行动点的撮合沙盒）。
-// goal：这一章结束时至少几对（圣诞保底 1，情人节争取 2，520 凑满 3）；soft＝只在两人互相有好感时才推。
-export const END_ID = 'ch11';
+// 第二期日程（ChatGPT V0.8 / V0.11）：第一、二章连播（10/1、10/2）；之后「营业日」和「章节」交替。
+// 有 id 的是章节日（演章节剧本）；没有 id 的是营业日（3 行动点）。第三～六章每章有两位新会员入会。
+// goal：这一章结束时至少几对（圣诞第一锁，情人节争取第二锁，520 第三锁）；soft＝只在两人互相有好感时才推。
+export const END_ID = 'ch14';
 export const SCHEDULE = [
-  { date: '2026-10-10', act: 1 }, { date: '2026-10-24', act: 1 },
-  { date: '2026-11-11', act: 1, id: 'ch5', name: '单身的人也要过节！', actEnd: true },
+  { date: '2026-10-06', act: 1 },
+  { date: '2026-10-09', act: 1, id: 'ch3', name: '第一眼，和第二眼' },
+  { date: '2026-10-13', act: 1 },
+  { date: '2026-10-17', act: 1, id: 'ch4', name: '恋爱一定要出门吗？' },
+  { date: '2026-10-21', act: 1 },
+  { date: '2026-10-25', act: 1, id: 'ch5', name: '心动可以计算吗？' },
+  { date: '2026-10-30', act: 1 },
+  { date: '2026-11-03', act: 1, id: 'ch6', name: '喜欢你有什么问题吗？' },
+  { date: '2026-11-07', act: 1 },
+  { date: '2026-11-11', act: 1, id: 'ch7', name: '单身的人也要过节！', actEnd: true, festival: true },
   { date: '2026-11-25', act: 2 }, { date: '2026-12-10', act: 2 },
-  { date: '2026-12-24', act: 2, id: 'ch6', name: '圣诞节之前，一定要脱单吗？', goal: 1 },
-  { date: '2027-01-09', act: 2, id: 'ch7', name: '爱神小姐的休息日', actEnd: true },
+  { date: '2026-12-24', act: 2, id: 'ch8', name: '圣诞节之前，一定要脱单吗？', goal: 1, festival: true },
+  { date: '2027-01-01', act: 2, id: 'ch9', name: '爱神小姐的一日假期', actEnd: true, festival: true },
   { date: '2027-01-23', act: 3 }, { date: '2027-02-06', act: 3 },
-  { date: '2027-02-14', act: 3, id: 'ch8', name: '情人节的巧克力，究竟该送给谁？', goal: 2, soft: true },
+  { date: '2027-02-14', act: 3, id: 'ch10', name: '情人节的巧克力，究竟该送给谁？', goal: 2, soft: true, festival: true },
   { date: '2027-03-20', act: 3 }, { date: '2027-04-24', act: 3 },
-  { date: '2027-05-20', act: 3, id: 'ch9', name: '喜欢一个人，原来会变成这样', goal: 3 },
-  { date: '2027-08-07', act: 3, id: 'ch10', name: '夏天结束之前' },
-  { date: '2027-08-08', act: 3, id: 'ch11', name: '第零次告白' },
+  { date: '2027-05-20', act: 3, id: 'ch11', name: '喜欢一个人，原来会变成这样', goal: 3, festival: true },
+  { date: '2027-06-26', act: 3, id: 'ch12', name: '夏天之前' },
+  { date: '2027-08-07', act: 3, id: 'ch13', name: '夏天结束之前' },
+  { date: '2027-08-08', act: 3, id: 'ch14', name: '第零次告白' },
 ];
-// 圣诞之前不会自然告白（双十一 0/3、圣诞第一对是剧本节点）
+// 心之锁的节奏跟着主线走（V0.11 三锁实体化）：圣诞之前一对都不会成；第三对只在 520 那一章成。
+// 中间那一对可以在圣诞之后自然告白，也可以留到情人节。
 export const FIRST_CONFESS_DAY = '2026-12-24';
+export const LAST_LOCK_DAY = '2027-05-20';
+export const coupleCap = s => s.day < keyToDay(FIRST_CONFESS_DAY) ? 0 : s.day < keyToDay(LAST_LOCK_DAY) ? 2 : 3;
 export const FIXED_EVENTS = SCHEDULE.filter(e => e.id);
 
 // ───────── 工具 ─────────
@@ -74,10 +93,11 @@ export function newSimState(seed = 20261001) {
   const s = {
     seed, day: 0, ap: TUNING.apPerDay, power: 6, bond: 10,
     members: {}, rel: {}, couples: [], log: [], inbox: [], blessed: null, joined: {}, lies: [],
+    unlock: {}, ult: 0, chanceCd: 0, focus: null, promise: null, seen: {},
   };
   for (const id of MEMBER_IDS) {
-    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [], charm: [], taste: [], like: false }, wk: -1, wkDates: 0, memories: [], arc: 0 };
-    s.joined[id] = true;
+    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [], charm: [], taste: [], like: false }, wk: -1, wkDates: 0, memories: [], arc: 0, nerve: 0 };
+    s.joined[id] = false;          // 第二～六章每章两位入会（@join）
   }
   for (const a of MEMBER_IDS) for (const b of MEMBER_IDS) {
     if (a === b || !isCross(a, b)) continue;
@@ -160,7 +180,7 @@ export function simulateDate(s, a, b, venue, opts = {}) {
   return report;
 }
 
-// ───────── 约会耳麦 ─────────
+// ───────── 约会场外求助 ─────────
 // 照不照做由引擎掷骰（AI 天生太配合，测试里信任 15 也照做），AI 只演出和判断「对方吃不吃这一套」
 export function whisperRoll(s, coached) {
   const W = TUNING.whisper;
@@ -188,7 +208,7 @@ export function applyWhisper(s, coached, listener, followed, landed, boost = 1) 
   s.log.push({ type: 'whisper', day: s.day, coached, listener, followed, landed });
   return { landed, followed, learned: fresh ? learned : null, delta: { affinity: after.affinity - before.affinity, spark: after.spark - before.spark } };
 }
-// 离线判定：耳语里有没有对方的心动点/雷点关键词
+// 离线判定：建议里有没有对方的心动点/雷点关键词
 export function offlineWhisper(listener, text) {
   const c = CAST[listener].charm;
   const h = c.hk.some(k => text.includes(k)), m = c.mk.some(k => text.includes(k));
@@ -304,13 +324,21 @@ export function offlineJudge(id, text) {
   return { obstacle_hit: best, advice_quality: best >= 0 ? (advice ? (score >= 2 ? 2 : 1) : 1) : 0, trust_delta: advice ? 1 : 0 };
 }
 
-// ───────── 小桃技能（12/8 重做） ─────────
-export const skillReady = (s, k) => (s.bond || 0) >= TUNING.skillBond[k];
+// ───────── 桃音神术（V0.9） ─────────
+// 透视、祝福从第二章起可用；巧合第三章末解锁（@unlock chance）；勇气第七章末解锁（@unlock courage，第一次给满）
+export const skillReady = (s, k) => k === 'perceive' || k === 'bless' ? true : !!(s.unlock && s.unlock[k]);
 export function spend(s, k) {
   const c = TUNING.skill[k];
   if (!skillReady(s, k) || s.power < c) return false;
   s.power -= c; s.log.push({ type: 'skill', day: s.day, k }); return true;
 }
+// 「有效剧情事件」：来访、联络、约谈、集体活动、巧合、陪小桃。回 1 点神力、给大招充 1 格、巧合冷却 -1
+export function gainEvent(s, n = 1) {
+  s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerOnEvent * n);
+  if (s.unlock?.courage) s.ult = Math.min(TUNING.ultMax, (s.ult || 0) + n);
+  s.chanceCd = Math.max(0, (s.chanceCd || 0) - n);
+}
+export const ultReady = s => !!s.unlock?.courage && (s.ult || 0) >= TUNING.ultMax;
 // 招式的结果：被撩的一方吃不吃这一套
 export function tacticLanded(listener, tactic) {
   const t = TASTE[listener]; if (!t) return 0;
@@ -340,16 +368,100 @@ export function bless(s, id) {
   if (!spend(s, 'bless')) return { ok: false, why: '神力不足' };
   s.blessed = id; return { ok: true };
 }
-// 命运的巧合：不花行动点，两个人「刚好」遇见
+// 命运巧合：两个人「刚好」遇见。聊不聊得起来由他们自己决定——click 聊开了 / ok 搭了把手 / leave 点点头各走各的
+export function chanceWhy(s) {
+  if (!skillReady(s, 'chance')) return '第三章之后解锁';
+  if ((s.chanceCd || 0) > 0) return `小桃还在缓，再过 ${s.chanceCd} 个事件`;
+  if (s.power < TUNING.skill.chance) return `神力不够（要 ${TUNING.skill.chance}）`;
+  if (s.ap < 1) return '今天没有行动了';
+  return '';
+}
 export function chance(s, a, b) {
-  if (!spend(s, 'chance')) return { ok: false, why: '神力不足' };
-  for (const [x, y] of [[a, b], [b, a]]) applyDelta(s, x, y, TUNING.chance);
-  s.log.push({ type: 'chance', day: s.day, a, b });
-  return { ok: true };
+  if (chanceWhy(s) || !spend(s, 'chance')) return { ok: false };
+  s.ap -= 1; s.chanceCd = TUNING.chanceCd + 1;      // 这次自己也算一个事件，先 +1
+  const ra = R(s, a, b), rb = R(s, b, a);
+  const pot = CAST[a].potential.includes(b) || CAST[b].potential.includes(a);
+  const sc = (ra.affinity + rb.affinity) / 2 + (pot ? 14 : 0) + rng(s) * 40;
+  const outcome = sc >= 52 ? 'click' : sc >= 30 ? 'ok' : 'leave';
+  for (const [x, y] of [[a, b], [b, a]]) applyDelta(s, x, y, TUNING.chance[outcome]);
+  s.log.push({ type: 'chance', day: s.day, a, b, outcome });
+  return { ok: true, outcome };
+}
+
+// ───────── 会员联络：鼓励本人主动邀约（V0.9：不直接指定约会，敢不敢、去不去都由本人决定） ─────────
+// 返回 { dared, accepted, block }：block＝卡住ta的那条障碍序号（没敢开口时）
+export function invite(s, from, to, force = false) {
+  const I = TUNING.invite, m = s.members[from], r = R(s, from, to), back = R(s, to, from);
+  const p = Math.min(.95, I.base + m.trust * I.trust + r.affinity * I.affinity + keyGrowth(s, from) * I.growth + (m.nerve || 0) * I.nerve);
+  if (!force && rng(s) >= p) {
+    // 没敢开口：但把卡住的地方说出来了，那条障碍松一点，下次更敢
+    const keys = CAST[from].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
+    const block = keys.sort((x, y) => m.obst[x] - m.obst[y])[0];
+    m.obst[block] = clamp(m.obst[block] + I.hesitateLoosen);
+    if (!m.revealed.obst.includes(block)) m.revealed.obst.push(block);
+    m.trust = clamp(m.trust + 3); m.nerve = (m.nerve || 0) + 1;
+    s.log.push({ type: 'invite', day: s.day, from, to, dared: false });
+    return { dared: false, accepted: false, block };
+  }
+  m.nerve = 0;
+  const first = !s.log.some(l => l.type === 'date' && ((l.a === from && l.b === to) || (l.a === to && l.b === from)));
+  const pot = CAST[to].potential.includes(from);
+  const key = from + '>' + to;
+  const again = (s.rain ||= []).includes(key);        // 上次说了「改天」，这次一定去
+  const accepted = force || again || (first && pot) || rng(s) < Math.min(.97, I.acceptBase + back.affinity * I.acceptAff);
+  if (accepted) s.rain = s.rain.filter(k => k !== key);
+  else { s.rain.push(key); applyDelta(s, to, from, { affinity: 2 }); applyDelta(s, from, to, { affinity: 1 }); }
+  s.log.push({ type: 'invite', day: s.day, from, to, dared: true, accepted });
+  return { dared: true, accepted };
+}
+
+// ───────── 关系阶段（V0.8：相遇 → 在意 → 障碍 → 尝试 → 确认） ─────────
+export const STAGES = ['相遇', '在意', '障碍', '尝试', '确认', '交往中'];
+export function pairStage(s, a, b) {
+  if (s.couples.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a))) return 5;
+  const ra = R(s, a, b), rb = R(s, b, a), C = TUNING.confess, G2 = TUNING.stage;
+  const aff = Math.min(ra.affinity, rb.affinity), g = Math.min(keyGrowth(s, a), keyGrowth(s, b));
+  if (aff >= C.affinity && Math.min(ra.spark, rb.spark) >= C.spark && g >= C.growth) return 4;
+  if (aff >= G2.close) return g >= C.growth ? 3 : 2;
+  if (aff >= G2.care || Math.max(ra.spark, rb.spark) >= G2.careSpark) return 1;
+  return 0;
+}
+// 阶段 2 时卡着的是谁（关键障碍松得少的那位）
+export const stuckOne = (s, a, b) => keyGrowth(s, a) <= keyGrowth(s, b) ? a : b;
+
+// ───────── 爱神勇气（大招）：按这一对现在的阶段，推一个「决定性的行动」 ─────────
+// 相遇/在意 → 本人主动邀约（一定敢、一定去）；障碍 → 把那道心结真的跨过去；尝试/确认 → 告白（心之锁的节奏不允许时，变成「约好节日那天有话要说」）
+export function ultPlan(s, a, b) {
+  const st = pairStage(s, a, b);
+  if (st >= 5) return null;
+  if (st <= 1) return { kind: 'invite', stage: st, who: R(s, a, b).affinity >= R(s, b, a).affinity ? a : b };
+  if (st === 2) return { kind: 'break', stage: st, who: stuckOne(s, a, b) };
+  return { kind: s.couples.length < coupleCap(s) ? 'confess' : 'promise', stage: st, who: initiator(s, a, b) };
+}
+export function ultUse(s, a, b) {
+  const plan = ultPlan(s, a, b);
+  if (!plan || !ultReady(s)) return null;
+  s.ult = 0;
+  if (plan.kind === 'break') {
+    const C = TUNING.confess, who = plan.who, other = who === a ? b : a;
+    CAST[who].obstacles.forEach((o, i) => { if (o.key) { s.members[who].obst[i] = Math.max(s.members[who].obst[i], C.growth + 10); if (!s.members[who].revealed.obst.includes(i)) s.members[who].revealed.obst.push(i); } });
+    applyDelta(s, who, other, { spark: 10, affinity: 6 }); applyDelta(s, other, who, { spark: 12, affinity: 8, trust: 6 });
+  }
+  if (plan.kind === 'confess' || plan.kind === 'promise') {
+    // 双方都已经有心意：把还差的那一点补齐（勇气不制造喜欢，只让已有的心意说出口）
+    const C = TUNING.confess;
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const r = R(s, x, y); r.affinity = Math.max(r.affinity, C.affinity); r.spark = Math.max(r.spark, C.spark);
+      CAST[x].obstacles.forEach((o, i) => { if (o.key) s.members[x].obst[i] = Math.max(s.members[x].obst[i], C.growth); });
+    }
+    if (plan.kind === 'promise') s.promise = [a, b];
+  }
+  s.log.push({ type: 'ult', day: s.day, a, b, kind: plan.kind, who: plan.who });
+  return plan;
 }
 
 // 咨询结算：grade＝good / half / bad / skip。祝福中：half 升成 good，good 效果 ×1.5
-export function applyAdvice(s, id, obst, grade, partner = null) {
+export function applyAdvice(s, id, obst, grade, partner = null, text = '') {
   const A = TUNING.advice, m = s.members[id];
   const blessed = s.blessed === id && grade !== 'skip';
   if (blessed) { s.blessed = null; if (grade === 'half') grade = 'good'; }
@@ -358,26 +470,26 @@ export function applyAdvice(s, id, obst, grade, partner = null) {
   m.trust = clamp(m.trust + A.trust[grade]);
   if (!m.revealed.obst.includes(obst)) m.revealed.obst.push(obst);
   if (partner && grade === 'good') applyDelta(s, id, partner, { spark: A.sparkGood, affinity: 3 });
-  s.log.push({ type: 'consult', day: s.day, id, hit: grade === 'good' || grade === 'half' ? obst : -1, q: { good: 2, half: 1, bad: 0, skip: 0 }[grade], loosen, blessed, grade, skip: grade === 'skip' });
+  s.log.push({ type: 'consult', day: s.day, id, hit: grade === 'good' || grade === 'half' ? obst : -1, q: { good: 2, half: 1, bad: 0, skip: 0 }[grade], loosen, blessed, grade, skip: grade === 'skip', text: String(text || '').slice(0, 40) });
   return { grade, loosen, blessed, trust: m.trust };
 }
 
-// ───────── 来访：每个营业日有两位会员带着自己的烦恼上门（障碍事件，story/visits.txt） ─────────
-// arc：0＝还没来过（第一个事件：暴露障碍）；1＝来过一次（第二个事件：和在意的人有关）；2＝讲完了（之后靠心动事件）
+// ───────── 来访：每个营业日最多两位会员带着后续的心事上门（V0.10 固定事件，story/visits.txt） ─────────
+// arc：0＝还没登场；1＝登场章节演过（@join）；2＝来访过一次（v_id_2：登场之后的后续）；3＝第二次来访也演过（v_id_3：和在意的人有关）
 export function arcPartner(s, id) {
   const p = bestPartner(s, id);
   return p && Math.min(R(s, id, p).affinity, R(s, p, id).affinity) >= TUNING.arcPartnerMin ? p : null;
 }
 export function arcReady(s, id) {
   const m = s.members[id];
-  if (!available(s, id) || m.arc >= 2) return false;
-  return m.arc === 0 || !!arcPartner(s, id);
+  if (!available(s, id) || m.arc < 1 || m.arc >= 3) return false;
+  return m.arc === 1 || !!arcPartner(s, id);
 }
 export function visitors(s) {
   if (s.visit && s.visit.day === s.day) return s.visit.ids;
   const top = new Set(topPairs(s, 3).flatMap(p => [p.a, p.b]));
   const cands = MEMBER_IDS.filter(id => arcReady(s, id))
-    .map(id => ({ id, sc: (top.has(id) ? 2 : 0) + (s.members[id].arc === 1 ? 1.5 : 0) + rng(s) * 2.5 }))
+    .map(id => ({ id, sc: (top.has(id) ? 2 : 0) + (s.members[id].arc === 1 ? 2.5 : 0) + rng(s) * 2.5 }))
     .sort((x, y) => y.sc - x.sc).map(c => c.id);
   // 两位来访尽量一男一女
   const ids = cands.slice(0, 1);
@@ -386,13 +498,14 @@ export function visitors(s) {
   s.visit = { day: s.day, ids, done: [] };
   return ids;
 }
-// 这位会员下一个事件要用的障碍序号（关键障碍里，arc 0 用第一个，arc 1 用第二个）
-export function arcObstacle(id, arc) { const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0); return keys[Math.min(arc, keys.length - 1)]; }
-export function finishArc(s, id, grade) {
+export function arcObstacle(id, arc) { const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0); return keys[Math.min(Math.max(0, arc - 1), keys.length - 1)]; }
+export function finishArc(s, id) {
   const m = s.members[id];
-  if (grade !== 'bad') m.arc = Math.min(2, m.arc + 1);
-  if (s.visit && s.visit.day === s.day) s.visit.done.push(id);
+  m.arc = Math.min(3, m.arc + 1);
+  if (s.visit && s.visit.day === s.day && !s.visit.done.includes(id)) s.visit.done.push(id);
 }
+// 入会（@join）：进名单、进群，登场戏算第一段
+export function join(s, id) { s.joined[id] = true; s.members[id].arc = Math.max(1, s.members[id].arc); }
 
 // ───────── 告白判定 ─────────
 export function confessionCandidates(s) {
@@ -408,8 +521,8 @@ export function confessionCandidates(s) {
   return out.sort((x, y) => y.score - x.score);
 }
 // 谁先开口：心动高的一方；有「先表白就输了」的一方不会先开口
-// 一晚最多一对告白
-export function nightConfession(s) { return confessionCandidates(s)[0] || null; }
+// 一晚最多一对告白；心之锁的节奏不允许时（coupleCap）不会发生
+export function nightConfession(s) { return s.couples.length < coupleCap(s) ? confessionCandidates(s)[0] || null : null; }
 
 export function initiator(s, a, b) {
   const nf = id => CAST[id].rules.some(r => r.noFirstConfess);
@@ -420,6 +533,8 @@ export function initiator(s, a, b) {
 export function confess(s, a, b) {
   const by = initiator(s, a, b);
   s.couples.push({ a, b, day: s.day, by });
+  if (s.promise && s.promise.includes(a) && s.promise.includes(b)) s.promise = null;
+  if (s.focus && (s.focus.includes(a) || s.focus.includes(b))) s.focus = null;
   s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerOnCouple);
   s.log.push({ type: 'couple', day: s.day, a, b, by });
   return { by, count: s.couples.length };
@@ -550,12 +665,13 @@ export function enterSchedule(s) {
 export function advance(s) {
   const nx = SCHEDULE.find(e => keyToDay(e.date) > s.day);
   s.pending = null;                       // 私信过夜就算错过，不扣分（轻松向）
+  s.prev = s.day;
   s.day = nx ? keyToDay(nx.date) : s.day + 1;
   s.ap = TUNING.apPerDay;
   for (const r of Object.values(s.rel)) { r.spark = clamp(r.spark - TUNING.sparkDecay); r.fake = clamp(r.fake - 3); }
   s.power = Math.min(TUNING.powerMax, s.power + TUNING.powerRegen);
   const ev = eventToday(s);
-  if (ev && ev.id !== END_ID && ev.id !== 'ch10') s.festival = festivalBoost(s); else s.festival = null;
+  if (ev && ev.festival) s.festival = festivalBoost(s); else s.festival = null;     // 节日魔法只在节日章节（双十一、圣诞、元旦、情人节、520）
   return ev;
 }
 // 节日魔法：每个节日给最有戏的两对一点推力（保底：普通玩下去都能成三对）
@@ -578,17 +694,35 @@ export function festivalBoost(s) {
   s.log.push({ type: 'festival', day: s.day, pairs: out });
   return out;
 }
-// 章节告白节点：先看谁已经自然够格（真心话），不够再把最有戏的几对推过线。
-// soft＝只推互相好感 ≥ rescueMin 的；否则（圣诞、520）一定凑够。
+// 「下一对最可能成的」：@toppair 和 @milestone 用同一个答案。
+// 顺序：大招约好的那一对（promise）→ 已经自然够格的 → 分数最高的
+const free2 = (s, p) => p && available(s, p[0]) && available(s, p[1]);
+export function nextPair(s) {
+  if (free2(s, s.promise)) { const [a, b] = s.promise; return CAST[a].gender === 'm' ? { a, b } : { a: b, b: a }; }
+  const c = confessionCandidates(s)[0]; if (c) return { a: c.a, b: c.b };
+  return topPairs(s, 1)[0] || null;
+}
+// 章节告白节点：先是这一章开头 @toppair 定下的那一对（focus），再看谁已经自然够格，不够再把最有戏的推过线。
+// soft＝只推互相好感 ≥ rescueMin 的；否则（圣诞、520）一定凑够。返回 [a, b, 'natural' | 'push']
 export function milestonePairs(s, goal, soft = false) {
-  const out = [], used = new Set();
+  const out = [], used = new Set(), C = TUNING.confess;
+  const ready = (a, b) => confessionCandidates(s).some(c => c.a === a && c.b === b);
+  const lift = (a, b) => { for (const [x, y] of [[a, b], [b, a]]) { const r = R(s, x, y); r.affinity = Math.max(r.affinity, C.affinity); r.spark = Math.max(r.spark, C.spark); CAST[x].obstacles.forEach((o, i) => { if (o.key) s.members[x].obst[i] = Math.max(s.members[x].obst[i], C.growth); }); } };
+  const need = () => goal - s.couples.length - out.length;
+  for (const p of [s.focus, s.promise]) {
+    if (need() <= 0 || !free2(s, p) || used.has(p[0]) || used.has(p[1])) continue;
+    const [a, b] = CAST[p[0]].gender === 'm' ? p : [p[1], p[0]];
+    const nat = ready(a, b);
+    if (!nat && soft && Math.min(R(s, a, b).affinity, R(s, b, a).affinity) < TUNING.festival.rescueMin) continue;
+    if (!nat) lift(a, b);
+    used.add(a); used.add(b); out.push([a, b, nat ? 'natural' : 'push']);
+  }
   for (const c of confessionCandidates(s)) {
-    if (s.couples.length + out.length >= goal) break;
+    if (need() <= 0) break;
     if (used.has(c.a) || used.has(c.b)) continue;
     used.add(c.a); used.add(c.b); out.push([c.a, c.b, 'natural']);
   }
-  const need = goal - s.couples.length - out.length;
-  if (need > 0) for (const [a, b] of rescuePairs(s, need, soft ? TUNING.festival.rescueMin : 0, used)) out.push([a, b, 'push']);
+  if (need() > 0) for (const [a, b] of rescuePairs(s, need(), soft ? TUNING.festival.rescueMin : 0, used)) out.push([a, b, 'push']);
   return out;
 }
 export function qixiRescue(s, goal = TUNING.goal) { return rescuePairs(s, goal - s.couples.length, TUNING.festival.rescueMin, new Set()); }
