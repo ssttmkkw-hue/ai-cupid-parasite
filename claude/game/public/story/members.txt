@@ -1,19 +1,27 @@
-// 会员心动事件（Claude 队【补写】，试验版）
+// 会员心动事件（Claude 队【补写】）
 // 触发：该会员的关键障碍平均松动 ≥ 40，且有一位双向好感 ≥ 45 的异性（{P}）。每人一次，夜里触发。
-// 内容来源：chatgpt/03、04 角色档案里的「心动反差」「萌点、喜剧及心动桥段」。
+// 内容来源：chatgpt/03、04 角色档案里的「心动反差」「萌点、喜剧及心动桥段」；温宁、白映月按 codex/角色卡 F06、F11。
 // {M} 是会员本人，{P} 是对象。@heart 结算：关键障碍各 +12，对 {P} 心动 +8。
+// 第二期（12/8）：内容基本不动，补了演出指令（@bgm @emote @motion @sfx @paper @camera）。小桃在手机里，只有老板听得见。
 
 ## heart_chen_mo 陈默：周末的排位
 @quote 陈默|我把整个下午空出来了。不知道她想去哪。
 @bg chen_room
+@bgm night
+@clear
 @show 陈默 center
 【周五深夜。语音频道里，队友在喊：「明天下午排位，老时间？」】
 陈默：……明天下午，换个时间吧。
+@sfx buzz
 【队友：「？？？你？换时间？」】
+@emote 陈默 sweat
 陈默：……有事。
+@clear
 @bg room night
+@sfx phone
 @phone 陈默：老板。问个问题。
 @phone 陈默：约会的话……一般去哪？
+@fx shake
 桃音（手机）：！！！！！
 男主：……你确定你没发错人？
 @phone 陈默：没有。是{P}。
@@ -22,24 +30,33 @@
 男主：……先问她本人吧。
 @phone 陈默：……收到。
 @heart
+@sfx success
 桃音（手机）：组队通知，升级成约会邀请了！
 @return
 
 ## heart_gu_yanchuan 顾言川：临时改的行程
 @quote 顾言川|……我想见她。
 @bg city_night
+@bgm night
+@clear
 @show 顾言川 center
 【顾言川的平板上，明天的日程排得满满当当】
-【一条消息弹出来。{P}：「下班之后，想一起走一段。」】
+@sfx phone
+@paper phone|{P}|下班之后，想一起走一段。
+@emote 顾言川 dots
 顾言川：……
 【他盯着那条消息看了很久】
+@sfx paper
 【然后，他删掉了明晚的两个日程】
+@clear
 @bg room night
+@sfx phone
 @phone 顾言川：老板，我今天做了一件不符合流程的事。
 男主：什么事？
 @phone 顾言川：我临时改了行程。没有做评估。
 男主：理由呢？
 @phone 顾言川：……
+@bgm tender
 @phone 顾言川：我想见她。
 桃音（手机）：老板！！他终于说了一句没有数据的话！
 @heart
@@ -49,18 +66,31 @@
 ## heart_lu_yang 陆阳：歪掉的帽子
 @quote 陆阳|……就是因为歪了。
 @bg street
-@show 陆阳 center
+@bgm cute
+@clear
+@particles rain
+@sfx rain
+@show 陆阳:reaction center
 【突然下雨。陆阳精心打理的发型，在三秒内塌了下来】
 陆阳：……完了。
+@motion 陆阳 back
 陆阳：不能让她看见我这个样子——
 {P}：喏。
+@sfx pop
 【{P}顺手把自己的帽子扣在他头上，扣歪了】
+@emote 陆阳 !
 陆阳：……
-{P}：这样就看不出来啦。拍张照？
+{P}：这样就看不出来了。拍张照？
+@motion 陆阳 shake
 陆阳：歪、歪了！帽檐歪了！
 {P}：不许正回来。
-【咔嚓】
+@sfx shutter
+@fx flash
+@particles off
+@clear
 @bg room night
+@bgm tender
+@sfx phone
 @phone 陆阳：老板。那张照片，我找她要了原图。
 男主：不是说帽檐歪了吗？
 @phone 陆阳：……就是因为歪了。
@@ -71,16 +101,23 @@
 ## heart_xu_zhiyuan 许知远：下次还能再做一份吗
 @quote 许知远|那个……下次，还能再做一份吗？
 @bg agency_rest
+@bgm daily
+@clear
 @show 许知远 center
 {P}：这个给你。我做的。
 许知远：啊，谢谢！那我下次给你带——
 {P}：不用回礼。
+@emote 许知远 ?
 许知远：……诶？
 {P}：就是想给你吃而已。
 许知远：……
+@bgm tender
 【许知远拿着点心，第一次没有马上想着怎么还】
+@show 许知远:shy center
 许知远：……很好吃。
+@camera in
 许知远：那个……下次，还能再做一份吗？
+@camera out
 @heart
 桃音（手机）：老板，他刚才说的不是「都可以」！
 男主：是「我想要」。
@@ -89,18 +126,26 @@
 ## heart_shen_yizhou 沈一舟：我想带你看那个地方
 @quote 沈一舟|下次想一起去吗？我想带你看那个地方。
 @bg park dusk
+@bgm tender
+@clear
 @show 沈一舟 center
 【沈一舟照常一个人去写生。走到一条没走过的河边】
 【夕阳落在水面上】
+@emote 沈一舟 dots
 沈一舟：……
+@sfx shutter
 【他拍了一张照片，打开对话框，打字，删掉，又打字】
+@clear
 @bg room night
+@bgm night
 桃音（手机）：老板，我刚才感应到沈一舟那边，红线抖了一下。
+@sfx phone
 @phone 沈一舟：老板，问你一件事。
 @phone 沈一舟：如果邀请了一次，以后是不是就得一直邀请？
 男主：不用。想邀请的时候再邀请。
 @phone 沈一舟：……嗯。
-【几分钟后，{P}的手机亮了：「下次想一起去吗？我想带你看那个地方。」】
+@sfx phone
+@paper phone|沈一舟 → {P}|下次想一起去吗？/我想带你看那个地方。
 @heart
 桃音（手机）：自由主义者，主动了！
 @return
@@ -108,37 +153,51 @@
 ## heart_su_tang 苏糖：安静的下午
 @quote 苏糖|可是……我好像，不想走。
 @bg agency_rest
+@bgm daily
+@clear
 @show 苏糖 center
 【难得没有出门的一天。苏糖坐在休息区，旁边是{P}】
 【两个人都没说话。窗外很普通，咖啡也很普通】
+@emote 苏糖 dots
 苏糖：……
 苏糖：老板。
 男主：嗯？
 苏糖：今天什么都没发生诶。
 男主：嗯。
 苏糖：没有心跳加速，没有新地方，也没有超帅的陌生人。
+@bgm tender
 苏糖：可是……
-苏糖：我好像，不想走。
 @show 苏糖:shy center
+@camera in
+苏糖：我好像，不想走。
+@camera out
 @heart
 桃音（手机）：这才是真的心动哦，苏糖。
-苏糖：嗯？谁在说话？
+@emote 苏糖 ?
+苏糖：嗯？刚才是不是有人说话？
 男主：……风。
 @return
 
 ## heart_tang_keke 唐可可：关东煮
 @quote 唐可可|今天……是我最开心的一次。明明一点都不浪漫。
 @bg konbini
-@show 唐可可 center
+@bgm daily
+@clear
+@show 唐可可:reaction center
 【约会搞砸了。餐厅订错，电影满座，还下了雨】
+@emote 唐可可 gloom
 唐可可：……一点都不像漫画。
 {P}：要不要吃关东煮？
+@show 唐可可 center
 【便利店的窗边，两个人捧着纸杯】
+@emote 唐可可 !
 唐可可：……萝卜好烫。
 {P}：小心。
-唐可可：（笑出来）今天……是我最开心的一次。
-唐可可：明明一点都不浪漫。
+@bgm tender
+【她自己先笑了出来】
 @show 唐可可:shy center
+唐可可：今天……是我最开心的一次。
+唐可可：明明一点都不浪漫。
 @heart
 桃音（手机）：老板，她刚才的表情，比漫画里的女主角还好看。
 @return
@@ -146,6 +205,8 @@
 ## heart_wen_ning 温宁：看不进去的那一页
 @quote 温宁|……他没来。这两件事，有关系吗？
 @bg agency_rest
+@bgm daily
+@clear
 @show 温宁 center
 【休息区。温宁捧着书，一下午没翻页】
 男主：温小姐，在看什么？
@@ -153,7 +214,9 @@
 男主：好看吗？
 温宁：不知道。我看了一下午，还是这一页。
 温宁：{P}说今天会来。他没来。
+@bgm tender
 @show 温宁:shy center
+@emote 温宁 ?
 温宁：……这两件事，有关系吗？
 桃音（手机）：老板，她手里那本书，拿反了。
 @heart
@@ -164,14 +227,20 @@
 ## heart_ruan_li 阮梨：特别的拉花
 @quote 阮梨|我想……给他画一个不一样的。
 @bg agency_rest
+@bgm cute
+@clear
 @show 阮梨 center
+@motion 阮梨 sway
 阮梨：老板！今天的拉花！小熊！
 阮梨：给大家都是小熊！
 【阮梨端着最后一杯，停住了】
+@emote 阮梨 dots
 阮梨：……
 男主：怎么了？
 阮梨：这杯是{P}的。
+@bgm tender
 阮梨：我想……给他画一个不一样的。
+@emote 阮梨 ?
 阮梨：可是，为什么呢？大家不都是朋友吗？
 桃音（手机）：老板，她身上那几根红线……暗掉了几根。
 桃音（手机）：剩下的那根，好亮。
@@ -183,14 +252,20 @@
 ## heart_bai_yingyue 白映月：你可以坐近一点
 @quote 白映月|……你可以坐近一点。一点。就一点。
 @bg park
+@bgm tender
+@clear
 @show 白映月 center
 【公园长椅。白映月坐在一头，{P}坐在另一头，中间还能再坐两个人】
 白映月：……你一直坐那么远，不累吗？
 桃音（手机）：老板！是她先开口的！
+@emote 白映月 sweat
 白映月：我不是那个意思……
 @show 白映月:shy center
+【她把笔记本抬高了一点，挡住了耳朵】
+@camera in
 白映月：……你可以坐近一点。
 白映月：一点。就一点。
+@camera out
 @heart
 桃音（手机）：她自己划的线，她自己挪了！
 @return

@@ -4,7 +4,7 @@ import { G } from './state.js';
 import { $, esc } from './ui.js';
 import { dateLabel } from './sim.js';
 
-const KIND = { confess: '告白', heart: '心动瞬间', whisper: '耳麦名场面', bond: '和小桃', ending: '七夕' };
+const KIND = { confess: '告白', heart: '心动瞬间', whisper: '场外求助', bond: '和小桃', ending: '七夕' };
 
 export function showMoment(m, { auto = true } = {}) {
   return new Promise(resolve => {
@@ -12,7 +12,7 @@ export function showMoment(m, { auto = true } = {}) {
     wrap.className = 'moment-overlay';
     const color = m.a && CAST[m.a]?.color || '#f7a1c4', color2 = m.b && CAST[m.b]?.color || '#ffc4a8';
     wrap.innerHTML = `<div class="moment-card" style="--c1:${color};--c2:${color2}">
-      <div class="mc-kind">📸 名场面・${esc(KIND[m.kind] || '')}</div>
+      <div class="mc-kind">名场面・${esc(KIND[m.kind] || '')}</div>
       <div class="mc-title">${esc(m.title)}</div>
       ${m.line ? `<div class="mc-line">「${esc(m.line)}」</div>` : ''}
       ${m.by ? `<div class="mc-by">—— ${esc(m.by)}</div>` : ''}
@@ -47,7 +47,7 @@ function savePng(m, c1, c2) {
   const band = ctx.createLinearGradient(0, 0, W, 0); band.addColorStop(0, c1); band.addColorStop(1, c2);
   ctx.fillStyle = band; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16);
   ctx.textAlign = 'left'; ctx.fillStyle = '#d6588a'; ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('📸 名场面・' + (KIND[m.kind] || ''), 60, 110);
+  ctx.fillText('名场面・' + (KIND[m.kind] || ''), 60, 110);
   ctx.fillStyle = '#4a3b45'; ctx.font = 'bold 52px sans-serif';
   let y = wrapText(ctx, m.title, 60, 210, W - 120, 66);
   if (m.line) { ctx.font = '40px sans-serif'; ctx.fillStyle = '#5c4a55'; y = wrapText(ctx, '「' + m.line + '」', 60, y + 50, W - 120, 58); }
