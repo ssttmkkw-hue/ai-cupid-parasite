@@ -1,0 +1,20 @@
+{
+  "_comment": "心动补习班 角色 → 豆包音色槽位(speaker)。status: saved=已在「我的音色」命名; designed=已设计未命名; experiment=实验勿用。verified=false 表示尚未用 API 实际合成确认存入的是哪一段效果。",
+  "resource_id": "seed-icl-2.0",
+  "characters": {
+    "桃音":   {"speaker": "S_bVrKvEEn2", "status": "saved",    "verified": false, "note": "保存的是 桃音v2 效果3（控制台内选定保存）"},
+    "唐可可": {"speaker": "S_3LSJvEEn2", "status": "saved",    "verified": false, "note": "保存的是槽位最后一次设计"},
+    "温宁":   {"speaker": "S_t8cJvEEn2", "status": "saved",    "verified": false, "note": "保存的是槽位最后一次设计；取代已删除的乔奕"},
+    "白映月": {"speaker": "S_t6FIvEEn2", "status": "designed", "verified": false, "note": "利落版，待 kk 选定"},
+    "苏糖":   {"speaker": "S_XDAJvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "阮梨":   {"speaker": "S_n1UIvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "陈默":   {"speaker": "S_dO3IvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "顾言川": {"speaker": "S_VuIHvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "陆阳":   {"speaker": "S_XvsHvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "许知远": {"speaker": "S_ZwcHvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"},
+    "沈一舟": {"speaker": "S_ZuFGvEEn2", "status": "designed", "verified": false, "note": "待 kk 选定"}
+  },
+  "do_not_use": {
+    "S_bNjIvEEn2": "桃音v3 实验，未保存，不要当作桃音"
+  }
+}
