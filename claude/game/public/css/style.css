@@ -540,3 +540,7 @@ input[type="range"]::-moz-range-thumb { width: 5cqw; height: 5cqw; border-radius
 #stage.fs-off #hud { padding-right: 17cqw; }
 /* 表格类纸张（会员档案等）：底部留出盖章的空位，印章不再压住最后几行字 */
 .p-form .pp-lines { padding-bottom: 12.4cqw; }
+/* 读档 / 回标题时的加载画面（main.js reloadNow）：刷新慢的时候也能马上看到反应 */
+.reload-ov { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqw; background: linear-gradient(160deg, #ffe9f1, #ffd6e4); color: var(--pink-d); font-size: 3.6cqw; font-weight: bold; letter-spacing: .2em; animation: fadein .2s; }
+.reload-ov .ro-heart .ic { width: 11cqw; height: 11cqw; color: var(--pink); animation: ro-beat 1s ease-in-out infinite; }
+@keyframes ro-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(.96); } 45% { transform: scale(1.1); } }

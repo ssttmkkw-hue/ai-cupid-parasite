@@ -69,7 +69,29 @@ function toTitle() {
 function boot(action) {
   if (!running) return doBoot(action);
   sessionStorage.setItem(BOOT, JSON.stringify(action));
-  location.reload();
+  reloadNow(action.load != null ? '读取存档…' : '');
+}
+// 刷新页面重来。两层保险：
+// 1. 先盖一层加载画面：线上（国内连 GitHub Pages）刷新可能要好几秒，旧画面停着就像「点了没反应」
+// 2. 有的手机内置浏览器会吞掉 location.reload()：1.5 秒内页面没开始卸载，就换成带参数的跳转再开一次
+function reloadNow(msg = '') {
+  running = false;
+  U.setAuto(false); U.setSkip(false);
+  const ov = document.createElement('div');
+  ov.className = 'reload-ov';
+  ov.innerHTML = `<div class="ro-heart">${icon('heart')}</div><p>${U.esc(msg || '回到标题…')}</p>`;
+  $('#stage').appendChild(ov);
+  let leaving = false;
+  addEventListener('beforeunload', () => { leaving = true; }, { once: true });
+  addEventListener('pagehide', () => { leaving = true; }, { once: true });
+  setTimeout(() => {
+    location.reload();
+    setTimeout(() => {
+      if (leaving) return;
+      const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); u.hash = '';
+      location.replace(u.href);
+    }, 1500);
+  }, 60);   // 先让加载画面画出来
 }
 function doBoot(action) {
   if (action.load != null && loadSave(action.load)) { U.closePanel(); resume(); return true; }
@@ -200,7 +222,7 @@ function showMenu() {
     if (m === 'log') return showLog();
     if (m === 'config') return showSettings();
     if (m === 'gallery') return showGallery();
-    if (m === 'title') { if (await U.confirmBox('回到标题画面？\n（进度已自动存档到最近的场景）', '回标题', '取消')) location.reload(); return; }
+    if (m === 'title') { if (await U.confirmBox('回到标题画面？\n（进度已自动存档到最近的场景）', '回标题', '取消')) reloadNow(); return; }
     if (m === 'export') { e.preventDefault(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportSave()], { type: 'application/json' })); a.download = 'xindong-save.json'; a.click(); return; }
     U.closePanel();
   };
