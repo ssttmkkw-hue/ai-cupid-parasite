@@ -9,7 +9,7 @@
 
 ## SC01 不工作
 @bg street
-@bgm cute
+@bgm taoyin
 @time 七夕
 @clear
 @card CHAPTER 14|第零次告白|
@@ -87,7 +87,7 @@
 
 ## SC04 爱神不懂的事
 @bg tanabata
-@bgm tender
+@bgm taoyin_tender
 @particles fireflies
 @clear
 @show 桃音:human_t center
@@ -113,7 +113,7 @@
 桃音：我在说我自己。
 
 ## SC05 000号
-@bgm tender
+@bgm taoyin_tender
 @show 桃音:human_t center
 @sfx phone
 【手机自己亮了。会员档案的最上面，多了一张卡】
@@ -181,7 +181,7 @@
 
 ## SC06 毕业
 @bg agency
-@bgm daily
+@bgm taoyin_finale
 @time 数日后
 @clear
 @show 桃音:human center

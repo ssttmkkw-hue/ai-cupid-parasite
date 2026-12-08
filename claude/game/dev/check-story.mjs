@@ -13,7 +13,7 @@ const player = read('js/player.js'), ui = read('js/ui.js'), audio = read('js/aud
 const OPS = keysOf(player, /case '(\w+)'/g); ['if', 'choice', 'investigate', 'chat', 'free', 'advise', 'skip'].forEach(k => OPS.add(k));
 const BG = keysOf(ui.slice(ui.indexOf('const BG = {'), ui.indexOf('export const bgUrl')), /(?:^|[\s,{])(?:'([^']+)'|([a-z_]+)): /g);
 const SFX = keysOf(audio.slice(audio.indexOf('const SFX = {'), audio.indexOf('export function sfx')), /^  (\w+): /gm);
-const BGM = new Set(['daily', 'cute', 'tender', 'night', 'festive', 'mystic', 'off']);
+const BGM = new Set(['daily', 'cute', 'tender', 'night', 'festive', 'mystic', 'off', 'taoyin', 'taoyin_night', 'taoyin_tender', 'taoyin_divine', 'taoyin_finale']);
 const EMOTE = keysOf(fx.slice(fx.indexOf('const EMOTES = {'), fx.indexOf('export function emote')), /(?:'([^']+)'|(\w+)): \[/g);
 const MOTION = new Set(['jump', 'shake', 'nod', 'step', 'back', 'sway']);
 const PART = new Set(['petals', 'snow', 'hearts', 'sparkle', 'rain', 'leaves', 'fireflies', 'off']);

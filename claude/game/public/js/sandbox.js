@@ -571,7 +571,7 @@ async function doTaoyin() {
   const n = G.flags.talk_n || 0;
   G.flags.talk_n = n + 1;
   td().tao = 1;
-  cleanStage(); U.setBg('agency'); mood('tender');
+  cleanStage(); U.setBg('agency'); mood('taoyin');
   await sub('taoyin_talk', TALKS[n % TALKS.length]);
   s.bond = Math.min(100, s.bond + T.bond.taoyin); S.gainEvent(s); s.power = Math.min(T.powerMax, s.power + 1);
   refreshHud();
@@ -638,7 +638,7 @@ async function useSkill(k) {
     const what = { invite: `${N(who)}会主动约${N(other)}出去`, break: `${N(who)}会亲手跨过心里那个结`, confess: `${N(who)}会向${N(other)}告白`, promise: `${N(who)}会约${N(other)}：${FEST()}那天，有话要说` }[plan.kind];
     if (!U.UI.fast && !(await U.confirmBox(`${N(a)} × ${N(b)}　现在：${S.STAGES[plan.stage]}\n\n决定性的一步：\n${what}`, '发动', '再想想'))) return;
     S.ultUse(s, a, b); know(a, b); refreshHud(); td().ult = 1;
-    cleanStage(); mood('mystic');
+    cleanStage(); mood('taoyin_divine');        // 爱神勇气：桃音主题的神术变奏
     await FX.ultCutscene({ art: CAST.taoyin.art.divine, bust: true, short: !!G.flags.ult_seen, fast: U.UI.fast });
     G.flags.ult_seen = 1;
     await ultScene(plan, a, b);
@@ -823,6 +823,7 @@ async function bedtime() {
   const pair = t.couple || t.date;
   if (pair) { const m = CAST[pair.a].gender === 'm' ? pair.a : pair.b, f = m === pair.a ? pair.b : pair.a; G.flags.DA = N(m); G.flags.DB = N(f); }
   const said = G.flags.free_count || 0;
+  mood('taoyin_night');                                       // 睡前小剧场：桃音主题的摇篮曲变奏，每晚都会听到
   await sub('night', id);
   if ((G.flags.free_count || 0) > said) {                      // 接了话才加羁绊
     s.bond = Math.min(100, s.bond + T.bond.nightChat);

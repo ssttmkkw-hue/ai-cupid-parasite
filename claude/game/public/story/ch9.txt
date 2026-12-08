@@ -8,7 +8,7 @@
 
 ## SC01 元旦的早晨
 @bg room
-@bgm cute
+@bgm taoyin
 @time 1月1日
 @clear
 @card CHAPTER 09|爱神小姐的一日假期|
@@ -29,7 +29,7 @@
 
 ## SC02 原本的样子
 @bg park
-@bgm mystic
+@bgm taoyin_divine
 @clear
 【元旦的公园。没什么人。草地上还有一点霜】
 @show 桃音:ghost center
@@ -48,7 +48,7 @@
 桃音：锵锵！怎么样？是不是被本爱神的美貌震撼到了？
 @cgend
 @particles off
-@bgm tender
+@bgm taoyin_tender
 @show 桃音:human_dress center
 男主：……
 桃音：喂！说话呀！
@@ -221,7 +221,7 @@
 
 ## SC06 发饰
 @bg street
-@bgm cute
+@bgm taoyin
 @clear
 @show 桃音:human_dress center
 【饰品店的橱窗。一排发夹，在冬天的太阳底下亮晶晶的】
@@ -293,7 +293,7 @@
 
 ## SC08 夕阳
 @bg park dusk
-@bgm tender
+@bgm taoyin_tender
 @show 桃音:human_dress center
 【夕阳落到了树梢。她举起一只手，对着光看】
 【指尖，有一点点透明了】

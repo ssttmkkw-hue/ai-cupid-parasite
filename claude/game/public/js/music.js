@@ -1,4 +1,5 @@
-// 背景音乐：一个小乐队（主旋律、副旋律、和弦、铺底、贝斯、鼓），全部用 WebAudio 现场合成，不需要音频文件。
+// 桃音主题用的小乐队（主旋律、副旋律、和弦、铺底、贝斯、鼓），全部用 WebAudio 现场合成，不需要音频文件。
+// 六首氛围曲不在这里：它们是 audio.js 里安静的八音盒循环。
 // 每首曲子写成「段落」：和弦一行、旋律一行（八分音符一格），其余声部用型来描述；form 是段落的演奏顺序，循环播放。
 //
 // 旋律写法：小节用 | 分开，每小节 8 格。一格可以是：音名（c5、f#5、bb4）、- 延长上一个音、. 休止、a5/b5 两个十六分音符。
@@ -201,138 +202,99 @@ const DRUM = {
 };
 const VEL = { x: 0.78, X: 1, o: 0.4 };
 
-// ───────── 曲目 ─────────
-const K4 = 'x.......x.x.....', BACK = '....x.......x...', H8 = 'x.x.x.x.x.x.x.x.';
+// ───────── 曲目：桃音的主题和变奏 ─────────
+// 六首氛围曲（日常、可爱、温柔、夜晚、节日、神秘）是 audio.js 里安静的八音盒循环；这里只写「桃音的主题」。
+// 同一段旋律（D 大调，f#–f#–a 的小跳是她的招呼）换速度、调、乐器和节奏，贯穿整个故事：
+//   taoyin 轻快的本体 / taoyin_night 睡前的摇篮曲 / taoyin_tender 温柔版 / taoyin_divine 神术版 / taoyin_finale 终章
+// tr：整首移调（半音）。
+const BACK = '....x.......x...';
+// 主题：A（问）A2（答，收在高音 d）B（抒情的中段）
+const TH = {
+  chA: 'D | D | G | A | Bm | G | Em A7 | D',
+  A: `f#5 . f#5 a5 - f#5 d5 . | e5 f#5 e5 d5 - . a4 . | b4 . b4 d5 - b4 g5 . | f#5 e5 - c#5 e5 - . a4 |
+      f#5 . f#5 a5 - b5 a5 . | g5 a5 g5 f#5 - . d5 . | e5 . g5 e5 c#5 e5 a5 g5 | f#5 - d5 - . . . a4`,
+  A2: `f#5 . f#5 a5 - f#5 d5 . | e5 f#5 e5 d5 - . a4 . | b4 . b4 d5 - b4 g5 . | f#5 e5 - c#5 e5 - . a4 |
+       f#5 . f#5 a5 - b5 d6 . | b5 a5 g5 b5 - . a5 . | g5 . e5 g5 a5 c#6 e6 c#6 | d6 - - . a5 . d5 .`,
+  chB: 'G | A | F#m | Bm | G | A | D | A7',
+  B: `b5 - - g5 d5 - g5 b5 | a5 - - e5 c#5 - e5 a5 | a5 - f#5 - c#5 - f#5 a5 | b5 - - - f#5 - d5 - |
+      g5 - b5 - d6 - b5 g5 | a5 - c#6 - e6 - c#6 a5 | f#6 - - d6 a5 - f#5 - | e5 g5 a5 c#6 e6 . . .`,
+  // 慢版用的旋律：同一条线，去掉跳音
+  slowA: `f#5 - - a5 - f#5 d5 - | e5 - f#5 e5 d5 - a4 - | b4 - - d5 - b4 g5 - | f#5 e5 - c#5 e5 - - . |
+          f#5 - - a5 - b5 a5 - | g5 - a5 g5 f#5 - d5 - | e5 - g5 e5 c#5 - e5 - | d5 - - - . . . .`,
+  slowA2: `f#5 - - a5 - f#5 d5 - | e5 - f#5 e5 d5 - a4 - | b4 - - d5 - b4 g5 - | f#5 e5 - c#5 e5 - - . |
+           f#5 - - a5 - b5 d6 - | b5 - a5 g5 b5 - a5 - | g5 - e5 g5 a5 - c#6 - | d6 - - - . . . .`,
+};
 const TRACKS = {
-  // 可爱：甜品店的招牌曲。跳跃的分解和弦主题＋「王道进行」的抒情副歌
-  cute: {
-    bpm: 132, swing: 0.1, level: 1,
-    mix: { lead: 1, ctr: 0.55, comp: 0.5, bass: 0.85, pad: 0.35, drum: 0.9 },
-    form: ['A1', 'A2', 'B', 'A2'],
+  // 本体：轻快。八音盒主旋律，拨弦打后半拍，沙锤轻轻晃；中段换笛子
+  taoyin: {
+    bpm: 118, swing: 0.1, level: 0.8,
+    mix: { lead: 1.9, ctr: 0.45, comp: 0.42, bass: 0.7, pad: 0.4, drum: 0.45 },
+    form: ['A', 'A2', 'B', 'A2'],
     sections: (() => {
-      const chords = 'G | C | D | G | Em | C | Am D7 | G';
-      const mel = `g4 b4 d5 b4 g4 . d5 . | c5 e5 g5 e5 c5 . e5 . | d5 f#5 a5 f#5 d5 f#5 a5 g5 | g5 - d5 - b4 - . d5 |
-                   e5 - g5 e5 b4 - e5 f#5 | g5 - e5 c5 e5 - . e5 | a5 g5 e5 c5 d5 f#5 a5 c6 | b5 - g5 - d5 - g5 .`;
-      const A = { chords, mel, lead: 'pulse', bass: 'r . 8 . 5 . 8 . | r . 8 . 5 . 8 5', bassKind: 'bounce', comp: '. x . x . x . x', compInst: 'pluck' };
+      const base = { chords: TH.chA, lead: 'bell', bass: 'r . . . 5 . . . | r . . . 5 . 8 .', bassKind: 'bounce', comp: '. x . x . x . x', compInst: 'pluck' };
       return {
-        A1: { ...A, drums: { k: 'x.......x.......', r: BACK, h: H8 } },
-        A2: { ...A, dbl: 'bell',
-          ctr: `. . . . . b5 . d6 | . . . . . e6 . g6 | . . . . . . . . | . . . . . . g6 d6 |
-                . . . . . g6 . . | . . . . . . g6 . | . . . . . . . . | . . . . . b5/d6 g6 .`,
-          drums: { k: K4, c: BACK, h: 'x.x.x...x.x.x...', o: '......x.......x.', sh: '..o...o...o...o.' },
-          fill: { k: 'x.......x.......', s: '..........x.x.xX' } },
-        B: { chords: 'C | D | Bm | Em | C | D | G | D', lead: 'flute', pad: 1,
-          mel: `e5 - g5 - c6 - b5 a5 | a5 - f#5 - d5 - e5 f#5 | d5 - - b4 d5 - f#5 - | e5 - - - . b4 e5 g5 |
-                g5 - e5 - c5 - e5 g5 | a5 - f#5 a5 d6 - c6 a5 | b5 - - g5 - - d5 - | d5 e5 f#5 a5 d6 . . .`,
-          ctr: `. . g6 . . . e6 . | . . a6 . . . f#6 . | . . f#6 . . . d6 . | . . g6 . b6 . . . |
-                . . e6 . . . g6 . | . . f#6 . . . a6 . | . . d6 . g6 . b6 . | . . . . . . . .`,
-          bass: 'r - . r 5 - 8 . | r - . r 5 - 3 .', bassKind: 'bounce', comp: '0 2 1 2 0 2 1 2', compInst: 'pluck',
-          drums: { k: K4, s: BACK, h: H8, o: '..............x.' },
-          fill: { k: 'x.......x.......', s: '....x.....x.xxXX' } },
+        A: { ...base, mel: TH.A, drums: { sh: '..o...o...o...o.' } },
+        A2: { ...base, mel: TH.A2, dbl: 'bell', drums: { sh: 'x.o.x.o.x.o.x.o.', r: BACK } },
+        B: { chords: TH.chB, mel: TH.B, lead: 'flute', pad: 0.8, bass: 'r - - . 5 - 8 .', bassKind: 'bounce', comp: '0 2 1 2 0 2 1 2', compInst: 'pluck',
+          ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . d6 f#6 . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . a5 c#6 e6`,
+          drums: { sh: 'x.o.x.o.x.o.x.o.', r: BACK } },
       };
     })(),
   },
-  // 日常：婚介所的下午。笛子主题，轻轻的沙锤和边击
-  daily: {
-    bpm: 104, swing: 0.13, level: 0.92,
-    mix: { lead: 1, ctr: 0.5, comp: 0.5, bass: 0.8, pad: 0.5, drum: 0.7 },
-    form: ['A1', 'A2', 'B', 'A2'],
-    sections: (() => {
-      const A = { chords: 'C | G/B | Am | F | C | G | F G | C', lead: 'flute',
-        mel: `e5 - g5 - e5 d5 c5 - | d5 - g5 - b4 - d5 - | c5 - e5 - a5 g5 e5 - | f5 - a5 - g5 - - . |
-              e5 - g5 - c6 b5 g5 - | d5 - g5 - b5 a5 g5 - | a5 - f5 a5 g5 - b5 d6 | c6 - - g5 e5 - c5 -`,
-        bass: 'r - - . r . 5 -', comp: '0 1 2 1 3 1 2 1', compInst: 'epiano', pad: 0.6 };
-      return {
-        A1: { ...A, drums: { k: 'x.........x.....', r: BACK, sh: 'x.o.x.o.x.o.x.o.' } },
-        A2: { ...A,
-          ctr: `. . . . . . . . | . . . . . . d6 g6 | . . . . . . . . | . . . . . . c6 a5 |
-                . . . . . . . . | . . . . . . d6 b5 | . . . . . . . . | . . . . e6 g6 c7 .`,
-          drums: { k: 'x.........x.....', r: BACK, sh: 'x.o.x.o.x.o.x.o.', h: '..x...x...x...x.' },
-          fill: { r: '....x.....x.x.x.' } },
-        B: { chords: 'Am | Em | F | C | Dm | G | C | G', lead: 'flute', pad: 1,
-          mel: `c6 - b5 a5 e5 - - a5 | b5 - a5 g5 e5 - - - | a5 - g5 f5 c5 - f5 a5 | g5 - - e5 - - . . |
-                f5 - e5 d5 a4 - d5 f5 | e5 - d5 b4 g4 - b4 d5 | c5 - e5 - g5 - c6 - | b5 - - a5 g5 - . .`,
-          ctr: `. . . . . . . . | . . . . . b5 e6 . | . . . . . . . . | . . . . g6 e6 c6 . |
-                . . . . . . . . | . . . . . d6 g6 . | . . . . . . . . | . . . . . d6 g6 .`,
-          bass: 'r - - . r - 5 .', comp: 'x - - . x - . 2', compInst: 'epiano',
-          drums: { k: 'x.........x.....', r: BACK, sh: 'x.o.x.o.x.o.x.o.', h: '..x...x...x...x.' } },
-      };
-    })(),
-  },
-  // 温柔：没说出口的话。电钢琴慢板，没有鼓
-  tender: {
-    bpm: 72, swing: 0, level: 0.9,
-    mix: { lead: 1, ctr: 0.4, comp: 0.42, bass: 0.7, pad: 0.5, drum: 0.5 },
-    form: ['A', 'B', 'A2', 'B'],
-    sections: (() => {
-      const A = { chords: 'Fmaj7 | Am7 | Dm7 | Bbmaj7 | Gm7 | C7 | Fmaj7 | C7sus4 C7', lead: 'epiano', pad: 1,
-        mel: `c6 - - - a5 - f5 - | a5 - - - e5 - g5 - | f5 - - a5 c6 - f6 - | d6 - - - c6 - a5 - |
-              bb5 - - a5 g5 - d5 - | e5 - - g5 bb5 - a5 g5 | a5 - - - f5 - c5 - | f5 - - - e5 - - -`,
-        bass: 'r - - - - - 5 -', comp: '0 2 1 2 3 2 1 2', compInst: 'epiano' };
-      return {
-        A, A2: { ...A, dbl: 'bell', drums: { sh: '....o.......o...' } },
-        B: { chords: 'Bbmaj7 | C | Am7 | Dm7 | Bbmaj7 | C7 | F | F', lead: 'epiano', pad: 1.15,
-          mel: `d6 - c6 bb5 f5 - bb5 - | e6 - d6 c6 g5 - c6 - | c6 - - e6 - - g5 a5 | f5 - - - . a5 d6 f6 |
-                f6 - e6 d6 bb5 - d6 - | c6 - bb5 g5 e5 - g5 bb5 | a5 - - - f5 - - - | c5 - f5 - a5 - . .`,
-          ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . a5 - . . . . |
-                . . . . . . . . | . . . . . . . . | . . . . . . c6 f6 | a6 - - - . . . .`,
-          bass: 'r - - - r - 5 -', comp: '0 2 1 2 3 2 1 2', compInst: 'epiano', drums: { sh: '....o.......o...' } },
-      };
-    })(),
-  },
-  // 夜晚：打烊之后。慢摇的电钢琴和弦，八音盒旋律
-  night: {
-    bpm: 76, swing: 0.16, level: 0.88,
-    mix: { lead: 2, ctr: 0.5, comp: 0.55, bass: 0.75, pad: 0.45, drum: 0.7 },
-    form: ['A', 'B'],
-    sections: {
-      A: { chords: 'Am7 | Fmaj7 | Cmaj7 | G | Am7 | Fmaj7 | Dm7 | E7', lead: 'bell', pad: 1,
-        mel: `. . a4 - c5 - e5 - | d5 - c5 - a4 - - - | . . g4 - c5 - e5 - | d5 - - b4 g4 - - - |
-              . . a4 - c5 - e5 g5 | a5 - g5 e5 c5 - - - | d5 - f5 - a5 - f5 d5 | e5 - - g#5 b5 - - -`,
-        bass: 'r - - - . . r 5', comp: 'x - - . . x - .', compInst: 'epiano',
-        drums: { k: 'x.........x.....', r: BACK, h: 'o.o.o.o.o.o.o.o.' } },
-      B: { chords: 'Fmaj7 | G | Em7 | Am7 | Fmaj7 | G | Am7 | Am7', lead: 'bell', pad: 1.1,
-        mel: `c5 - - e5 f5 - a5 - | g5 - - d5 b4 - d5 - | e5 - - g5 b5 - a5 g5 | e5 - - - c5 - - - |
-              c5 - - e5 f5 - a5 - | b5 - - a5 g5 - d5 - | e5 - - c5 a4 - - - | . . . . . . . .`,
-        ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . a5 e6 |
-              . . . . . . . . | . . . . . . . . | . . . . . . . . | . . e5 - a5 - c6 -`,
-        bass: 'r - - - . . r 5', comp: 'x - - . . x - .', compInst: 'epiano',
-        drums: { k: 'x.........x.....', r: BACK, h: 'o.o.o.o.o.o.o.o.' } },
-    },
-  },
-  // 节日：街上都是铃声。四拍底鼓、雪橇铃
-  festive: {
-    bpm: 138, swing: 0, level: 0.98,
-    mix: { lead: 1, ctr: 0.5, comp: 0.48, bass: 0.85, pad: 0.35, drum: 0.9 },
-    form: ['A', 'A', 'B', 'A'],
-    sections: {
-      A: { chords: 'D | G | A | D | Bm | G | A | D', lead: 'pulse', dbl: 'bell',
-        mel: `f#5 f#5 a5 - f#5 f#5 a5 - | g5 g5 b5 - d6 - b5 - | a5 a5 c#6 - e6 d6 c#6 b5 | a5 - f#5 - d5 - . a5 |
-              b5 b5 d6 - b5 - f#5 - | g5 g5 b5 - g5 - d5 e5 | e5 - a5 - c#6 - e6 - | d6 - - - . . . .`,
-        bass: 'r . 5 . r . 5 .', bassKind: 'bounce', comp: '. x . x . x . x', compInst: 'pluck',
-        drums: { k: 'x...x...x...x...', s: BACK, j: 'x.o.x.o.x.o.x.o.' },
-        fill: { k: 'x...x...x...x...', s: '....x.....x.xxXX' } },
-      B: { chords: 'G | A | F#m | Bm | G | A | D | A', lead: 'flute', pad: 1,
-        mel: `b5 - - d6 - b5 g5 - | a5 - - c#6 - a5 e5 - | a5 - - f#5 - a5 c#6 - | b5 - - - . f#5 b5 d6 |
-              d6 - b5 - g5 - b5 d6 | e6 - c#6 - a5 - c#6 e6 | f#6 - - d6 - - a5 - | a5 b5 c#6 e6 a5 . . .`,
-        ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . d6 f#6 . . . . |
-              . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . .`,
-        bass: 'r - . r 5 - 8 .', bassKind: 'bounce', comp: '0 2 1 2 0 2 1 2', compInst: 'pluck',
-        drums: { k: 'x...x...x...x...', c: BACK, j: 'x.o.x.o.x.o.x.o.', o: '..............x.' },
-        fill: { k: 'x...x...x...x...', s: '........x.x.xxXX' } },
-    },
-  },
-  // 神秘：红线的另一端。利底亚调式，铺底很厚，没有鼓
-  mystic: {
-    bpm: 66, swing: 0, level: 0.88, delay: 0.5,
-    mix: { lead: 2, ctr: 0.5, comp: 0.9, bass: 0.6, pad: 1, drum: 0.4 },
+  // 睡前：摇篮曲。慢下来，降到 C 大调，只剩八音盒、电钢琴和一点铺底
+  taoyin_night: {
+    bpm: 66, swing: 0, level: 0.75, tr: -2, delay: 0.42,
+    mix: { lead: 1.7, ctr: 0.4, comp: 0.75, bass: 0.55, pad: 0.8, drum: 0 },
     form: ['A', 'A2'],
     sections: (() => {
-      const A = { chords: 'Eadd9 | F#/E | D | Emaj7 | Eadd9 | F#/E | D | Esus2', lead: 'bell', pad: 1,
-        mel: `. . a#5 - b5 - d#6 - | . . c#6 - a#5 - g#5 - | . . f#5 - a5 - d6 - | d#6 - - - b5 - - - |
-              . . g#5 - b5 - e6 - | . . f#6 - c#6 - a#5 - | . . a5 - d6 - f#6 - | e6 - - - . . . .`,
-        bass: 'r - - - - - - -', comp: '0 1 2 3 2 1 2 .', compInst: 'bell' };
-      return { A, A2: { ...A, ctr: `e5 - - - - - - - | f#5 - - - - - - - | d5 - - - - - - - | e5 - - - g#5 - - - | e5 - - - - - - - | c#5 - - - - - - - | d5 - - - f#5 - - - | e5 - - - - - - -`, ctrInst: 'flute' } };
+      const base = { chords: 'D | D/F# | G | A7 | Bm | G | Em7 A7 | D', lead: 'bell', pad: 0.8, bass: 'r - - - - - - -', comp: '0 . 2 . 1 . 2 .', compInst: 'epiano' };
+      return {
+        A: { ...base, mel: TH.slowA },
+        A2: { ...base, mel: TH.slowA2, ctrInst: 'flute',
+          ctr: `a4 - - - - - - - | a4 - - - - - - - | b4 - - - - - - - | a4 - - - - - - - | f#4 - - - - - - - | g4 - - - - - - - | g4 - - - a4 - - - | f#4 - - - - - - -` },
+      };
+    })(),
+  },
+  // 温柔：小桃认真起来的时候。升到 F 大调，笛子主旋律，电钢琴伴奏
+  taoyin_tender: {
+    bpm: 80, swing: 0, level: 0.7, tr: 3, delay: 0.36,
+    mix: { lead: 0.9, ctr: 0.5, comp: 0.7, bass: 0.6, pad: 0.75, drum: 0 },
+    form: ['A', 'B', 'A2'],
+    sections: (() => {
+      const base = { chords: 'D | D/F# | Gmaj7 | A | Bm | G | Em7 A7 | D', lead: 'flute', pad: 0.9, bass: 'r - - - . . r 5', comp: '0 1 2 1 3 1 2 1', compInst: 'epiano' };
+      return {
+        A: { ...base, mel: TH.slowA },
+        A2: { ...base, mel: TH.slowA2,
+          ctr: `. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . a5 c#6 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . f#5 a5 d6 .` },
+        B: { chords: TH.chB, mel: TH.B, lead: 'bell', pad: 1, bass: 'r - - - . . 5 -', comp: 'x - - . . x - .', compInst: 'epiano' },
+      };
+    })(),
+  },
+  // 神术：爱神的样子。主题拉长，升到 E，#4 音（利底亚）让它悬在半空；没有鼓，回声很长
+  taoyin_divine: {
+    bpm: 72, swing: 0, level: 0.85, tr: 2, delay: 0.5,
+    mix: { lead: 1.9, ctr: 0.5, comp: 0.85, bass: 0.55, pad: 1, drum: 0 },
+    form: ['A', 'A2'],
+    sections: (() => {
+      const A = { chords: 'Dadd9 | E/D | Bm | Gmaj7 | Dadd9 | E/D | G A | Dsus2', lead: 'bell', pad: 1, bass: 'r - - - - - - -', comp: '0 1 2 3 2 1 2 .', compInst: 'bell',
+        mel: `. . f#5 - a5 - f#5 - | . . e5 - g#5 - b5 - | . . f#5 - a5 - b5 - | a5 - - - f#5 - - - |
+              . . f#5 - a5 - d6 - | . . e6 - b5 - g#5 - | g5 - b5 - a5 - c#6 - | d6 - - - . . . .` };
+      return { A, A2: { ...A, ctrInst: 'flute', ctr: `d5 - - - - - - - | e5 - - - - - - - | d5 - - - - - - - | b4 - - - d5 - - - | d5 - - - - - - - | e5 - - - - - - - | d5 - - - e5 - - - | d5 - - - - - - -` } };
+    })(),
+  },
+  // 终章：大家都在。本体的完整编制——笛子和八音盒齐奏，加底鼓、拍手和镲
+  taoyin_finale: {
+    bpm: 124, swing: 0.1, level: 1.1,
+    mix: { lead: 1, ctr: 0.6, comp: 0.5, bass: 0.8, pad: 0.5, drum: 0.7 },
+    form: ['A', 'A2', 'B', 'A2'],
+    sections: (() => {
+      const base = { chords: TH.chA, lead: 'flute', dbl: 'bell', pad: 0.5, bass: 'r . 8 . 5 . 8 . | r . 8 . 5 . 8 5', bassKind: 'bounce', comp: '. x . x . x . x', compInst: 'pluck' };
+      return {
+        A: { ...base, mel: TH.A, drums: { k: 'x.......x.......', r: BACK, sh: 'x.o.x.o.x.o.x.o.' } },
+        A2: { ...base, mel: TH.A2, drums: { k: 'x.......x.x.....', c: BACK, h: 'x.x.x.x.x.x.x.x.', sh: '..o...o...o...o.' }, fill: { k: 'x.......x.......', s: '..........x.x.xX' } },
+        B: { chords: TH.chB, mel: TH.B, lead: 'flute', dbl: 'bell', pad: 1, bass: 'r - . r 5 - 8 .', bassKind: 'bounce', comp: '0 2 1 2 0 2 1 2', compInst: 'pluck',
+          drums: { k: 'x.......x.x.....', s: BACK, h: 'x.x.x.x.x.x.x.x.', o: '..............x.' }, fill: { k: 'x.......x.......', s: '....x.....x.xxXX' } },
+      };
     })(),
   },
 };
@@ -361,7 +323,7 @@ export function makePlayer(c, dest, name, { solo = null } = {}) {
     return g;
   };
   const ch = { lead: chan('lead', 0.2, 0, 0.3, 0.22), ctr: chan('ctr', 0.3, 0.3, 0.4, 0.3), comp: chan('comp', 0.24, -0.28, 0.25), pad: chan('pad', 0.05, 0, 0.5), bass: chan('bass', 0.165, 0, 0), drum: chan('drum', 0.6, 0.08, 0.1) };
-  const swing = T.swing * s16 * 2;
+  const swing = T.swing * s16 * 2, tr = T.tr || 0;
   const play = (step, t0) => {
     step %= T.total;
     let si = T.starts.length - 1; while (T.starts[si] > step) si--;
@@ -370,22 +332,22 @@ export function makePlayer(c, dest, name, { solo = null } = {}) {
     const mel = S.mel?.get(s);
     if (mel) {
       const d = mel.len * s16, acc = i % 8 === 0 ? 1 : i % 4 === 0 ? 0.92 : 0.84;
-      INST[src.lead || 'bell'](c, ch.lead, mel.m, t, d, acc);
-      if (src.dbl) INST[src.dbl](c, ch.ctr, mel.m + 12, t, d, 0.5);
+      INST[src.lead || 'bell'](c, ch.lead, mel.m + tr, t, d, acc);
+      if (src.dbl) INST[src.dbl](c, ch.ctr, mel.m + 12 + tr, t, d, 0.5);
     }
     const ctr = S.ctr?.get(s);
-    if (ctr) INST[src.ctrInst || 'bell'](c, ch.ctr, ctr.m, t, ctr.len * s16, 0.9);
+    if (ctr) INST[src.ctrInst || 'bell'](c, ch.ctr, ctr.m + tr, t, ctr.len * s16, 0.9);
     if (i % 2 === 0) {
       const e = s / 2, cd = S.chords[e];
       const b = S.bass?.(e);
-      if (b && b !== '.' && b !== '-') bassNote(c, ch.bass, b === '5' ? cd.fifth : b === '3' ? cd.third : b === '8' ? cd.bass + 12 : cd.bass, t, S.bassLen(e) * s16 * 2, i === 0 ? 1 : 0.85, src.bassKind);
+      if (b && b !== '.' && b !== '-') bassNote(c, ch.bass, (b === '5' ? cd.fifth : b === '3' ? cd.third : b === '8' ? cd.bass + 12 : cd.bass) + tr, t, S.bassLen(e) * s16 * 2, i === 0 ? 1 : 0.85, src.bassKind);
       const k = S.comp?.(e);
       if (k && k !== '.' && k !== '-') {
         const d = S.compLen(e) * s16 * 2, inst = INST[src.compInst || 'pluck'];
-        if (k === 'x') cd.tones.forEach((m, n) => inst(c, ch.comp, m + 12, t + n * 0.006, d, 0.7));
-        else { const n = +k, m = cd.tones[n % cd.tones.length] + 12 * Math.floor(n / cd.tones.length); inst(c, ch.comp, m + 12, t, Math.max(d, s16 * 3), n === 0 ? 1 : 0.8); }
+        if (k === 'x') cd.tones.forEach((m, n) => inst(c, ch.comp, m + 12 + tr, t + n * 0.006, d, 0.7));
+        else { const n = +k, m = cd.tones[n % cd.tones.length] + 12 * Math.floor(n / cd.tones.length); inst(c, ch.comp, m + 12 + tr, t, Math.max(d, s16 * 3), n === 0 ? 1 : 0.8); }
       }
-      if (src.pad) { const cg = S.changes.find(x => x.e === e); if (cg) padChord(c, ch.pad, cg.c.tones, t0, cg.len * s16 * 2, src.pad); }
+      if (src.pad) { const cg = S.changes.find(x => x.e === e); if (cg) padChord(c, ch.pad, cg.c.tones.map(m => m + tr), t0, cg.len * s16 * 2, src.pad); }
     }
     for (const k in S.drums) { const v = VEL[S.drums[k][bar]?.[i]]; if (v) DRUM[k](c, ch.drum, t, v); }
   };

@@ -245,7 +245,7 @@
 男主（内心）：只是这一次，没有人喊「不行」。
 @cgend
 【光翼只出现了一瞬。然后像一口呼出去的气，散了】
-@bgm tender
+@bgm taoyin_tender
 @cg 不用变回去了|光翼散去，桃音以普通人形站在面前，指尖碰到了男主的袖口。
 【她站在那里。没有翅膀，没有光环。就是一个普通的女孩子】
 【她低下头，碰了碰前台的桌面。木头的。有一点凉】
@@ -324,7 +324,7 @@
 
 ## SC09 奇怪的爱神
 @bg agency night
-@bgm night
+@bgm taoyin_night
 @time 5月下旬
 @clear
 @show 桃音:human center

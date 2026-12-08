@@ -403,6 +403,30 @@ export function hideCg() {
 // 文字卡（@paper）：便签、手机草稿、表格、拍立得、菜单。点击收起
 // 拍立得里的小照片：标题 → 图片（assets/paper/）。没有登记的仍然是「相机图标＋文字」
 const PHOTO = { '刚才那张': 'lu_yang_box', '雨天・咖啡馆': 'rain_cafe', '速写・旧街': 'old_street_sketch' };
+// @paper phone：一张聊天截图。对方的话在左（白气泡），手机主人的话在右（绿气泡），时间和「未读」居中。
+// 写法不变：标题|第一条/第二条…。标题带「聊天记录」时每条可以写「名字：内容」，标题里的那个人在左边；
+// 其余按标题判断整屏是收到的（「X的回复」「陆阳 14:02」「…通知」）还是发出去的（「发给X」「草稿」「A → B」）。
+const idOfName = n => Object.keys(CAST).find(k => CAST[k].name === n) || null;
+const wxAvatar = name => { const id = idOfName(name), c = id && CAST[id]; return c ? `<i class="wx-av" style="background-image:url(${c.art});--c:${c.color}"></i>` : `<i class="wx-av no">${esc((name || '')[0] || '')}</i>`; };
+function phoneShot(title, body) {
+  const rows = String(body || '').split('/').map(x => x.trim()).filter(Boolean);
+  const chat = /聊天记录/.test(title), other = (/和(.+?)的聊天记录/.exec(title) || [])[1] || '';
+  const tm = /^((?:凌晨|早上|上午|中午|下午|傍晚|晚上|深夜)?\s*\d{1,2}[:：]\d{2})[\s　]+(.+)$/;
+  const from = (/^(.+?)\s*→/.exec(title) || /^(.+?)的草稿/.exec(title) || [])[1] || G.flags.M || '';     // 发出去的：谁的手机
+  const got = (/^(.+?)的回复/.exec(title) || /^(\S+?)\s+\d{1,2}[:：]\d{2}$/.exec(title) || [])[1] || (idOfName(title) ? title : '');   // 收到的：谁发来的
+  const inbound = !chat && (!!got || /通知|列表|链接|公告/.test(title));
+  let first = null;
+  const html = rows.map(r => {
+    let out = '';
+    const t = tm.exec(r); if (t) { out += `<div class="wx-sys">${esc(t[1])}</div>`; r = t[2]; }
+    if (/^（.*）$/.test(r)) return out + `<div class="wx-sys">${esc(r.replace(/^[（(]|[）)]$/g, ''))}</div>`;
+    let who = '', left = inbound;
+    if (chat) { const m = /^([^：:，。！？\s]{1,8})[：:]\s*(.+)$/.exec(r); if (m) { who = m[1]; r = m[2]; first ??= who; left = other ? who === other : who === first; } }
+    else who = left ? got : from;
+    return out + `<div class="wx-row ${left ? 'l' : 'r'}">${wxAvatar(who)}<div class="wx-b">${esc(r)}</div></div>`;
+  }).join('');
+  return `<div class="pp-bar"><i></i><b>${esc(title)}</b><u>···</u></div><div class="pp-body">${html}</div><div class="pp-input"><em></em><span></span><em></em><em></em></div>`;
+}
 export function paper(style, title, body) {
   if (UI.fast) return sleep(60);
   return new Promise(res => {
@@ -410,7 +434,7 @@ export function paper(style, title, body) {
     el.className = 'paper-ov';
     const lines = esc(body || '').split('/').map(s => s.trim()).join('<br>');
     const inner = {
-      phone: `<div class="pp-bar"><i></i><b>${esc(title)}</b></div><div class="pp-body"><div class="pp-bubble">${lines}</div></div><div class="pp-input"><span>${icon('edit')}</span></div>`,
+      phone: phoneShot(title, body),
       photo: PHOTO[title] ? `<div class="pp-pic has-img"><img src="assets/paper/${PHOTO[title]}.webp" alt=""></div><div class="pp-cap">${esc(title)}</div><div class="pp-desc">${lines}</div>`
         : `<div class="pp-pic">${icon('camera')}<span>${lines}</span></div><div class="pp-cap">${esc(title)}</div>`,
       form: `<div class="pp-head">${esc(title)}</div><div class="pp-lines">${lines}</div><div class="pp-stamp">心动<br>补习班</div>`,

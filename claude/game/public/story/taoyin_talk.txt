@@ -6,7 +6,7 @@
 # taoyin_talk 陪小桃
 
 ## tt_1 下午茶
-@bgm daily
+@bgm taoyin
 @show 桃音:ghost center
 【下午三点。婚介所里没有客人。男主泡了一杯茶，把手机立在杯子旁边】
 @motion 桃音 sway
@@ -31,7 +31,7 @@
 @return
 
 ## tt_2 爱神课本
-@bgm cute
+@bgm taoyin
 @show 桃音:ghost center
 @sfx paper
 【小桃在屏幕里翻一本很厚的书。封面上写着《恋爱理论・初级》】
@@ -62,7 +62,7 @@
 
 ## tt_3 雨的触感
 @bg agency
-@bgm night
+@bgm taoyin_night
 @particles rain
 @sfx rain
 @show 桃音:ghost center
@@ -96,7 +96,7 @@
 @return
 
 ## tt_4 小桃的问题
-@bgm tender
+@bgm taoyin_tender
 @show 桃音:ghost center
 桃音（手机）：老板，我问你一个问题，你要认真回答哦。
 桃音（手机）：……人类第一次喜欢一个人，是什么感觉？
@@ -125,7 +125,7 @@
 
 ## tt_5 充电
 @bg room night
-@bgm night
+@bgm taoyin_night
 @show 桃音:ghost center
 【晚上。男主把充电线插上，手机放在床头，屏幕调到最暗】
 @sfx chime
@@ -156,7 +156,7 @@
 
 ## tt_6 下班后的布丁
 @bg agency night
-@bgm night
+@bgm taoyin_night
 @show 桃音:ghost center
 【打烊以后。男主坐在前台，撕开一个便利店的焦糖布丁】
 桃音（手机）：下班啦！今天也辛苦了，老板！
@@ -184,7 +184,7 @@
 
 ## tt_7 奶奶的事
 @bg agency_desk
-@bgm tender
+@bgm taoyin_tender
 @show 桃音:ghost center
 @sfx paper
 【前台的抽屉里，有一沓奶奶留下的会员登记表】
@@ -211,7 +211,7 @@
 @return
 
 ## tt_8 夸奖实验
-@bgm cute
+@bgm taoyin
 @show 桃音:ghost center
 @emote 桃音 idea
 桃音（手机）：老板，配合我做一个实验！
