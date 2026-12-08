@@ -104,8 +104,8 @@ const NEED_TEXT = {
   affinity: (a, b) => `${a}和${b}互相有好感了，但还没到「非你不可」。多创造点见面的机会吧！`,
   spark: (a, b) => `${a}和${b}聊得挺好，就是差一点心跳。下次他们约会求助的时候，出对主意！`,
   fake: (a, b) => `${a}和${b}之间的心动……有一部分是错觉哦！吓一跳不等于喜欢。`,
-  growth_a: (a, b) => `${a}自己心里那个结还没松。光见面没用，等${a}来找你的时候，好好听听。`,
-  growth_b: (a, b) => `${b}自己心里那个结还没松。光见面没用，等${b}来找你的时候，好好听听。`,
+  growth_a: (a, b) => `${a}和${b}就差${a}心里那个结了。光见面没用——约谈${a}，把话说到结上！`,
+  growth_b: (a, b) => `${a}和${b}就差${b}心里那个结了。光见面没用——约谈${b}，把话说到结上！`,
   ready: (a, b) => `${a}和${b}……我有预感，就快了！`,
 };
 const MORNING = ['老板早！今天也是撮合的好天气！', '早上好！本爱神已经充好电了！', '老板，你的领带歪了。……骗你的，你没系领带。', '今天也要努力营业！为了七夕！为了布丁！', '早！我昨晚梦见红线了。全是粉色的！'];
@@ -118,10 +118,15 @@ function briefing(s) {
   }
   return out;
 }
-async function visitTitle(id) {
+async function visitInfo(id) {
   const { nodes, idx } = await loadFile('visits');
   const k = idx[`v_${id}_${G.sim.members[id].arc + 1}`];
-  return k != null ? nodes[k].title : '想和老板聊聊';
+  if (k == null) return { title: '想和老板聊聊', obst: S.mainKnot(G.sim, id) };
+  // 这段来访要疏导的是哪条心结：顺着节点往下找第一个 @advise（可能在 @if 里）
+  let i = k, obst = null;
+  const find = list => { for (const x of list || []) { if (obst != null) return; if (x.op === 'advise') { obst = +(x.args.split('|')[0].trim().split(/\s+/)[1]) || 0; return; } for (const key of ['body', 'then', 'else', 'a', 'b']) if (Array.isArray(x[key])) find(x[key]); } };
+  for (; i < nodes.length && obst == null && (i === k || nodes[i].op !== 'scene'); i++) find([nodes[i]]);
+  return { title: nodes[k].title, obst: obst ?? S.mainKnot(G.sim, id) };
 }
 const hearts = s => Array.from({ length: T.goal }, (_, i) => FX.lockSvg(i < S.lockCount(s))).join('');
 
@@ -130,7 +135,7 @@ async function dayScreen() {
   G.view.time = ''; cleanStage(); U.setBg('agency'); mood('daily'); refreshHud(); refreshToolbar();
   save(0);
   const vis = S.visitors(s);
-  const titles = {}; for (const id of vis) titles[id] = await visitTitle(id);
+  const vinfo = {}; for (const id of vis) vinfo[id] = await visitInfo(id);
   const brief = briefing(s).slice(0, 2);
   return new Promise(resolve => {
     const draw = () => {
@@ -138,10 +143,11 @@ async function dayScreen() {
       const toNext = nx ? BIZ_DAYS.filter(e => S.keyToDay(e.date) >= s.day && S.keyToDay(e.date) < S.keyToDay(nx.date)).length : 0;
       const nAvail = MEMBER_IDS.filter(id => S.available(s, id)).length;
       const vcard = id => {
-        const done = (s.visit?.done || []).includes(id);
+        const done = (s.visit?.done || []).includes(id), m = s.members[id], oi = vinfo[id].obst, v = m.obst[oi];
         return `<button class="visit ${done ? 'done' : ''}" data-a="visit" data-id="${id}" ${done ? 'disabled' : ''} style="--c:${CAST[id].color}">
           ${U.bust(id)}<div class="v-body"><div class="v-name">${N(id)}<small>${done ? '聊过了' : '来访'}</small></div>
-          <div class="v-title">「${esc(titles[id])}」</div></div></button>`;
+          <div class="v-title">「${esc(vinfo[id].title)}」</div>
+          <div class="v-knot s${S.knotState(v)}">${icon('knot')}<span class="kn-bar"><i style="width:${v}%"></i><u style="left:${T.confess.growth}%"></u></span><small>心结${S.KNOT[S.knotState(v)]}</small></div></div></button>`;
       };
       const cw = S.chanceWhy(s), ult = s.ult || 0, uOn = !!s.unlock?.courage;
       const el = U.sheet(`
@@ -157,11 +163,11 @@ async function dayScreen() {
           </div>
         </header>
         <div class="tao-say">${U.avatar('taoyin')}<div class="bubble">${brief.map(esc).join('<br>')}</div></div>
-        ${vis.length ? `<h4 class="biz-h">今日来访<small>有人带着心事来了・倾听不花行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
+        ${vis.length ? `<h4 class="biz-h">今日来访<small>带着心结来的・疏导不花行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
         <h4 class="biz-h">营业<small>还剩 ${s.ap} 次行动</small><button class="biz-end ${s.ap ? '' : 'go'}" data-a="end">${s.ap ? '提前打烊' : '打烊'}${icon('moon')}</button></h4>
         <div class="acts">
           <button class="act a-contact" data-a="contact" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('phone')}</i><b>会员联络</b><small>问近况・鼓励邀约</small></button>
-          <button class="act a-consult" data-a="consult" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('cup')}</i><b>约谈会员</b><small>听心事・探口风</small></button>
+          <button class="act a-consult" data-a="consult" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('cup')}</i><b>约谈会员</b><small>疏导心结・探口风</small></button>
           <button class="act a-group" data-a="group" ${s.ap < 2 || nAvail < 4 ? 'disabled' : ''}><i>${icon('group')}</i><b>集体活动</b><small>${nAvail < 4 ? '会员满 4 位开放' : '2 行动・大家一起'}</small></button>
           <button class="act a-tao" data-a="taoyin" ${s.ap < 1 ? 'disabled' : ''}><i>${icon('pudding')}</i><b>陪小桃</b><small>羁绊 ${s.bond}・神力 +2</small></button>
         </div>
@@ -524,7 +530,7 @@ const GROUPS = [
   { id: 'g01', name: '档案照大会', bg: 'agency_rest', venue: 'gallery' }, { id: 'g02', name: '理想约会评选', bg: 'agency_rest', venue: 'cafe' },
   { id: 'g03', name: '漫画读书会', bg: 'agency_rest', venue: 'cafe' }, { id: 'g04', name: '桌游大会', bg: 'boardgame', venue: 'boardgame' },
   { id: 'g05', name: '交换礼物', bg: 'agency_rest', venue: 'dessert' }, { id: 'g06', name: '雨天滞留', bg: 'agency_rest', venue: 'konbini', fx: 'rain' },
-  { id: 'g07', name: '婚介所临时帮工', bg: 'agency', venue: 'park' }, { id: 'g08', name: '恋爱经验分享', bg: 'agency_rest', venue: 'cafe' },
+  { id: 'g07', name: '店里临时帮工', bg: 'agency', venue: 'park' }, { id: 'g08', name: '恋爱经验分享', bg: 'agency_rest', venue: 'cafe' },
 ];
 async function doGroup() {
   const s = G.sim, seen = (s.seen.groups ||= []);
@@ -587,18 +593,12 @@ async function useSkill(k) {
   if (k === 'bless') { U.toast('心动祝福在「咨询」里用：这一次，对方会更认真地听'); return; }
   if (k === 'perceive') {
     if (s.power < T.skill.perceive) { U.toast('神力不够了'); return; }
-    const ids = await pickMembers({ title: '看清谁？', sub: '感知ta现在在意谁、吃哪一套。看到的是倾向，不是全部', kicker: icon('eye') + '红线透视' });
+    const ids = await pickMembers({ title: '看清谁？', sub: '看ta的红线朝着谁、心里打着什么结、吃哪一套', kicker: icon('eye') + '红线透视' });
     if (!ids) return;
     const id = ids[0];
-    const r = S.perceive(s, id);
-    refreshHud();
-    cleanStage(); U.setBg('agency'); U.showSprite(id, '', 'l2'); U.showSprite('taoyin', 'ghost', 'r2');
-    await FX.skillCutin({ name: '红线透视', sub: 'RED THREAD SIGHT', face, tone: 'pink', fast: U.UI.fast });
-    FX.particles('sparkle');
-    const p = S.bestPartner(s, id), lv = p ? S.feelingLevel(s, id, p) : 'low';
-    if (p && lv !== 'low') { know(id, p); await taoSay(`${N(id)}的红线，现在${lv === 'high' ? '明显朝着' : '有一点点偏向'}${N(p)}。${lv === 'high' ? '这不是我猜的，是看见的！' : '还只是「在意」，别当成定论哦。'}`, 'r2'); }
-    else await taoSay(`${N(id)}的红线还垂着，没有朝向谁。`, 'r2');
-    await U.say('红线透视・' + N(id), perceiveText(id, r), { kind: 'stage' });
+    cleanStage(); U.setBg('agency'); U.showSprite(id, '', 'center');
+    await U.sightUse(id);                      // 过场 → 透视子画面（红线朝向／心结／新看见的喜好）
+    refreshHud(); cleanStage();
     return;
   }
   if (k === 'chance') {
@@ -721,7 +721,7 @@ function redLineMap() {
         info = `<div class="rl-info"><b>${N(focus)}</b> <small>${CAST[focus].type}・信任 ${m.trust}</small>
           <div>${tastes}</div>
           <div class="muted">喜欢的地方：${rv.like ? likedVenues(focus).map(k => VENUES[k].name).join('、') : '还不知道'}</div>
-          <div class="kg"><span>心结</span><div class="bar"><i style="width:${Math.min(100, g / T.confess.growth * 100)}%"></i></div><small>${g >= T.confess.growth ? '解开了' : m.arc >= 3 ? '还差一点' : m.arc >= 2 ? '松动中' : '还没说完'}</small></div>
+          ${U.knotStrip(focus, S.mainKnot(s, focus), { who: false })}
           <button class="skill-chip k-perceive" data-a="perceive" ${s.power >= T.skill.perceive ? '' : 'disabled'}>${icon('eye')}<span>红线透视<small>神力 ${T.skill.perceive}</small></span></button></div>`;
       }
       const el = U.sheet(`<div class="sh-head"><span class="sh-kicker">${icon('thread')}红线图</span><b>小桃看见的红线</b></div>
@@ -730,7 +730,7 @@ function redLineMap() {
       el.onclick = async e => {
         const n = e.target.closest('[data-id]'); if (n) { focus = focus === n.dataset.id ? null : n.dataset.id; return draw(); }
         const p = e.target.closest('[data-a="perceive"]');
-        if (p && !p.disabled) { const r = S.perceive(s, focus); sfx('magic'); refreshHud(); U.toast(perceiveText(focus, r).slice(0, 44)); return draw(); }
+        if (p && !p.disabled) { await U.sightUse(focus); refreshHud(); return draw(); }
         if (e.target.closest('[data-x]')) { U.closeSheet(); resolve(); }
       };
     };

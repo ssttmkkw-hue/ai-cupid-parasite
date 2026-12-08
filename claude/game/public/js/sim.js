@@ -416,7 +416,7 @@ export function invite(s, from, to, force = false) {
 }
 
 // ───────── 关系阶段（V0.8：相遇 → 在意 → 障碍 → 尝试 → 确认） ─────────
-export const STAGES = ['相遇', '在意', '障碍', '尝试', '确认', '交往中'];
+export const STAGES = ['相遇', '在意', '心结', '尝试', '确认', '交往中'];
 export function pairStage(s, a, b) {
   if (s.couples.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a))) return 5;
   const ra = R(s, a, b), rb = R(s, b, a), C = TUNING.confess, G2 = TUNING.stage;
@@ -427,6 +427,14 @@ export function pairStage(s, a, b) {
   return 0;
 }
 // 阶段 2 时卡着的是谁（关键障碍松得少的那位）
+// 心结（障碍）的四个状态。松动到告白线（confess.growth）＝「松开了」：够ta迈出那一步；满 100＝「解开了」
+export const KNOT = ['系得很紧', '有点松了', '松开了', '解开了'];
+export const knotState = v => v >= 100 ? 3 : v >= TUNING.confess.growth ? 2 : v > 0 ? 1 : 0;
+// 这位会员眼下最该疏导的心结：关键障碍里最紧的那条
+export function mainKnot(s, id) {
+  const m = s.members[id], keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
+  return keys.sort((x, y) => m.obst[x] - m.obst[y])[0] ?? 0;
+}
 export const stuckOne = (s, a, b) => keyGrowth(s, a) <= keyGrowth(s, b) ? a : b;
 
 // ───────── 爱神勇气（大招）：按这一对现在的阶段，推一个「决定性的行动」 ─────────

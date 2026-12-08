@@ -2,7 +2,9 @@
 // 第二期重做：背景淡入淡出、立绘进出场、打字机（标点停顿＋角色音）、AUTO / SKIP / 隐藏界面、文字卡、CG 鉴赏记录
 import { CAST } from './cast.js';
 import { G, logLine } from './state.js';
-import { eventToday, dayToDate } from './sim.js';
+import { eventToday, dayToDate, KNOT, knotState, TUNING, spend, bless as blessOn, perceive, bestPartner, feelingLevel, mainKnot, coupleKey } from './sim.js';
+import { TACTICS, TASTE_WHY, likedVenues } from './tactics.js';
+import { VENUES } from './cast.js';
 import { SET, markSeen } from './settings.js';
 import { sfx, blip, bgm } from './audio.js';
 import { particles } from './fx.js';
@@ -356,7 +358,7 @@ const CG = {
   '第一次人形': { img: C('first_human') },
   '第一次人形・便利店': { img: C('first_human_konbini') },
   '最大的布丁，加焦糖': { img: C('pudding') },
-  '奶奶的信': { img: C('grandma_letter'), text: '谢谢你照顾这家婚介所，\n也谢谢你照顾\n那个不懂恋爱的小爱神。', at: [57, 52], w: 52, rot: -5 },
+  '奶奶的信': { img: C('grandma_letter'), text: '谢谢你照顾这家小店，\n也谢谢你照顾\n那个不懂恋爱的小爱神。', at: [57, 52], w: 52, rot: -5 },
   '第零次告白': { img: C('zeroth_confession') },
   // 第二期
   '不用变回去了': { img: C('stay_human') },
@@ -464,6 +466,7 @@ export function chatOverlay(opts) {
     const wrap = document.createElement('div');
     wrap.className = 'chat-overlay';
     wrap.innerHTML = `<div class="co-head"><span>${esc(opts.title)}</span><span class="co-left"></span></div>
+      <div class="co-knot"></div>
       <div class="co-body"><div class="msgs"></div></div>
       <div class="co-foot"><div class="quick"></div><div class="input-row"><input maxlength="80" placeholder="输入你想说的话……"><button class="btn primary small">发送</button></div>
       <div class="row spread co-end-row"><span class="muted co-hint"></span><button class="btn small co-end">结束对话</button></div></div>`;
@@ -473,6 +476,7 @@ export function chatOverlay(opts) {
     let left = opts.rounds ?? 99, busy = false;
     const upd = () => {
       wrap.querySelector('.co-left').textContent = opts.rounds ? `还能说 ${left} 句` : '';
+      wrap.querySelector('.co-knot').innerHTML = opts.head ? opts.head() : '';
       if (left <= 0) { input.disabled = send.disabled = true; wrap.querySelector('.co-hint').textContent = '对话到这里啦'; }
     };
     const add = (from, text) => {
@@ -528,23 +532,110 @@ export function bust(id, form = '') {
   const art = id === 'taoyin' ? c.art.q : (c['art_' + form] || c.art);
   return `<div class="bust" style="--c:${c.color};background-image:url(${art})"></div>`;
 }
-// 咨询框（V0.9）：三个写好的建议（乱序）＋自由输入＋交给他自己。日常神术嵌在框里：红线透视（✦1，这次咨询一次，小桃念线索）、心动祝福（✦2，这次咨询更听得进去）
+// ───────── 心结（障碍）的可视化 ─────────
+// 心结条：绳结＋名字（没看清＝？？？）＋松动进度（告白线有一道刻度）＋状态。name:true＝强制显示名字；from＝进度条从旧值起（给动画用）
+export function knotStrip(id, i, { name = null, from = null, who = true } = {}) {
+  const m = G.sim.members[id], c = CAST[id], o = c.obstacles[i], v = m.obst[i], st = knotState(v);
+  const known = name ?? m.revealed.obst.includes(i);
+  return `<div class="knot s${st}" style="--c:${c.color}"><i class="kn-ic">${icon('knot')}</i>
+    <div class="kn-main"><div class="kn-name"><small>${who ? esc(c.name) + '的' : ''}心结${o.key ? '・关键' : ''}</small><b>${known ? esc(o.t) : '？？？<u>还没看清</u>'}</b></div>
+    <div class="kn-bar"><i style="width:${from ?? v}%"></i><u style="left:${TUNING.confess.growth}%"></u></div></div><em>${KNOT[st]}</em></div>`;
+}
+// 疏导结果：心结条从旧值涨到新值。不挡操作、自己收；松过告白线的那一下多停一会儿
+export function knotResult({ id, obst, from, to, grade, blessed = false }) {
+  if (UI.fast) return;
+  const s0 = knotState(from), s1 = knotState(to), up = s1 > s0 && s1 >= 2;
+  const head = { good: '说中了', half: '沾到边了', bad: '没说到点上', skip: '交给ta自己想' }[grade] || '';
+  document.querySelector('.knot-fx')?.remove();
+  const el = document.createElement('div');
+  el.className = `knot-fx g-${grade}${up ? ' up' : ''}`;
+  el.innerHTML = `<div class="kf-head"><b>${icon(grade === 'bad' ? 'close' : grade === 'skip' ? 'next' : 'check')}${head}</b>${to > from ? `<span>心结松动 <em>+${to - from}</em>${blessed ? '・心动祝福' : ''}</span>` : '<span>心结没动。不过，记住了ta的反应</span>'}</div>
+    ${knotStrip(id, obst, { name: true, from })}
+    ${up ? `<div class="kf-up">${icon('bless')}${s1 === 3 ? '这个结，解开了' : '这个结松开了。够ta自己迈出一步'}</div>` : ''}`;
+  $('#stage').appendChild(el);
+  setTimeout(() => { const b = el.querySelector('.kn-bar i'); if (b) b.style.width = to + '%'; }, 380);
+  if (up) setTimeout(() => sfx('success'), 700);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }, up ? 3600 : 2700);
+}
+// 红线透视的子画面：会员半身＋胸口一条打着结的红线，下面一条条列出「看见的东西」。点「看清了」收起
+// thread：红线朝向；knots：要亮出来的心结序号；clue：小桃的解读；finds：[{ icon, label, text }]；cut：会让红线绷紧的那句话
+export function sightPanel({ id, thread = '', knots = [], clue = '', finds = [], cut = '' }) {
+  if (UI.fast) return Promise.resolve();
+  const autoWas = UI.auto; if (autoWas) setAuto(false);
+  const c = CAST[id];
+  return new Promise(res => {
+    const el = document.createElement('div');
+    el.className = 'sight'; el.style.setProperty('--c', c.color);
+    let k = 0; const d = () => `style="--d:${(0.55 + 0.22 * k++).toFixed(2)}s"`;
+    el.innerHTML = `<div class="sg-top"><small>RED THREAD SIGHT</small><b>${icon('eye')}红线透视</b></div>
+      <div class="sg-view"><div class="sg-art" style="background-image:url(${c.art})"></div>
+        <svg class="sg-thread" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M-2 24C12 15 26 29 40 21c4-2.500 8-9 13-5.500 4.500 3.200-.500 10-5 6.500-4-3.200 3-9.500 9-4.500 11 9 26-6 45 2"/></svg>
+        <i class="sg-knot"></i><div class="sg-scan"></div><div class="sg-name">${esc(c.name)}<small>${esc(c.type || '')}</small></div></div>
+      <div class="sg-panel">
+        ${thread ? `<div class="sg-row" ${d()}><i>${icon('thread')}</i><div><small>红线</small>${esc(thread)}</div></div>` : ''}
+        ${knots.map(i => `<div class="sg-k" ${d()}>${knotStrip(id, i, { name: true, who: false })}</div>`).join('')}
+        ${clue ? `<div class="tao-say sg-tao" ${d()}><div class="avatar face" style="background-image:url(${CAST.taoyin.art.q})"></div><div class="bubble">${esc(clue)}</div></div>` : ''}
+        ${finds.map(f => `<div class="sg-row new" ${d()}><i>${icon(f.icon || 'star')}</i><div><small>${esc(f.label)}</small>${esc(f.text)}</div></div>`).join('')}
+        ${cut ? `<div class="sg-row cut" ${d()}><i>${icon('close')}</i><div><small>这句话，会让红线绷紧</small>${esc(cut)}</div></div>` : ''}
+        <button class="btn primary sg-ok" ${d()}>看清了</button>
+      </div>`;
+    $('#stage').appendChild(el);
+    sfx('magic');
+    const t0 = performance.now();
+    el.onclick = e => {
+      e.stopPropagation();
+      if (!e.target.closest('.sg-ok') && performance.now() - t0 < 1600) return;
+      if (!e.target.closest('.sg-ok') && e.target.closest('.sg-panel')) return;
+      sfx('click'); el.classList.add('out'); setTimeout(() => { el.remove(); if (autoWas) setAuto(true); res(); }, 260);
+    };
+  });
+}
+
+// 用一次红线透视（营业画面的神术／红线图／剧本 @perceive 共用）：扣神力 → 过场 → 透视子画面。
+// 每次都能看见三样：红线朝向、ta 眼下最紧的心结（顺便记进档案）、一条新的喜好
+export async function sightUse(id, { free = false } = {}) {
+  const s = G.sim, m = s.members[id], c = CAST[id];
+  const r = perceive(s, id, free);
+  if (!r.ok) { toast('神力不够了'); return r; }
+  const p = bestPartner(s, id), lv = p ? feelingLevel(s, id, p) : 'low';
+  if (p && lv !== 'low') { const k = coupleKey(id, p), l = (G.flags.known_pairs || '').split(',').filter(Boolean); if (!l.includes(k)) { l.push(k); G.flags.known_pairs = l.join(','); } }
+  const thread = p && lv !== 'low' ? `${lv === 'high' ? '明显朝着' : '有一点点偏向'}${CAST[p].name}。${lv === 'high' ? '这不是猜的，是看见的。' : '还只是「在意」，别当成定论。'}` : '还垂着，没有朝向谁。';
+  const k = mainKnot(s, id);
+  if (!m.revealed.obst.includes(k)) m.revealed.obst.push(k);
+  const T = r.tactic && TACTICS[r.tactic], finds = [];
+  if (r.kind === 'love') finds.push({ icon: 'heart', label: `新看见・吃这一套「${T.name}」`, text: TASTE_WHY[id].love });
+  else if (r.kind === 'mine') finds.push({ icon: 'bolt', label: `新看见・别这样「${T.name}」`, text: TASTE_WHY[id].mine });
+  else if (r.kind === 'like') finds.push({ icon: 'home', label: '新看见・喜欢去的地方', text: likedVenues(id).map(v => VENUES[v].name).join('、') });
+  else if (r.kind === 'rule') finds.push({ icon: 'star', label: '新看见・小脾气', text: r.text });
+  else if (r.kind === 'obst') finds.push({ icon: 'knot', label: '新看见・另一个心结', text: r.text });
+  const st = knotState(m.obst[k]);
+  const clue = st >= 2 ? `这个结已经${KNOT[st]}啦。剩下的，看ta自己敢不敢。` : `这个结还${KNOT[st]}。约谈的时候往这儿说，比如：「${c.obstacles[k].a}」`;
+  const { skillCutin } = await import('./fx.js');
+  const { refreshHud } = await import('./hud.js'); refreshHud();
+  await skillCutin({ name: '红线透视', sub: 'RED THREAD SIGHT', face: CAST.taoyin.art.q, tone: 'pink', fast: UI.fast });
+  await sightPanel({ id, thread, knots: [k], clue, finds });
+  return r;
+}
+
+// 咨询框（V0.9）：三个写好的建议（乱序）＋自由输入＋交给他自己。顶上是这次要疏导的心结。
+// 日常神术嵌在框里：红线透视（✦1：打开透视子画面，看清心结、听小桃解读，并排掉最糟的一句）、心动祝福（✦2，这次咨询更听得进去）
 // 返回 { kind:'opt', i } / { kind:'free', text } / { kind:'skip' }
-export function adviceBox({ title, who, options, blessed, clue = '' }) {
+export function adviceBox({ title, who, obst = null, options, blessed, clue = '' }) {
   const autoWas = UI.auto; if (autoWas) setAuto(false);
   const fin = (res, v) => { closeSheet(); if (autoWas) setAuto(true); res(v); };
   return new Promise(res => {
     let seen = false;
-    const s = G.sim;
-    const draw = async () => {
-      const S = await import('./sim.js');
-      const T = S.TUNING, can = k => s.power >= T.skill[k];
-      const el = sheet(`<div class="sh-head"><span class="sh-kicker">${icon('cup')}咨询</span><b>${esc(title)}</b></div>
+    const s = G.sim, m = s.members[who], T = TUNING;
+    const worst = options.findIndex(o => o.grade === 'bad');
+    const can = k => s.power >= T.skill[k];
+    const draw = () => {
+      const el = sheet(`<div class="sh-head"><span class="sh-kicker">${icon('cup')}咨询・疏导心结</span><b>${esc(title)}</b></div>
+        ${obst != null ? knotStrip(who, obst) : ''}
         ${seen ? `<div class="tao-say clue"><div class="avatar face" style="background-image:url(${CAST.taoyin.art.q})"></div><div class="bubble"><small>${icon('eye')}红线透视</small>${esc(clue)}</div></div>` : ''}
-        <div class="adv-opts">${options.map((o, i) => `<button class="adv-opt" data-i="${i}" style="--i:${i}"><i>${'ABC'[i] || ''}</i><span>${esc(o.text)}</span></button>`).join('')}</div>
+        <div class="adv-opts">${options.map((o, i) => `<button class="adv-opt ${seen && i === worst ? 'cut' : ''}" data-i="${i}" style="--i:${i}"><i>${'ABC'[i] || ''}</i><span>${esc(o.text)}${seen && i === worst ? '<small>红线会绷紧</small>' : ''}</span></button>`).join('')}</div>
         <div class="input-row"><input maxlength="60" placeholder="或者，用自己的话说……"><button class="btn primary small adv-send">说</button></div>
         <div class="sh-foot">
-          <button class="skill-chip k-perceive ${seen ? 'on' : ''}" data-k="perceive" ${seen || !can('perceive') || !clue ? 'disabled' : ''}>${icon('eye')}<span>红线透视<small>${seen ? '已感知' : `神力 ${T.skill.perceive}`}</small></span></button>
+          <button class="skill-chip k-perceive ${seen ? 'on' : ''}" data-k="perceive" ${seen || !can('perceive') || !clue ? 'disabled' : ''}>${icon('eye')}<span>红线透视<small>${seen ? '已看清' : `神力 ${T.skill.perceive}`}</small></span></button>
           <button class="skill-chip k-bless ${blessed() ? 'on' : ''}" data-k="bless" ${blessed() || !can('bless') ? 'disabled' : ''}>${icon('bless')}<span>心动祝福<small>${blessed() ? '生效中' : `神力 ${T.skill.bless}`}</small></span></button>
           <button class="btn small ghost-btn" data-k="skip">交给${esc(CAST[who]?.name || 'ta')}自己${icon('next')}</button>
         </div>`, 'advice');
@@ -558,9 +649,17 @@ export function adviceBox({ title, who, options, blessed, clue = '' }) {
         const k = b.dataset.k;
         if (k === 'skip') return fin(res, { kind: 'skip' });
         const { skillCutin } = await import('./fx.js');
-        if (k === 'perceive' && S.spend(s, 'perceive')) { seen = true; s.members[who].perceived = (s.members[who].perceived || 0) + 1; await skillCutin({ name: '红线透视', sub: 'RED THREAD SIGHT', face: CAST.taoyin.art.q, tone: 'pink' }); }
-        if (k === 'bless' && S.bless(s, who).ok) { await skillCutin({ name: '心动祝福', sub: 'HEART BLESSING', face: CAST.taoyin.art.q, tone: 'gold' }); toast(`心动祝福：${CAST[who].name}这次会认真听`); }
-        const { refreshHud } = await import('./hud.js'); refreshHud();
+        const { refreshHud } = await import('./hud.js');
+        if (k === 'perceive' && spend(s, 'perceive')) {
+          seen = true; m.perceived = (m.perceived || 0) + 1;
+          if (obst != null && !m.revealed.obst.includes(obst)) m.revealed.obst.push(obst);
+          refreshHud();
+          el.classList.add('hold');
+          await skillCutin({ name: '红线透视', sub: 'RED THREAD SIGHT', face: CAST.taoyin.art.q, tone: 'pink' });
+          await sightPanel({ id: who, knots: obst != null ? [obst] : [], clue, cut: worst >= 0 ? options[worst].text : '' });
+        }
+        if (k === 'bless' && blessOn(s, who).ok) { await skillCutin({ name: '心动祝福', sub: 'HEART BLESSING', face: CAST.taoyin.art.q, tone: 'gold' }); toast(`心动祝福：${CAST[who].name}这次会认真听`); }
+        refreshHud();
         draw();
       };
     };

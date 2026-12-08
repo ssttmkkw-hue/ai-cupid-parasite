@@ -211,7 +211,7 @@ async function exec(n) {
     case 'free': return n.options ? freeBlock(n, a) : freeNode(a);
     case 'advise': return adviseNode(n, a);
     case 'consult': return consultNode(a);
-    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); const r = S.perceive(G.sim, id, !!free); refreshHud(); const { perceiveText } = await import('./tactics.js'); await U.say('红线透视・' + CAST[id].name, perceiveText(id, r), { kind: 'stage' }); return null; }
+    case 'perceive': { const [nm, free] = a.split(/\s+/); U.hideDialog(); await U.sightUse(idOf(nm), { free: !!free }); refreshHud(); return null; }
     case 'milestone': {          // @milestone 2 [soft]：这一章结束时至少几对（章节告白节点）
       const [n, soft] = a.split(/\s+/);
       const { milestone } = await import('./sandbox.js');
@@ -235,7 +235,7 @@ async function exec(n) {
       return null;
     }
     case 'taoyin_answer': return taoyinAnswerNode(a);
-    case 'moment': {             // @moment 标题|台词|人名：剧本里直接弹名场面卡（可存图分享）
+    case 'moment': {             // @moment 标题|台词|人名：剧本里直接弹名场面卡（点一下收起，自动记进相册）
       const [t, line, who] = a.split('|').map(x => sub((x || '').trim()));
       const { addMoment } = await import('./state.js'); const { showMoment } = await import('./share.js');
       const id = idOf(who) || 'taoyin';
@@ -442,7 +442,7 @@ async function adviseNode(n, a) {
   for (const o of opts) { const k = o.body.findIndex(x => x.op === 'skip'); if (k >= 0) { skipBody = o.body.slice(k + 1); o.body = o.body.slice(0, k); } }
   U.hideDialog();
   const pick = await U.adviceBox({
-    title: sub(topic.trim()) || `给${CAST[id].name}一点建议`, who: id,
+    title: sub(topic.trim()) || `给${CAST[id].name}一点建议`, who: id, obst,
     options: order.map(i => ({ text: sub(opts[i].text), grade: opts[i].grade })),
     blessed: () => s.blessed === id,
     clue: sub(clue.trim()) || `${CAST[id].name}心里卡着的，是「${CAST[id].obstacles[obst].t}」。`,
@@ -466,6 +466,7 @@ async function adviseNode(n, a) {
     grade = 'skip';
     if (skipBody) { const sig = await execList(skipBody); if (sig) return sig; }
   }
+  const was = s.members[id].obst[obst];
   const r = S.applyAdvice(s, id, obst, grade, G.vars.advPartner || null, said);
   G.flags.adv = r.grade;
   refreshHud();
@@ -473,8 +474,7 @@ async function adviseNode(n, a) {
     if (r.grade === 'good') { sfx('success'); FX.burst('heart', 50, 38, 16); U.expr(id, 'heart'); FX.emote(id, 'heart'); }
     else if (r.grade === 'bad') sfx('fail'); else sfx('chime');
   }
-  const tip = { good: `说中了「${CAST[id].obstacles[obst].t}」　心结松动 +${r.loosen}`, half: `说到点子边上了　心结松动 +${r.loosen}`, bad: '跑偏了……不过，记住了这个人的反应', skip: `交给${CAST[id].name}自己想　心结松动 +${r.loosen}` }[r.grade];
-  U.toast(tip + (r.blessed ? '（心动祝福）' : ''), r.grade);
+  U.knotResult({ id, obst, from: was, to: s.members[id].obst[obst], grade: r.grade, blessed: r.blessed });   // 疏导结果：心结条涨给玩家看（不挡操作）
   return null;
 }
 
@@ -536,19 +536,22 @@ async function consultNode(a) {
   return null;
 }
 export async function consultSession(id, rounds = 3) {
-  const c = CAST[id];
+  const c = CAST[id], m = G.sim.members[id];
   const blessed = G.sim.blessed === id;
   return U.chatOverlay({
     title: `约谈：${c.name}${blessed ? '（心动祝福中）' : ''}`, rounds,
     intro: [{ from: id, text: c.offline[0] }],
+    head: () => U.knotStrip(id, S.mainKnot(G.sim, id)),          // 顶上挂着ta眼下最紧的那条心结
     quick: () => consultChips(id),
     onSend: async (text, history) => {
       const r = await memberConsult(id, history, text);
+      const was = r.obstacle_hit >= 0 ? m.obst[r.obstacle_hit] : 0;
       const res = S.applyConsult(G.sim, id, r);
       refreshHud();
       let note = '';
-      if (r.obstacle_hit >= 0 && res.loosen > 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」 心结松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`;
+      if (r.obstacle_hit >= 0 && res.loosen > 0) { note = `说中了「${c.obstacles[r.obstacle_hit].t}」 心结松动 +${res.loosen}${res.blessed ? '（祝福生效）' : ''}`; U.knotResult({ id, obst: r.obstacle_hit, from: was, to: m.obst[r.obstacle_hit], grade: r.advice_quality >= 1 ? 'good' : 'half', blessed: res.blessed }); }
       else if (r.obstacle_hit >= 0) note = `说中了「${c.obstacles[r.obstacle_hit].t}」，但还没听进去`;
+      if (text === PROBE) { const k = S.mainKnot(G.sim, id); if (!m.revealed.obst.includes(k)) { m.revealed.obst.push(k); note += (note ? '　' : '') + `听出来了：${c.name}的心结是「${c.obstacles[k].t}」`; } }
       const extra = consultExtras(id, r);
       if (extra) note += (note ? '　' : '') + extra;
       if (r.offline) note += (note ? '　' : '') + '〔离线判定〕';
@@ -557,12 +560,13 @@ export async function consultSession(id, rounds = 3) {
   });
 }
 
-// 手机玩家的快捷句：点破一条已知障碍 / 探口风 / 传话（赌一把）
+// 快捷句：疏导眼下最紧的心结（没看清就先探一句，探完心结会亮出来）/ 探口风 / 传话（赌一把）
+const PROBE = '最近，是不是有什么事卡着你？';
 function consultChips(id) {
   const c = CAST[id], m = G.sim.members[id], out = [];
-  const known = m.revealed.obst.filter(i => c.obstacles[i].key).concat(m.revealed.obst).filter((v, i, a) => a.indexOf(v) === i);
-  const i0 = known.sort((x, y) => m.obst[x] - m.obst[y])[0];
-  if (i0 != null) out.push(c.obstacles[i0].a || `我觉得你有点「${c.obstacles[i0].t}」。`);   // 老板口吻的一句话，障碍名只在系统行和档案里
+  const k = S.mainKnot(G.sim, id);
+  if (!m.revealed.obst.includes(k)) out.push(PROBE);
+  else if (S.knotState(m.obst[k]) < 3) out.push(c.obstacles[k].a || `我觉得你有点「${c.obstacles[k].t}」。`);   // 老板口吻的一句话，心结名只在系统行和档案里
   else out.push('你理想的恋爱是什么样？');
   const p = S.bestPartner(G.sim, id);
   if (p) { out.push(`你觉得${CAST[p].name}怎么样？`); out.push(`${CAST[p].name}跟我说，挺在意你的。`); }
@@ -592,7 +596,7 @@ export function consultExtras(id, r) {
 async function askName() {
   U.hideDialog();
   const p = U.panel(`<div class="nm-box"><img class="nm-portrait" src="assets/player.webp" alt=""><header class="p-head" style="justify-content:center;text-align:center"><div><small>YOUR NAME</small><h2>你的名字</h2></div></header>
-    <p class="muted">三十岁，母胎单身，刚失业。<br>今天起，是一家婚介所的老板。</p>
+    <p class="muted">三十岁，母胎单身，刚失业。<br>今天起，要替别人的恋爱操心。</p>
     <div class="input-row"><input id="nm" maxlength="6" value="${U.esc(G.playerName)}"></div><button class="btn primary" id="nm-ok">就叫这个</button></div>`);
   await new Promise(res => {
     const ok = () => { const v = p.querySelector('#nm').value.trim(); if (v) G.playerName = v; sfx('select'); res(); };

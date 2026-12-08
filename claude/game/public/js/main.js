@@ -258,7 +258,7 @@ function applySettings() {
   FX.particles(SET.particles && G ? G.view.particles || 'off' : 'off');
 }
 // 鉴赏：CG（看过才亮）＋音乐
-const TRACKS = [['daily', '日常・婚介所的下午'], ['cute', '可爱・甜品店的招牌曲'], ['tender', '温柔・心动的距离'], ['night', '夜晚・打烊之后'], ['festive', '节日・街上的灯'], ['mystic', '神术・红线'], ];
+const TRACKS = [['daily', '日常・咨询室的下午'], ['cute', '可爱・甜品店的招牌曲'], ['tender', '温柔・心动的距离'], ['night', '夜晚・打烊之后'], ['festive', '节日・街上的灯'], ['mystic', '神术・红线'], ];
 function showGallery(tab = 'cg') {
   const seen = SEEN.cg || [], n = U.CG_LIST.filter(c => seen.includes(c.title)).length;
   const p = U.panel(`${U.phead('鉴赏', 'GALLERY')}

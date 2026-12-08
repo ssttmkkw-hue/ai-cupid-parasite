@@ -1,7 +1,7 @@
-// 手机：聊天 / 会员 / 姻缘 / 日程 / 相册 / 神术（随剧情解锁）
+// 手机：聊天 / 会员 / 红线 / 日程 / 相册 / 神术（随剧情解锁）
 import { CAST, MEMBER_IDS, MEN, WOMEN } from './cast.js';
 import { G, pushChat, DEBUG } from './state.js';
-import { $, esc, avatar } from './ui.js';
+import { $, esc, avatar, knotStrip } from './ui.js';
 import * as S from './sim.js';
 import { TACTICS, TASTE, likedVenues } from './tactics.js';
 import { VENUES } from './cast.js';
@@ -15,7 +15,7 @@ import { sfx } from './audio.js';
 
 let tab = 'chat';
 const TABS = [
-  ['chat', '聊天', 'phone', 'chat'], ['members', '会员', 'members', 'user'], ['lock', '姻缘', 'lock', 'thread'], ['cal', '日程', 'phone', 'cal'], ['album', '相册', 'phone', 'camera'], ['power', '神术', 'power', 'gem'],
+  ['chat', '聊天', 'phone', 'chat'], ['members', '会员', 'members', 'user'], ['lock', '红线', 'lock', 'thread'], ['cal', '日程', 'phone', 'cal'], ['album', '相册', 'phone', 'camera'], ['power', '神术', 'power', 'gem'],
 ];
 
 export function openPhone(t) {
@@ -36,7 +36,7 @@ export function closePhone() { $('#phone').classList.add('hidden'); refreshToolb
 function render() {
   $('#phone-tabs').innerHTML = TABS.filter(([, , need]) => G.unlocked[need]).map(([k, n, , ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${icon(ic)}${n}</button>`).join('');
   $('#phone-tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; sfx('click'); render(); } };
-  $('#phone-title').textContent = { chat: '聊天', members: '会员档案', lock: '姻缘', cal: '日程', album: '名场面相册', power: '桃音神术' }[tab];
+  $('#phone-title').textContent = { chat: '聊天', members: '会员档案', lock: '红线与心之锁', cal: '日程', album: '名场面相册', power: '桃音神术' }[tab];
   const body = $('#phone-body');
   body.innerHTML = ({ chat: chatList, members: memberList, lock: lockView, cal: calView, album: albumView, power: powerView }[tab])();
   body.scrollTop = 0;
@@ -79,16 +79,14 @@ function memberList() {
 }
 export function memberDetail(id) {
   const c = CAST[id], m = G.sim.members[id];
-  const ob = c.obstacles.map((o, i) => {
-    const known = m.revealed.obst.includes(i);
-    return `<div class="row spread"><span>${known ? esc(o.t) : '？？？'}${o.key && known ? ' <span class="tag">关键</span>' : ''}</span><span class="muted">${known ? m.obst[i] : ''}</span></div><div class="bar"><i style="width:${known ? m.obst[i] : 0}%"></i></div>`;
-  }).join('');
+  const order = c.obstacles.map((o, i) => i).sort((x, y) => (c.obstacles[y].key ? 1 : 0) - (c.obstacles[x].key ? 1 : 0));   // 关键心结排前面
+  const ob = order.map(i => knotStrip(id, i, { who: false })).join('');
   const rules = c.rules.filter(r => m.revealed.rules.includes(r.id)).map(r => `<li>${esc(r.text)}</li>`).join('') || '<li class="muted">还没有感知到。（对ta多用几次「红线透视」可以看到）</li>';
   return `<button class="btn small" data-back="1">${icon('back')}返回</button>
     <div class="card"><div class="row"><div style="width:18cqw;flex:none">${avatar(id)}</div><div><b style="font-size:4.4cqw">${esc(c.name)}</b><br><span class="muted">${c.age}岁・${esc(c.job)}・${esc(c.type)}</span></div></div>
     <p>「${esc(c.quote)}」</p><p class="muted">${esc(c.persona)}</p>
     <div class="row spread"><span>对你的信任</span><span class="muted">${m.trust}</span></div><div class="bar b3"><i style="width:${m.trust}%"></i></div></div>
-    <h3>复合恋爱障碍</h3><div class="card">${ob}<p class="muted">心里的结松开了，才迈得出告白那一步。来访和约谈时说中心结，它就会松动。</p></div>
+    <h3>心结</h3><div class="card knots">${ob}<p class="muted">两条「关键」心结松过刻度线，ta 才迈得出告白那一步。来访和约谈时把话说到结上，它就会松动；「红线透视」能直接看清。</p></div>
     <h3>心事</h3><div class="card">${arcHtml(id, m)}</div>
     <h3>心动点 / 雷点</h3><div class="card">${charmHtml(id, m)}</div>
     <h3>隐藏判定</h3><div class="card"><ul style="margin:0;padding-left:5cqw">${rules}</ul></div>
@@ -113,7 +111,7 @@ function arcHtml(id, m) {
   return `<div class="row spread"><span class="arc-dots">${[0, 1, 2].map(i => `<i class="${i < m.arc ? 'on' : ''}"></i>`).join('')}</span><span class="muted">${S.keyGrowth(G.sim, id) >= S.TUNING.confess.growth ? '心结解开了' : '心结还在'}</span></div><p class="muted" style="margin:.6cqw 0 0">${st}</p>`;
 }
 
-// ───────── 姻缘 ─────────
+// ───────── 红线（心之锁＋正在发展的关系） ─────────
 function lockView() {
   const s = G.sim, n = S.lockCount(s);
   const couples = s.couples.map(c => `<div class="card couple"><div class="cp">${avatar(c.a)}${icon('heart')}${avatar(c.b)}</div><b>${CAST[c.a].name} × ${CAST[c.b].name}</b><div class="muted">${S.dateLabel(c.day)}，${CAST[c.by].name}先开口</div></div>`).join('');
@@ -133,7 +131,7 @@ function lockView() {
   return `<div class="lock">${[0, 1, 2].map(i => lockSvg(i < n)).join('')}</div>
     <p style="text-align:center" class="muted">心之锁 ${n}/3${left > 0 ? `・距离七夕还有 ${left} 天` : ''}</p>
     ${couples}<h3>正在发展的关系</h3>${pairs.map(p => p.html).join('') || '<p class="muted">还看不出什么。联络会员、听他们说心事，这里会出现苗头。</p>'}
-    <p class="muted">阶段：相遇 → 在意 → 障碍 → 尝试 → 确认。喜欢不能被制造，只能被发现、被推一把。</p>
+    <p class="muted">阶段：相遇 → 在意 → 心结 → 尝试 → 确认。喜欢不能被制造，只能被发现、被推一把。</p>
     ${DEBUG ? `<p class="muted">告白条件（试验值）：双方好感 ≥ ${S.TUNING.confess.affinity}、心动 ≥ ${S.TUNING.confess.spark}，且双方关键障碍松动 ≥ ${S.TUNING.confess.growth}。</p>` : ''}`;
 }
 
