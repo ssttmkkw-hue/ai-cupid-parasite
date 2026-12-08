@@ -362,7 +362,7 @@ async function heartMoment(rep) {
   const followed = blessed ? 1 : S.whisperRoll(s, coached);
   U.setBg(v.name); U.clearSprites(); U.showSprite(rep.a, '', 'l2'); U.showSprite(rep.b, '', 'r2');
   await U.say('', moment, { kind: 'stage' });
-  let landed, offline = false, why = '';
+  let landed, offline = false, why = '', learned = null;
   if (choice.tactic) {
     const k = choice.tactic, tl = S.tacticLanded(listener, k);
     await U.say('', `（耳麦里，你对${N(coached)}说：「${TACTICS[k].icon}${TACTICS[k].name}——${TACTICS[k].desc}」）`, { kind: 'stage' });
@@ -374,7 +374,7 @@ async function heartMoment(rep) {
     else { await U.say(N(coached), pick(CAST[coached].offline), { id: coached }); landed = Math.random() < 0.25 ? 1 : 0; }
     U.showSprite(listener, landed > 0 ? 'shy' : landed < 0 ? 'reaction' : '', listener === rep.a ? 'l2' : 'r2');
     await U.say(N(listener), pick(REACT2[listener][landed]), { id: listener });
-    if (followed !== 0 && S.learnTaste(s, listener, k) && landed !== 0) U.toast(`记下了：${N(listener)} ${landed > 0 ? '💗' : '⚡'} ${TACTICS[k].name}`);
+    if (followed !== 0 && S.learnTaste(s, listener, k) && landed !== 0) { learned = { k, landed }; U.toast(`记下了：${N(listener)} ${landed > 0 ? '💗' : '⚡'} ${TACTICS[k].name}`); }
     why = followed === 0 ? `${N(coached)}没听你的，自由发挥了！` : landed > 0 ? `正中红心！${N(listener)}最吃这一套：${TASTE_WHY[listener].love}。` : landed < 0 ? `踩雷了……${TASTE_WHY[listener].mine}。` : followed === 2 ? `${N(coached)}太紧张，说走样了……信任再高一点就好了。` : `嗯……${N(listener)}觉得还行，不好不坏。`;
   } else {
     await U.say('', `（耳麦里，你对${N(coached)}说：「${choice.text}」）`, { kind: 'stage' });
@@ -391,7 +391,7 @@ async function heartMoment(rep) {
     const mo = addMoment({ kind: 'whisper', title: `${N(coached)} × ${N(listener)}・${v.name}`, line: choice.tactic ? DO_LINES[coached][choice.tactic].replace(/\{B\}/g, N(listener)).replace(/^【|】$/g, '') : choice.text, by: N(coached), a: coached, b: listener });
     if (mo) await showMoment(mo);
   }
-  return { coached, listener, tactic: choice.tactic, text: choice.text || TACTICS[choice.tactic]?.name, followed, ...res, offline, blessed };
+  return { coached, listener, tactic: choice.tactic, text: choice.text || TACTICS[choice.tactic]?.name, followed, ...res, offline, blessed, learnedTaste: learned };
 }
 
 const heartRow = (n, icon = '♥') => n > 0 ? icon.repeat(Math.min(5, Math.ceil(n / 3))) : n < 0 ? '↓' : '—';
@@ -404,6 +404,7 @@ async function dateReport(rep) {
     <div class="report">${side(rep.a, rep.b)}${side(rep.b, rep.a)}</div>
     ${rep.mishap ? `<p class="rp-note">🌧 小意外：${esc(rep.mishap)}（一起狼狈，反而更亲近）</p>` : ''}
     ${w ? `<p class="rp-note">🎧 ${N(w.coached)}${w.tactic ? `用了「${TACTICS[w.tactic].icon}${TACTICS[w.tactic].name}」` : `照你说的「${esc(w.text)}」`}${{ 1: '', 2: '（走样了）', 0: '（没照做）' }[w.followed]} → ${N(w.listener)} ${{ 1: '💗 心动', 0: '还行', '-1': '⚡ 踩雷' }[w.landed]}${w.blessed ? '・✨祝福' : ''}</p>` : ''}
+    ${w && w.learnedTaste ? `<p class="rp-note learn">📒 记下了：${N(w.listener)}${w.learnedTaste.landed > 0 ? '<b>吃</b>' : '<b>怕</b>'}「${TACTICS[w.learnedTaste.k].icon}${TACTICS[w.learnedTaste.k].name}」这一招<small>（以后的招式卡上会直接标出来）</small></p>` : ''}
     ${(rep.lies || []).map(l => l.kind === 'true' ? `<p class="rp-note">💌 弄假成真：你传的那句「${N(l.about)}喜欢你」，现在是真的了！</p>` : `<p class="rp-note gray">💦 露馅了：${N(l.to)}发现${N(l.about)}根本没那个意思……</p>`).join('')}
     ${known.length ? `<p class="rp-note">🔍 ${known.map(n => `${N(n.who)}：${esc(n.text)}`).join('<br>🔍 ')}</p>` : ''}
     ${unknown.length ? `<p class="rp-note gray">${unknown.join('、')}好像还有什么特别的反应……用「红线透视」能看清。</p>` : ''}
@@ -495,6 +496,8 @@ function redLineMap() {
   return new Promise(resolve => {
     const s = G.sim;
     const known = (G.flags.known_pairs || '').split(',');
+    // 老板亲手牵过的线：安排过约会、用过巧合、约会里出过招
+    const touched = new Set(s.log.flatMap(e => e.type === 'date' || e.type === 'chance' ? [S.coupleKey(e.a, e.b)] : e.type === 'whisper' ? [S.coupleKey(e.coached, e.listener)] : []));
     let focus = null;
     const draw = () => {
       const y = i => 16 + i * 17;
@@ -502,7 +505,7 @@ function redLineMap() {
       MEN.forEach((a, i) => WOMEN.forEach((b, j) => {
         const couple = s.couples.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a));
         const ra = S.R(s, a, b), rb = S.R(s, b, a), aff = Math.min(ra.affinity, rb.affinity), sp = (ra.spark + rb.spark) / 2;
-        if (!couple && aff < 15 && !known.includes(S.coupleKey(a, b))) return;
+        if (!couple && !touched.has(S.coupleKey(a, b)) && !known.includes(S.coupleKey(a, b)) && aff < 40) return;
         if (!S.available(s, a) && !couple || !S.available(s, b) && !couple) return;
         const w = couple ? 5 : aff >= 55 ? 4 : aff >= 40 ? 3 : aff >= 28 ? 2 : 1.2;
         const col = couple ? '#ffb13b' : sp >= 40 ? '#ff4f8b' : sp >= 25 ? '#ff8db3' : '#f3c1d3';
@@ -511,7 +514,7 @@ function redLineMap() {
         if (couple) lines.push(`<text x="50" y="${(y(i) + y(j)) / 2 + 1.5}" class="rl-heart">♥</text>`);
       }));
       const node = (id, x, i) => `<button class="rl-node ${focus === id ? 'on' : ''} ${S.available(s, id) || S.inCouple(s, id) ? '' : 'off'}" data-id="${id}" style="left:${x}%;top:${y(i)}%">${U.avatar(id)}<span>${N(id)}</span></button>`;
-      let info = '<p class="rl-tip">点一个人，看小桃知道的情报。线越粗＝好感越高，越红＝越心动，金色＝已经在一起。</p>';
+      let info = `<p class="rl-tip">${lines.length ? '点一个人，看小桃知道的情报。线越粗＝好感越高，越红＝越心动，金色＝已经在一起。' : '还看不到红线。安排两个人见一面，或者用「命运的巧合」，线就会出现。'}<br>这里只画你牵过线的、透视过的，和已经很明显的。</p>`;
       if (focus) {
         const m = s.members[focus], rv = m.revealed;
         const tastes = (rv.taste || []).map(k => `<span class="tg ${TASTE[focus].love.includes(k) ? 'love' : 'mine'}">${TASTE[focus].love.includes(k) ? '💗' : '⚡'}${TACTICS[k].icon}${TACTICS[k].name}</span>`).join('') || '<span class="muted">招式口味：？？？</span>';

@@ -403,3 +403,9 @@ button { font: inherit; cursor: pointer; border: 0; }
 .member-card .mc-tap { text-align: right; font-size: 2.6cqw; color: var(--ink-l); margin-top: 2cqw; animation: blink 1.4s infinite; }
 .member-card.out { animation: fadeout .26s forwards; }
 @keyframes fadeout { to { opacity: 0; } }
+
+/* 12/8 改：提示条更醒目（不透明、带模糊底），约会报告里的「记下了」 */
+.toast { background: #fff; border-width: 2.5px; box-shadow: 0 .6cqh 2.4cqh rgba(80,30,55,.35), 0 0 0 1.2cqw rgba(255,255,255,.55); backdrop-filter: blur(4px); padding: 2.2cqw 4.6cqw; font-size: 3.6cqw; }
+.rp-note.learn { background: linear-gradient(90deg, #fff4f8, #fff); border-left-color: var(--pink); font-weight: bold; }
+.rp-note.learn b { color: var(--pink-d); }
+.rp-note.learn small { display: block; font-weight: normal; color: var(--ink-l); font-size: 2.7cqw; margin-top: .4cqw; }
