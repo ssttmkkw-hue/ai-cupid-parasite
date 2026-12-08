@@ -10,22 +10,50 @@ export const AI = { online: false, model: null, reason: '' };
 // GitHub Pages 只放静态文件，没有 server.js 代理：从 github.io 打开时，AI 请求改走 Render 上的同一个服务
 const API_BASE = /(^|\.)github\.io$/i.test(location.hostname) ? 'https://ai-cupid-parasite.onrender.com' : '';
 
-export async function checkAI() {
+export async function checkAI(ms = 4000) {
   try {
-    const r = await fetch(API_BASE + '/api/status', { signal: AbortSignal.timeout(4000) });
+    const r = await fetch(API_BASE + '/api/status', { signal: AbortSignal.timeout(ms), cache: 'no-store' });
     const j = await r.json();
-    AI.online = !!j.ai; AI.model = j.model; AI.reason = j.reason || '';
-  } catch { AI.online = false; AI.reason = '没有连上本地服务（静态打开时只能离线）'; }
+    AI.online = !!j.ai; AI.model = j.model; AI.reason = j.reason || ''; AI.waking = false;
+  } catch {
+    AI.online = false; AI.reason = '没有连上本地服务（静态打开时只能离线）';
+    AI.waking = !!API_BASE;   // 线上版连不上多半是 Render 免费实例在休眠：后台接着叫它
+  }
   return AI;
+}
+
+// Render 免费实例闲置会休眠，唤醒要几十秒；第一次 4 秒没等到就转后台重试，连上后自动切回 AI（不用刷新）
+const RETRY = { every: 15000, wait: 30000, max: 24 };   // 每 15 秒试一次，单次最多等 30 秒，大约试 10 分钟
+let retrying = false;
+const listeners = new Set();
+export function onAIChange(fn) { listeners.add(fn); }
+export async function keepTryingAI() {
+  if (retrying || AI.online || !AI.waking) return;
+  retrying = true;
+  for (let n = 0; n < RETRY.max && !AI.online; n++) {
+    await new Promise(r => setTimeout(r, RETRY.every));
+    await checkAI(RETRY.wait);
+    if (!AI.waking) break;      // 服务醒了但 AI 没配置：不用再试
+  }
+  retrying = false;
+  AI.waking = AI.waking && !AI.online;
+  listeners.forEach(fn => { try { fn(AI); } catch {} });
 }
 
 async function call(messages, { json = false, tier, temperature = 0.85 } = {}) {
   if (!AI.online) throw new Error('offline');
-  const r = await fetch(API_BASE + '/api/chat', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, json, tier, temperature }),
-    signal: AbortSignal.timeout(30000),
-  });
+  let r;
+  try {
+    r = await fetch(API_BASE + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, json, tier, temperature }),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (e) {
+    // 网络断了 / 服务又睡着了：这一句走离线兜底，后台继续叫，醒了再切回来
+    if (API_BASE) { AI.online = false; AI.waking = true; listeners.forEach(fn => { try { fn(AI); } catch {} }); keepTryingAI(); }
+    throw e;
+  }
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.status);
   return json ? j.data : j.content;

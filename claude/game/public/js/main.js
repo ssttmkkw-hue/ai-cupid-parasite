@@ -8,7 +8,7 @@ import { runFile } from './player.js';
 import { sandboxLoop } from './sandbox.js';
 import { openPhone, closePhone } from './phone.js';
 import { refreshHud, refreshToolbar } from './hud.js';
-import { checkAI, AI } from './ai.js';
+import { checkAI, AI, keepTryingAI, onAIChange } from './ai.js';
 import { SET, saveSettings, SEEN, markSeen } from './settings.js';
 import { unlock as audioUnlock, applyVolume, sfx, bgm } from './audio.js';
 import { icon } from './icons.js';
@@ -347,10 +347,18 @@ window.__xd = { get G() { return G; }, setG, U, S, FX, play, jumpTo, AI, SET };
 applySettings();
 U.preloadThumbs();
 bgm('taoyin');                  // 第一次点击之后才真正出声（浏览器限制）
-checkAI().then(a => {
-  $('#ai-status').textContent = a.online ? `AI 已连接${DEBUG ? `（${a.model}）` : ''}　自由输入由 AI 回应` : DEBUG ? `离线模式：${a.reason}` : '离线模式：也能完整玩到结局';
-  if (!a.online) window.__xdOffline = true;
-});
+// AI 状态：线上版第一次没连上（Render 在休眠）就后台重试，连上后自动切回 AI
+let aiWasOnline = null;
+function showAI(a) {
+  $('#ai-status').textContent = a.online ? `AI 已连接${DEBUG ? `（${a.model}）` : ''}　自由输入由 AI 回应`
+    : a.waking ? 'AI 正在唤醒……先玩着，连上后自动切换'
+    : DEBUG ? `离线模式：${a.reason}` : '离线模式：也能完整玩到结局';
+  window.__xdOffline = !a.online;
+  if (a.online && aiWasOnline === false && running) U.toast('AI 已连上：自由输入由 AI 回应');
+  aiWasOnline = a.online;
+}
+onAIChange(showAI);
+checkAI().then(a => { showAI(a); keepTryingAI(); });
 // 流程中读档 / 回标题：刷新之后从这里直接进
 try {
   const b = sessionStorage.getItem(BOOT);
