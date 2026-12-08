@@ -60,12 +60,38 @@ const DM_KEEP = new Set(['phone', 'free', 'say', 'narr', 'stage', 'set', 'later'
 const DM_PASSIVE = new Set(['set', 'later', 'sfx', 'bgm', 'emote', 'motion', 'heart', 'fx', 'particles', 'camera']);
 function dmGate(list, i) {
   RT.at = { list, i };
+  preloadAhead(list, i);
   const cur = U.dmId(); if (!cur) return;
   const n = list[i];
   let keep = DM_KEEP.has(n.op);
   if (keep && n.op === 'say') { const id = idOf(n.who); keep = id === 'player' || id === 'taoyin'; }
   if (keep && n.op === 'free') keep = !!n.options && freeHead(sub(n.args || '')).ids[0] === cur;
   if (!keep) U.dmClose();
+}
+// ───────── 预加载：往后看 LOOK 个节点（选项、@if 两边都算），把要用的图先下载 ─────────
+const LOOK = 40;
+function assetOf(n) {
+  const a = sub(n.args || '').trim();
+  switch (n.op) {
+    case 'bg': { const [k, mod] = a.split(/\s+/); return U.bgImg(k, mod || ''); }
+    case 'show': { const [who, pos] = a.split(/\s+/); const [nm, form] = who.split(':'); return U.spriteArt(idOf(nm), form || ''); }
+    case 'cg': return U.cgImg(a.split('|')[0].trim());
+    case 'emote': { const [nm, type] = a.split(/\s+/); return U.exprImgs(idOf(nm), type || '!'); }
+    case 'paper': { const [st, t] = a.split('|'); return (st || '').trim() === 'photo' ? U.photoImg((t || '').trim()) : null; }
+  }
+  return null;
+}
+function preloadAhead(list, i) {
+  let budget = LOOK;
+  const walk = arr => {
+    for (const n of arr) {
+      if (budget-- <= 0) return;
+      try { [].concat(assetOf(n) || []).forEach(U.preload); } catch {}
+      if (n.options) for (const o of n.options) walk(o.body);
+      for (const k of ['body', 'then', 'else']) if (Array.isArray(n[k])) walk(n[k]);
+    }
+  };
+  walk(list.slice(i, i + LOOK));
 }
 // 下一句「有内容」的是不是对方的私信：是的话，男主这句就是打字回过去的，旁白就是聊天里的时间提示
 function nextIsPhone() {

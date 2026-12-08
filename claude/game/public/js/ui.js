@@ -63,6 +63,29 @@ export function setBg(key, mod = '') {
   if (UI.fast || !old.length) { layer.classList.add('now'); old.forEach(o => o.remove()); }
   else setTimeout(() => old.forEach(o => o.remove()), 750);
 }
+// ───────── 预加载 ─────────
+// 播放器读剧本时往后看几十行，把接下来要用的背景 / 立绘 / CG / 照片先下载，换场景时不用等图
+const pre = new Set();
+export function preload(url) {
+  if (!url || pre.has(url)) return;
+  pre.add(url);
+  const im = new Image(); im.decoding = 'async'; im.src = url;
+}
+export function bgImg(key, mod = '') { return (mod && BG[key + '_' + mod] || BG[key])?.img; }
+export function spriteArt(id, form = '') {
+  const c = CAST[id]; if (!c) return null;
+  if (id === 'taoyin') { if (!form || form === 'ghost') form = taoyinOutfit(); return c.art?.[form] || c.art?.ghost; }
+  if (NEG.has(form)) form = 'reaction';
+  return c['art_' + form] || c.art;
+}
+// @emote 会临时换表情差分（expr），表情结束再换回原图：两张都要
+export function exprImgs(id, type) {
+  const c = CAST[id]; if (!c) return [];
+  return id === 'taoyin' ? [exprArt(id, 'ghost', type), c.art?.ghost] : [exprArt(id, '', type)];
+}
+export const cgImg = title => CG[title]?.img;
+export const photoImg = title => PHOTO[title] && `assets/paper/${PHOTO[title]}.webp`;
+
 // 读档后把画面恢复成存档时的样子（背景、粒子、音乐）
 export function restoreView() {
   setBg(G.view.bg || 'agency', G.view.bgMod || '');
@@ -83,7 +106,7 @@ export function showSprite(id, form = '', pos = 'center') {
   if (id === 'taoyin' && (!form || form === 'ghost')) form = taoyinOutfit();
   const ghost = id === 'taoyin' && !String(form).startsWith('human');
   if (id !== 'taoyin' && NEG.has(form)) form = 'reaction';
-  const art = id === 'taoyin' ? (c.art[form || 'ghost'] || c.art.ghost) : (c['art_' + form] || c.art);
+  const art = spriteArt(id, form);
   el.dataset.form = form || ''; delete el.dataset.expr;
   const x = POS[pos] ?? (Number(pos) || 50);
   const speaking = el.classList.contains('speaking');
