@@ -1,14 +1,21 @@
 // 《心动补习班》中后期试验沙盒：纯逻辑（无 DOM），浏览器和 dev/sim.js 共用。
 // 数值全是试验值，调参看 TUNING。
 import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
+import { TASTE } from './tactics.js';
 
 export const TUNING = {
   apPerDay: 3,
-  powerMax: 10, powerRegen: 2, powerOnCouple: 3,
+  powerMax: 10, powerRegen: 3, powerOnCouple: 3,
   confess: { affinity: 48, spark: 38, growth: 40 },     // 12/4 新流程只有 8 个营业日，门槛从 60/50/50 下调
   date: { affinity: 7, spark: 6, trust: 4, like: { affinity: 4, spark: 3 }, potentialSparkMul: 1.3 },
   consult: { loosen: [3, 13, 22], blessedCap: 32, trustCap: 3 },
-  skill: { perceive: 2, bless: 2, boost: 3, boostSpark: 12 },
+  // 小桃技能（12/8 重做）：透视＝看清一个人；祝福＝这一次一定被认真听、效果加倍；巧合＝不花行动点让两个人偶遇；心声＝选之前先看到每个选项的结果
+  skill: { perceive: 1, bless: 2, chance: 3, mind: 2 },
+  skillBond: { perceive: 0, bless: 0, chance: 25, mind: 45 },     // 羁绊到了才会用（陪小桃、深夜聊天、羁绊事件涨羁绊）
+  chance: { affinity: 7, spark: 5, trust: 3 },
+  // 咨询（来访／约谈）：三个固定建议 good/half/bad，或者自由输入、或者交给他自己（skip）
+  advice: { loosen: { good: 24, half: 12, bad: 2, skip: 7 }, trust: { good: 6, half: 3, bad: 0, skip: 1 }, blessMul: 1.5, sparkGood: 6 },
+  visitors: 2, arcPartnerMin: 28,
   goal: 3,
   diminish: 125,               // 边际递减分母
   sparkDecay: 0,               // 轻松向：不见面也不会淡
@@ -69,7 +76,7 @@ export function newSimState(seed = 20261001) {
     members: {}, rel: {}, couples: [], log: [], inbox: [], blessed: null, joined: {}, lies: [],
   };
   for (const id of MEMBER_IDS) {
-    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [], charm: [] }, wk: -1, wkDates: 0, memories: [] };
+    s.members[id] = { trust: 15, obst: CAST[id].obstacles.map(() => 0), revealed: { rules: [], obst: [], charm: [], taste: [], like: false }, wk: -1, wkDates: 0, memories: [], arc: 0 };
     s.joined[id] = true;
   }
   for (const a of MEMBER_IDS) for (const b of MEMBER_IDS) {
@@ -162,10 +169,10 @@ export function whisperRoll(s, coached) {
   return rng(s) < 0.5 ? 2 : 0;      // 2＝照做但走样，0＝没照做、自由发挥
 }
 // landed: -1 尴尬 / 0 一般 / 1 心动
-export function applyWhisper(s, coached, listener, followed, landed) {
+export function applyWhisper(s, coached, listener, followed, landed, boost = 1) {
   const W = TUNING.whisper;
   landed = Math.max(-1, Math.min(1, Math.round(+landed || 0)));
-  const mul = followed === 0 ? W.improvMul : 1;        // 没照做：结果是会员自由发挥的，老板只担一半
+  const mul = (followed === 0 ? W.improvMul : 1) * (landed > 0 ? boost : 1);   // 没照做：结果是会员自由发挥的，老板只担一半；祝福：心动加倍
   const d = landed > 0 ? W.hit : landed < 0 ? W.miss : W.ok;
   const before = { ...R(s, listener, coached) };
   const scaled = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Math.round(v * mul)]));
@@ -297,29 +304,94 @@ export function offlineJudge(id, text) {
   return { obstacle_hit: best, advice_quality: best >= 0 ? (advice ? (score >= 2 ? 2 : 1) : 1) : 0, trust_delta: advice ? 1 : 0 };
 }
 
-// ───────── 小桃技能 ─────────
-export function perceive(s, id, ruleFirst = false) {
-  if (s.power < TUNING.skill.perceive) return { ok: false, why: '神力不足' };
-  const m = s.members[id], rules = CAST[id].rules;
-  const r = rules.find(r => !m.revealed.rules.includes(r.id));
-  s.power -= TUNING.skill.perceive;
-  const cv = (m.revealed.charm ||= []);
-  if (!cv.includes('heart') && !(ruleFirst && r)) { cv.push('heart'); return { ok: true, kind: 'heart', text: '心动点——' + CAST[id].charm.heart }; }
-  if (r) { m.revealed.rules.push(r.id); return { ok: true, kind: 'rule', text: r.text }; }
-  if (!cv.includes('mine')) { cv.push('mine'); return { ok: true, kind: 'mine', text: '雷点——' + CAST[id].charm.mine }; }
-  const oi = CAST[id].obstacles.findIndex((o, i) => !m.revealed.obst.includes(i));
-  if (oi >= 0) { m.revealed.obst.push(oi); return { ok: true, kind: 'obst', text: CAST[id].obstacles[oi].t }; }
-  return { ok: true, kind: 'none', text: '已经看得很清楚了。' };
+// ───────── 小桃技能（12/8 重做） ─────────
+export const skillReady = (s, k) => (s.bond || 0) >= TUNING.skillBond[k];
+export function spend(s, k) {
+  const c = TUNING.skill[k];
+  if (!skillReady(s, k) || s.power < c) return false;
+  s.power -= c; s.log.push({ type: 'skill', day: s.day, k }); return true;
 }
+// 招式的结果：被撩的一方吃不吃这一套
+export function tacticLanded(listener, tactic) {
+  const t = TASTE[listener]; if (!t) return 0;
+  return t.love.includes(tactic) ? 1 : t.mine.includes(tactic) ? -1 : 0;
+}
+// 红线透视：按顺序揭开——心动招式 → 喜欢的地方 → 雷点招式 → 第二个心动招式 → 隐藏判定 → 障碍
+export function perceive(s, id, free = false) {
+  if (!free && !spend(s, 'perceive')) return { ok: false, why: '神力不足' };
+  const m = s.members[id], rv = m.revealed, t = TASTE[id];
+  rv.taste ||= []; rv.charm ||= [];
+  const learn = k => { if (!rv.taste.includes(k)) rv.taste.push(k); };
+  if (!rv.taste.includes(t.love[0])) { learn(t.love[0]); if (!rv.charm.includes('heart')) rv.charm.push('heart'); return { ok: true, kind: 'love', tactic: t.love[0] }; }
+  if (!rv.like) { rv.like = true; return { ok: true, kind: 'like' }; }
+  if (!rv.taste.includes(t.mine[0])) { learn(t.mine[0]); if (!rv.charm.includes('mine')) rv.charm.push('mine'); return { ok: true, kind: 'mine', tactic: t.mine[0] }; }
+  for (const k of [...t.love, ...t.mine]) if (!rv.taste.includes(k)) { learn(k); return { ok: true, kind: t.love.includes(k) ? 'love' : 'mine', tactic: k }; }
+  const r = CAST[id].rules.find(r => !rv.rules.includes(r.id));
+  if (r) { rv.rules.push(r.id); return { ok: true, kind: 'rule', text: r.text }; }
+  const oi = CAST[id].obstacles.findIndex((o, i) => !rv.obst.includes(i));
+  if (oi >= 0) { rv.obst.push(oi); return { ok: true, kind: 'obst', text: CAST[id].obstacles[oi].t }; }
+  return { ok: true, kind: 'none' };
+}
+// 招式卡上要不要显示「已知」：透视过，或者在约会里试出来过
+export const knownTaste = (s, id, tactic) => (s.members[id].revealed.taste || []).includes(tactic);
+export function learnTaste(s, id, tactic) { const rv = s.members[id].revealed; (rv.taste ||= []); if (!rv.taste.includes(tactic)) { rv.taste.push(tactic); return true; } return false; }
+
 export function bless(s, id) {
-  if (s.power < TUNING.skill.bless) return { ok: false, why: '神力不足' };
-  s.power -= TUNING.skill.bless; s.blessed = id; return { ok: true };
+  if (!spend(s, 'bless')) return { ok: false, why: '神力不足' };
+  s.blessed = id; return { ok: true };
 }
-export function boost(s, a, b) {
-  if (s.power < TUNING.skill.boost) return { ok: false, why: '神力不足' };
-  s.power -= TUNING.skill.boost;
-  const r = R(s, a, b); r.spark = clamp(r.spark + TUNING.skill.boostSpark);
-  return { ok: true, spark: r.spark };
+// 命运的巧合：不花行动点，两个人「刚好」遇见
+export function chance(s, a, b) {
+  if (!spend(s, 'chance')) return { ok: false, why: '神力不足' };
+  for (const [x, y] of [[a, b], [b, a]]) applyDelta(s, x, y, TUNING.chance);
+  s.log.push({ type: 'chance', day: s.day, a, b });
+  return { ok: true };
+}
+
+// 咨询结算：grade＝good / half / bad / skip。祝福中：half 升成 good，good 效果 ×1.5
+export function applyAdvice(s, id, obst, grade, partner = null) {
+  const A = TUNING.advice, m = s.members[id];
+  const blessed = s.blessed === id && grade !== 'skip';
+  if (blessed) { s.blessed = null; if (grade === 'half') grade = 'good'; }
+  let loosen = Math.round(A.loosen[grade] * (blessed && grade === 'good' ? A.blessMul : 1) * (0.8 + m.trust / 250));
+  m.obst[obst] = clamp(m.obst[obst] + loosen);
+  m.trust = clamp(m.trust + A.trust[grade]);
+  if (!m.revealed.obst.includes(obst)) m.revealed.obst.push(obst);
+  if (partner && grade === 'good') applyDelta(s, id, partner, { spark: A.sparkGood, affinity: 3 });
+  s.log.push({ type: 'consult', day: s.day, id, hit: grade === 'good' || grade === 'half' ? obst : -1, q: { good: 2, half: 1, bad: 0, skip: 0 }[grade], loosen, blessed, grade, skip: grade === 'skip' });
+  return { grade, loosen, blessed, trust: m.trust };
+}
+
+// ───────── 来访：每个营业日有两位会员带着自己的烦恼上门（障碍事件，story/visits.txt） ─────────
+// arc：0＝还没来过（第一个事件：暴露障碍）；1＝来过一次（第二个事件：和在意的人有关）；2＝讲完了（之后靠心动事件）
+export function arcPartner(s, id) {
+  const p = bestPartner(s, id);
+  return p && Math.min(R(s, id, p).affinity, R(s, p, id).affinity) >= TUNING.arcPartnerMin ? p : null;
+}
+export function arcReady(s, id) {
+  const m = s.members[id];
+  if (!available(s, id) || m.arc >= 2) return false;
+  return m.arc === 0 || !!arcPartner(s, id);
+}
+export function visitors(s) {
+  if (s.visit && s.visit.day === s.day) return s.visit.ids;
+  const top = new Set(topPairs(s, 3).flatMap(p => [p.a, p.b]));
+  const cands = MEMBER_IDS.filter(id => arcReady(s, id))
+    .map(id => ({ id, sc: (top.has(id) ? 2 : 0) + (s.members[id].arc === 1 ? 1.5 : 0) + rng(s) * 2.5 }))
+    .sort((x, y) => y.sc - x.sc).map(c => c.id);
+  // 两位来访尽量一男一女
+  const ids = cands.slice(0, 1);
+  const other = cands.slice(1).find(id => !ids.length || CAST[id].gender !== CAST[ids[0]].gender) || cands[1];
+  if (other && ids.length < TUNING.visitors) ids.push(other);
+  s.visit = { day: s.day, ids, done: [] };
+  return ids;
+}
+// 这位会员下一个事件要用的障碍序号（关键障碍里，arc 0 用第一个，arc 1 用第二个）
+export function arcObstacle(id, arc) { const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0); return keys[Math.min(arc, keys.length - 1)]; }
+export function finishArc(s, id, grade) {
+  const m = s.members[id];
+  if (grade !== 'bad') m.arc = Math.min(2, m.arc + 1);
+  if (s.visit && s.visit.day === s.day) s.visit.done.push(id);
 }
 
 // ───────── 告白判定 ─────────

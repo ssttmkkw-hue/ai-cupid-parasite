@@ -6,7 +6,7 @@
 //   【……】               演出说明（显示成旁白小字；@ 指令负责真正的效果）
 //   角色：台词 / 角色（内心）：台词
 //   其他                  旁白
-// 块：@choice / @investigate / @chat 到 @end；选项以「* 」开头；@if 条件 / @else / @endif
+// 块：@choice / @investigate / @chat / @advise / @free（块写法）到 @end；选项以「* 」开头；@if 条件 / @else / @endif
 
 const BLOCK_OPEN = new Set(['choice', 'investigate', 'chat']);
 
@@ -39,7 +39,8 @@ export function parseScript(src, file = '') {
       i++;
       if (t.startsWith('@')) {
         const node = parseLine(l);
-        if (BLOCK_OPEN.has(node.op)) {
+        // @free 不带「|」时是块写法：* 快捷句 → 写好的下文；@advise 永远是块
+        if (BLOCK_OPEN.has(node.op) || node.op === 'advise' || (node.op === 'free' && !node.args.includes('|'))) {
           node.options = []; node.body = [];
           if (node.op === 'chat') {
             node.body = block(x => x === '@end');

@@ -201,7 +201,7 @@ export async function dateScene(rep) {
     const lines = (d?.lines || []).filter(l => l && l.text).slice(0, 7).map(l => ({ who: String(l.who || ''), text: clean(String(l.text)).slice(0, 60) }));
     if (lines.length >= 3) return lines;
     throw new Error('short');
-  } catch { return offlineDate(rep); }
+  } catch { return []; }          // 离线：sandbox.js 用 tactics.js 里按地点写好的开场
 }
 function offlineDate(rep) {
   const a = CAST[rep.a], b = CAST[rep.b];

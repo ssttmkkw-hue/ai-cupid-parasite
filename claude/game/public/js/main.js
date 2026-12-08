@@ -152,7 +152,7 @@ U.$('#phone').onclick = e => { e.stopPropagation(); if (e.target.id === 'phone')
 
 // 点击舞台 / 空格 / 回车：推进对话
 U.$('#stage').addEventListener('click', e => {
-  if (e.target.closest('#panel,#choices,#phone,#toolbar,.chat-overlay,#title-screen,#card')) return;
+  if (e.target.closest('#panel,#choices,#phone,#toolbar,.chat-overlay,#title-screen,#card,#sheet,.member-card,.free-box')) return;
   U.handleAdvance();
 });
 document.addEventListener('keydown', e => {

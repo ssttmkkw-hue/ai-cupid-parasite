@@ -133,9 +133,10 @@ async function exec(n) {
     case 'investigate': return investigateNode(n);
     case 'chat': return chatNode(n);
     case 'aichat': return aiChatNode(a);
-    case 'free': return freeNode(a);
+    case 'free': return n.options ? freeBlock(n, a) : freeNode(a);
+    case 'advise': return adviseNode(n, a);
     case 'consult': return consultNode(a);
-    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); if (free) G.sim.power += S.TUNING.skill.perceive; const r = S.perceive(G.sim, id, !!free); refreshHud(); await U.say('姻缘感知・' + CAST[id].name, r.text, { kind: 'stage' }); return null; }
+    case 'perceive': { const [nm, free] = a.split(/\s+/); const id = idOf(nm); const r = S.perceive(G.sim, id, !!free); refreshHud(); const { perceiveText } = await import('./tactics.js'); await U.say('红线透视・' + CAST[id].name, perceiveText(id, r), { kind: 'stage' }); return null; }
     case 'milestone': {          // @milestone 2 [soft]：这一章结束时至少几对（章节告白节点）
       const [n, soft] = a.split(/\s+/);
       const { milestone } = await import('./sandbox.js');
@@ -195,7 +196,8 @@ async function exec(n) {
       return null;
     }
     case 'bond': { const v = +a || 0; G.sim.bond = Math.max(0, Math.min(100, (G.sim.bond || 0) + v)); refreshHud(); return null; }
-    case 'note': case 'quote': return null;   // @quote 人名|台词：名场面卡用的金句
+    case 'note': case 'quote': case 'skip': return null;
+    case 'member': { const id = idOf(a.split('|')[0]); U.hideDialog(); await U.memberCard(id, sub(a.split('|').slice(1).join('|'))); G.flags['met_' + id] = 1; return null; }   // @quote 人名|台词：名场面卡用的金句
     default: console.warn('未知指令', n); return null;
   }
 }
@@ -260,33 +262,120 @@ async function chatNode(n) {
   return null;
 }
 
-// @free 桃音 [轮数] 话题 | 快捷句1/快捷句2 | 兜底1/兜底2
-// ChatGPT V0.2 的 F 节点：可选插话，AI 回 1–2 句，不改剧情和数值；点「继续」直接跳过。
+// @free 桃音 [轮数] 话题 | 快捷句1/快捷句2 | 回应1/回应2
+// ChatGPT V0.2 的 F 节点：可选插话，不改剧情和数值；点「跳过」直接继续。
+// 12/8：快捷句的下文是写好的（第 i 个快捷句接第 i 条回应），不再每次叫 AI；只有玩家自己打的字才交给 AI。
 async function freeNode(a) {
   const [head, chipStr = '', fbStr = ''] = a.split('|');
-  const parts = head.trim().split(/\s+/);
-  const ids = parts.shift().split('+').map(idOf).filter(Boolean);   // 苏糖+顾言川+…：默认第一个接话，点名谁就谁接
-  let id = ids[0];
-  let turns = 1; if (/^\d+$/.test(parts[0])) turns = +parts.shift();
-  const topic = parts.join(' ');
+  const { ids, turns, topic } = freeHead(head);
   const chips = chipStr.split('/').map(x => x.trim()).filter(Boolean);
-  const fallback = fbStr.split('/').map(x => x.trim()).filter(Boolean);
+  const replies = fbStr.split('/').map(x => x.trim()).filter(Boolean);
   const left = [...chips];
+  let id = ids[0];
   for (let t = 0; t < turns; t++) {
-    const text = await U.freeInput({ title: t ? '再说一句？（也可以跳过）' : ids.length > 1 ? '插一句？（点名谁，谁接话）' : `插一句？（${CAST[id].name}会接话）`, chips: left });
+    const text = await U.freeInput({ title: freeTitle(t, ids), chips: left });
     if (!text) break;
     G.flags.free_count = (G.flags.free_count || 0) + 1;
+    const ci = chips.indexOf(text);
+    if (ci >= 0) {
+      left.splice(left.indexOf(text), 1);
+      await U.say(G.playerName, text, { id: 'player' });
+      const line = replies[ci] || replies[0];
+      if (line) { await U.say(speakerName(id), line, { id }); continue; }
+    }
     id = addressed(text, ids) || id;
-    // 离线兜底：第 i 个快捷句对应第 i 条兜底句；兜底句是写给第一位接话人的，点名别人时用那人自己的台词（试玩报告 A6/A7）
-    const ci = chips.indexOf(text); if (ci >= 0) left.splice(left.indexOf(text), 1);
-    const fb = id !== ids[0] ? (CAST[id]?.offline || []) : ci >= 0 && fallback[ci] ? [fallback[ci]] : fallback;
-    const p = U.say(G.playerName, text, { id: 'player' });
-    const r = freeReply({ id, topic, text, fallback: fb });   // 玩家那句播放时并行请求
-    await p;
-    const { lines } = await r;
-    const name = id === 'taoyin' ? taoyinLabel() : CAST[id].name;
-    for (const l of lines) await U.say(name, l, { id });
+    await aiFree(id, topic, text, id !== ids[0] ? (CAST[id]?.offline || []) : replies);
   }
+  return null;
+}
+// 块写法：
+// @free 桃音 [轮数] 这一刻在聊什么
+// * 快捷句
+//   桃音（手机）：写好的下文（可以多句、多人、带指令）
+// @end
+async function freeBlock(n, a) {
+  const { ids, turns, topic } = freeHead(a);
+  const left = n.options.map((o, i) => i);
+  let id = ids[0];
+  for (let t = 0; t < turns; t++) {
+    const text = await U.freeInput({ title: freeTitle(t, ids), chips: left.map(i => sub(n.options[i].text)) });
+    if (!text) break;
+    G.flags.free_count = (G.flags.free_count || 0) + 1;
+    const k = left.find(i => sub(n.options[i].text) === text);
+    if (k != null) {
+      left.splice(left.indexOf(k), 1);
+      const o = n.options[k];
+      if (o.set) applySet(o.set);
+      await U.say(G.playerName, text, { id: 'player' });
+      const sig = await execList(o.body);
+      if (sig) return sig;
+      continue;
+    }
+    id = addressed(text, ids) || id;
+    await aiFree(id, topic, text, id !== ids[0] ? (CAST[id]?.offline || []) : []);
+  }
+  return null;
+}
+function freeHead(head) {
+  const parts = head.trim().split(/\s+/);
+  const ids = parts.shift().split('+').map(idOf).filter(Boolean);   // 苏糖+顾言川+…：默认第一个接话，点名谁就谁接
+  let turns = 1; if (/^\d+$/.test(parts[0])) turns = +parts.shift();
+  return { ids, turns, topic: parts.join(' ') };
+}
+const freeTitle = (t, ids) => t ? '再说一句？（也可以跳过）' : ids.length > 1 ? '插一句？（点名谁，谁接话）' : `插一句？（${CAST[ids[0]].name}会接话）`;
+const speakerName = id => id === 'taoyin' ? taoyinLabel() : id === 'player' ? G.playerName : CAST[id].name;
+// 玩家自己打的字：AI 回 1–2 句；失败用兜底
+async function aiFree(id, topic, text, fallback) {
+  const p = U.say(G.playerName, text, { id: 'player' });
+  const r = freeReply({ id, topic, text, fallback });   // 玩家那句播放时并行请求
+  await p;
+  const { lines } = await r;
+  for (const l of lines) await U.say(speakerName(id), l, { id });
+}
+
+// @advise 角色 障碍序号 | 这一刻在聊什么          （ChatGPT V0.5：实质咨询节点＝推荐建议／自由输入／跳过）
+// * 老板说的话 => good|half|bad                 三个固定建议，下文写好；good 说中这条障碍、half 沾边、bad 跑偏（笑点）
+//   角色：写好的下文
+// @skip                                          可选：「交给他自己」时演的几句（写在最后一个选项后面也行）
+// @end
+// 自由输入交给 AI 判断（说中这条＝good，说中别的＝half）；离线按关键词。结果写进 flags.adv（good/half/bad/skip）
+async function adviseNode(n, a) {
+  const [head, topic = ''] = a.split('|');
+  const [nm, oi] = head.trim().split(/\s+/);
+  const id = idOf(nm), obst = +oi || 0, s = G.sim;
+  const opts = n.options.map((o, i) => ({ ...o, i, grade: (o.set || 'half').trim() }));
+  const order = opts.map((o, i) => i).sort(() => Math.random() - 0.5);
+  let skipBody = null;
+  for (const o of opts) { const k = o.body.findIndex(x => x.op === 'skip'); if (k >= 0) { skipBody = o.body.slice(k + 1); o.body = o.body.slice(0, k); } }
+  U.hideDialog();
+  const pick = await U.adviceBox({
+    title: sub(topic.trim()) || `给${CAST[id].name}一点建议`, who: id,
+    options: order.map(i => ({ text: sub(opts[i].text), grade: opts[i].grade })),
+    blessed: () => s.blessed === id,
+  });
+  let grade;
+  if (pick.kind === 'opt') {
+    const o = opts[order[pick.i]];
+    grade = o.grade;
+    await U.say(G.playerName, sub(o.text), { id: 'player' });
+    const sig = await execList(o.body); if (sig) return sig;
+  } else if (pick.kind === 'free') {
+    const p = U.say(G.playerName, pick.text, { id: 'player' });
+    const r = memberConsult(id, [], pick.text);
+    await p;
+    const res = await r;
+    await U.say(CAST[id].name, res.reply, { id });
+    grade = res.obstacle_hit === obst ? (res.advice_quality >= 1 ? 'good' : 'half') : res.obstacle_hit >= 0 ? 'half' : 'bad';
+    const extra = consultExtras(id, res); if (extra) U.toast(extra);
+  } else {
+    grade = 'skip';
+    if (skipBody) { const sig = await execList(skipBody); if (sig) return sig; }
+  }
+  const r = S.applyAdvice(s, id, obst, grade, G.vars.advPartner || null);
+  G.flags.adv = r.grade;
+  refreshHud();
+  const tip = { good: `💗 说中了「${CAST[id].obstacles[obst].t}」　松动 +${r.loosen}`, half: `说到点子边上了　松动 +${r.loosen}`, bad: '跑偏了……不过，记住了这个人的反应', skip: `交给${CAST[id].name}自己想　松动 +${r.loosen}` }[r.grade];
+  U.toast(tip + (r.blessed ? '（爱神祝福）' : ''));
   return null;
 }
 

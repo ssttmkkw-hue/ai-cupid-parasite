@@ -282,3 +282,77 @@ export function chatOverlay(opts) {
     setTimeout(() => input.focus(), 50);
   });
 }
+
+// ───────── 12/8 营业日界面：底部抽屉、半身像、咨询框、会员登场卡 ─────────
+// 抽屉（营业日的所有面板都用它）：cls 决定样式；返回元素。点外面不会关
+export function sheet(html, cls = '') {
+  closeSheet();
+  const el = document.createElement('div');
+  el.id = 'sheet'; el.className = 'sheet ' + cls;
+  el.innerHTML = html;
+  el.addEventListener('click', e => e.stopPropagation());
+  $('#stage').appendChild(el);
+  return el;
+}
+export function closeSheet() { document.querySelector('#sheet')?.remove(); }
+// 半身像（用立绘裁）：cls＝'bust'（来访卡）/'face'（圆头像，同 avatar）
+export function bust(id, form = '') {
+  const c = CAST[id]; if (!c) return '';
+  const art = id === 'taoyin' ? c.art.q : (c['art_' + form] || c.art);
+  return `<div class="bust" style="--c:${c.color};background-image:url(${art})"></div>`;
+}
+const GRADE_ICON = { good: '💗', half: '💭', bad: '⚡' };
+// 咨询框：三个写好的建议（乱序）＋自由输入＋交给他自己；技能（心声、祝福）在框里直接用
+// 返回 { kind:'opt', i } / { kind:'free', text } / { kind:'skip' }
+export function adviceBox({ title, who, options, blessed }) {
+  return new Promise(res => {
+    let mind = false;
+    const s = G.sim;
+    const draw = async () => {
+      const S = await import('./sim.js');
+      const T = S.TUNING, ok = k => S.skillReady(s, k) && s.power >= T.skill[k];
+      const el = sheet(`<div class="sh-head"><span class="sh-kicker">💌 咨询</span><b>${esc(title)}</b></div>
+        <div class="adv-opts">${options.map((o, i) => `<button class="adv-opt" data-i="${i}">${mind ? `<i class="g ${o.grade}">${GRADE_ICON[o.grade]}</i>` : ''}<span>${esc(o.text)}</span></button>`).join('')}</div>
+        <div class="input-row"><input maxlength="60" placeholder="✏️ 或者，用自己的话说……"><button class="btn primary small adv-send">说</button></div>
+        <div class="sh-foot">
+          <button class="skill-chip ${mind ? 'on' : ''}" data-k="mind" ${mind || !ok('mind') ? 'disabled' : ''}>💭 心声<small>${S.skillReady(s, 'mind') ? `✦${T.skill.mind}` : `羁绊${T.skillBond.mind}解锁`}</small></button>
+          <button class="skill-chip ${blessed() ? 'on' : ''}" data-k="bless" ${blessed() || !ok('bless') ? 'disabled' : ''}>✨ 祝福<small>${blessed() ? '生效中' : `✦${T.skill.bless}`}</small></button>
+          <button class="btn small ghost-btn" data-k="skip">交给${esc(CAST[who]?.name || 'ta')}自己 ▶</button>
+        </div>`, 'advice');
+      const input = el.querySelector('input');
+      const send = () => { const t = input.value.trim(); if (t) { closeSheet(); res({ kind: 'free', text: t }); } };
+      el.querySelector('.adv-send').onclick = send;
+      input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); };
+      el.querySelector('.adv-opts').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { closeSheet(); res({ kind: 'opt', i: +b.dataset.i }); } };
+      el.querySelector('.sh-foot').onclick = async e => {
+        const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+        const k = b.dataset.k;
+        if (k === 'skip') { closeSheet(); return res({ kind: 'skip' }); }
+        if (k === 'mind' && S.spend(s, 'mind')) { mind = true; toast('💭 心声：小桃听见了ta心里的回答'); }
+        if (k === 'bless' && S.bless(s, who).ok) toast(`✨ 爱神祝福：${CAST[who].name}这次会认真听`);
+        const { refreshHud } = await import('./hud.js'); refreshHud();
+        draw();
+      };
+    };
+    if (UI.fast) { res({ kind: 'opt', i: 0 }); return; }
+    draw();
+  });
+}
+// 会员登场卡：立绘＋档案＋小桃速评（@member 角色|速评）
+export function memberCard(id, comment = '') {
+  const c = CAST[id];
+  if (UI.fast) return sleep(120);
+  return new Promise(res => {
+    const el = document.createElement('div');
+    el.className = 'member-card';
+    el.style.setProperty('--c', c.color);
+    el.innerHTML = `<div class="mc-art" style="background-image:url(${c.art})"></div>
+      <div class="mc-info"><div class="mc-no">MEMBER FILE</div><div class="mc-name">${esc(c.name)}</div>
+      <div class="mc-meta">${c.age}岁・${esc(c.job)}</div><div class="mc-type">${esc(c.type)}</div>
+      <div class="mc-quote">「${esc(c.quote)}」</div>
+      ${comment ? `<div class="mc-tao"><div class="avatar face" style="--c:#ff7aa8;background-image:url(${CAST.taoyin.art.q})"></div><div><b>小桃速评</b>${esc(comment)}</div></div>` : ''}
+      <div class="mc-tap">点击继续 ▶</div></div>`;
+    $('#stage').appendChild(el);
+    el.onclick = e => { e.stopPropagation(); el.classList.add('out'); setTimeout(() => { el.remove(); res(); }, 260); };
+  });
+}

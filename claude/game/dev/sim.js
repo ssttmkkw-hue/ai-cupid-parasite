@@ -2,6 +2,7 @@
 // node dev/sim.js [局数]
 import * as S from '../public/js/sim.js';
 import { CAST, MEN, WOMEN, VENUES } from '../public/js/cast.js';
+import { TACTIC_IDS } from '../public/js/tactics.js';
 
 const RUNS = Number(process.argv[2] || 200);
 const WHISPER = !process.argv.includes('nowhisper');
@@ -47,34 +48,42 @@ function play(seed, skill, focus) {
       continue;
     }
     const active = targets.filter(([a, b]) => S.available(s, a) && S.available(s, b)).slice(0, focus);
-    while (s.ap > 0 && active.length) {
-      const [a, b] = active[Math.floor(S.rng(s) * active.length)];
-      const needA = S.keyGrowth(s, a) < 56, needB = S.keyGrowth(s, b) < 56;
-      if ((needA || needB) && S.rng(s) < 0.6) {
-        const id = needA && (!needB || S.rng(s) < 0.5) ? a : b;
-        if (s.power >= 4 && S.rng(s) < 0.4) S.bless(s, id);
-        const keys = CAST[id].obstacles.map((o, i) => o.key ? i : -1).filter(i => i >= 0);
-        const hit = S.rng(s) < skill ? keys.sort((x, y) => s.members[id].obst[x] - s.members[id].obst[y])[0] : (S.rng(s) < 0.4 ? Math.floor(S.rng(s) * 5) : -1);
-        S.applyConsult(s, id, { obstacle_hit: hit, advice_quality: S.rng(s) < skill ? 2 : 1, trust_delta: 1 });
-        // 传话：乱聊的老板更爱「她说她喜欢你」
-        if (WHISPER && S.rng(s) < (1 - skill) * 0.3) { const o = id === a ? b : a; const rr = S.applyRelay(s, id, o, 'likes'); if (rr && !rr.repeat) stat.relay[rr.truth ? 'true' : 'false']++; }
-      } else {
-        S.simulateDate(s, a, b, bestVenue(a, b));
-        // 约会耳麦：知道对方心动点就更容易说中
-        if (WHISPER) {
-          const coached = S.rng(s) < 0.5 ? a : b, listener = coached === a ? b : a;
-          const knows = (s.members[listener].revealed.charm || []).includes('heart');
-          const ph = knows ? 0.5 + 0.4 * skill : 0.2 + 0.3 * skill, pm = 0.35 * (1 - skill);
-          const x = S.rng(s), landed = x < ph ? 1 : x < ph + pm ? -1 : 0;
-          const f = S.whisperRoll(s, coached);
-          const r = S.applyWhisper(s, coached, listener, f, f === 0 ? (S.rng(s) < 0.3 ? 1 : 0) : landed);
-          stat.whisper[r.landed + 1]++;
-        }
-        for (const l of S.settleLies(s, a, b)) stat.lies[l.kind]++;
-      }
+    // 1) 今日来访：两位会员带着心事上门（每位 1 行动）。水平高的老板更常选中「good」那条建议
+    for (const id of S.visitors(s)) {
+      if (s.ap < 1) break;
+      if (S.rng(s) > 0.5 + skill * 0.5) continue;           // 乱聊的老板有时不理来访
+      const m = s.members[id], partner = m.arc === 1 ? S.arcPartner(s, id) : null;
+      if (s.power >= 4 && S.rng(s) < skill * 0.5) S.bless(s, id);
+      const x = S.rng(s), grade = x < skill * 0.85 ? 'good' : x < 0.85 ? 'half' : x < 0.95 ? 'bad' : 'skip';
+      S.applyAdvice(s, id, S.arcObstacle(id, m.arc), grade, partner);
+      S.finishArc(s, id, grade);
+      stat.visit[grade]++;
       s.ap--; actions++;
     }
-    if (s.power >= 7 && active.length) { const [a, b] = active[0]; S.boost(s, a, b); }
+    // 2) 羁绊不够时陪小桃（解锁巧合 25、心声 45）
+    if (s.ap > 0 && s.bond < 45 && S.rng(s) < 0.35 + skill * 0.3) { s.bond = Math.min(100, s.bond + S.TUNING.bond.taoyin); s.power = Math.min(S.TUNING.powerMax, s.power + 1); s.ap--; actions++; stat.tao++; }
+    // 3) 剩下的行动：安排约会＋心动时刻出招
+    while (s.ap > 0 && active.length) {
+      const [a, b] = active[Math.floor(S.rng(s) * active.length)];
+      S.simulateDate(s, a, b, bestVenue(a, b));
+      if (WHISPER) {
+        const coached = S.rng(s) < 0.5 ? a : b, listener = coached === a ? b : a;
+        if (s.power >= 3 && S.rng(s) < skill * 0.5) S.perceive(s, listener);
+        const hand = [...TACTIC_IDS].sort(() => S.rng(s) - 0.5).slice(0, 3);
+        const known = hand.map(k => S.knownTaste(s, listener, k) ? S.tacticLanded(listener, k) : null);
+        let pick = hand.findIndex((k, i) => known[i] === 1 && S.rng(s) < skill + 0.1);
+        if (pick < 0) { const safe = hand.map((k, i) => i).filter(i => known[i] !== -1); pick = safe.length && S.rng(s) < skill ? safe[Math.floor(S.rng(s) * safe.length)] : Math.floor(S.rng(s) * 3); }
+        const k = hand[pick], f = S.whisperRoll(s, coached);
+        const landed = f === 0 ? (S.rng(s) < 0.3 ? 1 : 0) : S.tacticLanded(listener, k);
+        if (f !== 0) S.learnTaste(s, listener, k);
+        const r = S.applyWhisper(s, coached, listener, f, landed);
+        stat.whisper[r.landed + 1]++;
+      }
+      for (const l of S.settleLies(s, a, b)) stat.lies[l.kind]++;
+      s.ap--; actions++;
+    }
+    // 4) 神力富余：命运的巧合（不花行动点）
+    if (S.skillReady(s, 'chance') && s.power >= 6 && active.length) { const t = S.topPairs(s, 1)[0]; if (t) { S.chance(s, t.a, t.b); stat.chance++; } }
     const evs = S.nightDirector(s);
     if (evs.some(e => e.type === 'ask')) asks++;
     // 回复会员私信（八成会回；说中率随水平）
@@ -101,9 +110,10 @@ function play(seed, skill, focus) {
 
 for (const [label, skill, focus] of [['乱聊', 0.3, 5], ['普通', 0.65, 3], ['高手', 0.95, 3]]) {
   const res = [];
-  stat = { whisper: [0, 0, 0], lies: { true: 0, exposed: 0 }, relay: { true: 0, false: 0 } };
+  stat = { whisper: [0, 0, 0], lies: { true: 0, exposed: 0 }, relay: { true: 0, false: 0 }, visit: { good: 0, half: 0, bad: 0, skip: 0 }, tao: 0, chance: 0 };
   for (let i = 0; i < RUNS; i++) res.push(play(1000 + i, skill, focus));
-  if (WHISPER) console.log(`[${label}] 耳麦 踩雷/一般/心动 ${stat.whisper.map(n => (n / RUNS).toFixed(1)).join('/')} 次每局　传话 真${(stat.relay.true / RUNS).toFixed(1)} 假${(stat.relay.false / RUNS).toFixed(1)}　谎话结局 弄假成真${(stat.lies.true / RUNS).toFixed(1)} 露馅${(stat.lies.exposed / RUNS).toFixed(1)}`);
+  const pr = n => (n / RUNS).toFixed(1);
+  console.log(`[${label}] 心动时刻 踩雷/一般/心动 ${stat.whisper.map(pr).join('/')}　来访 好/半/坏/跳 ${Object.values(stat.visit).map(pr).join('/')}　陪小桃 ${pr(stat.tao)}　巧合 ${pr(stat.chance)}　（每局）`);
   const dist = [0, 0, 0, 0, 0, 0];
   res.forEach(r => dist[Math.min(5, r.couples)]++);
   const ok = res.filter(r => r.couples >= 3).length;

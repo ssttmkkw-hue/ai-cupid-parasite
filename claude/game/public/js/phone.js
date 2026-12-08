@@ -3,6 +3,8 @@ import { CAST, MEMBER_IDS, MEN, WOMEN } from './cast.js';
 import { G, pushChat, DEBUG } from './state.js';
 import { $, esc, avatar } from './ui.js';
 import * as S from './sim.js';
+import { TACTICS, TASTE, likedVenues } from './tactics.js';
+import { VENUES } from './cast.js';
 import { taoyinReply, memberConsult } from './ai.js';
 import { refreshHud } from './hud.js';
 import { consultExtras } from './player.js';
@@ -75,12 +77,13 @@ export function memberDetail(id) {
     const known = m.revealed.obst.includes(i);
     return `<div class="row spread"><span>${known ? esc(o.t) : '？？？'}${o.key && known ? ' <span class="tag">关键</span>' : ''}</span><span class="muted">${known ? m.obst[i] : ''}</span></div><div class="bar"><i style="width:${known ? m.obst[i] : 0}%"></i></div>`;
   }).join('');
-  const rules = c.rules.filter(r => m.revealed.rules.includes(r.id)).map(r => `<li>${esc(r.text)}</li>`).join('') || '<li class="muted">还没有感知到。（小桃的「姻缘感知」可以揭示）</li>';
+  const rules = c.rules.filter(r => m.revealed.rules.includes(r.id)).map(r => `<li>${esc(r.text)}</li>`).join('') || '<li class="muted">还没有感知到。（多用几次「红线透视」可以看到）</li>';
   return `<button class="btn small" data-back="1">← 返回</button>
     <div class="card"><div class="row"><div style="width:18cqw;flex:none">${avatar(id)}</div><div><b style="font-size:4.4cqw">${esc(c.name)}</b><br><span class="muted">${c.age}岁・${esc(c.job)}・${esc(c.type)}</span></div></div>
     <p>「${esc(c.quote)}」</p><p class="muted">${esc(c.persona)}</p>
     <div class="row spread"><span>对你的信任</span><span class="muted">${m.trust}</span></div><div class="bar b3"><i style="width:${m.trust}%"></i></div></div>
     <h3>复合恋爱障碍</h3><div class="card">${ob}<p class="muted">关键障碍平均松动 ≥ ${S.TUNING.confess.growth} 才可能告白。约谈时说中障碍会让它松动。</p></div>
+    <h3>心事</h3><div class="card">${arcHtml(id, m)}</div>
     <h3>心动点 / 雷点</h3><div class="card">${charmHtml(id, m)}</div>
     <h3>隐藏判定</h3><div class="card"><ul style="margin:0;padding-left:5cqw">${rules}</ul></div>
     ${m.memories.length ? `<h3>记住的事</h3><div class="card">${m.memories.map(x => `<span class="tag gray">${esc(x)}</span>`).join('')}</div>` : ''}
@@ -88,9 +91,20 @@ export function memberDetail(id) {
 }
 
 function charmHtml(id, m) {
-  const c = CAST[id].charm, rv = m.revealed.charm || [];
-  return `<div>💗 ${rv.includes('heart') ? esc(c.heart) : '<span class="muted">？？？（约会耳麦里让对方心动一次就知道）</span>'}</div>
-    <div>⚡ ${rv.includes('mine') ? esc(c.mine) : '<span class="muted">？？？（踩一次雷就知道）</span>'}</div>`;
+  const c = CAST[id].charm, rv = m.revealed, t = TASTE[id] || { love: [], mine: [] }, known = rv.taste || [];
+  const chip = (k, cls) => `<span class="tag ${cls}">${TACTICS[k].icon} ${TACTICS[k].name}</span>`;
+  const love = t.love.filter(k => known.includes(k)), mine = t.mine.filter(k => known.includes(k));
+  const venues = rv.like ? likedVenues(id).map(v => VENUES[v]?.name).filter(Boolean).join('、') : '';
+  return `<div>💗 ${(rv.charm || []).includes('heart') ? esc(c.heart) : '<span class="muted">？？？</span>'}</div>
+    <div>⚡ ${(rv.charm || []).includes('mine') ? esc(c.mine) : '<span class="muted">？？？</span>'}</div>
+    <div style="margin-top:1.4cqw">吃这一套：${love.map(k => chip(k, '')).join('') || '<span class="muted">还不知道</span>'}${love.length < t.love.length ? '<span class="muted"> …</span>' : ''}</div>
+    <div>别这样：${mine.map(k => chip(k, 'gray')).join('') || '<span class="muted">还不知道</span>'}</div>
+    <div>喜欢去：${venues ? esc(venues) : '<span class="muted">还不知道</span>'}</div>
+    <p class="muted">在约会的心动时刻出过一次招，就会记下对方吃不吃；「红线透视」能直接看到。</p>`;
+}
+function arcHtml(id, m) {
+  const st = m.arc >= 2 ? '两件心事都听完了。剩下的，要靠他们自己和心动事件。' : m.arc === 1 ? '说过一次心事。等他和在意的人走近一些（好感 ≥ ' + S.TUNING.arcPartnerMin + '），还会再来。' : '还没主动来找过你。营业日的「今日来访」里会出现。';
+  return `<div class="row spread"><span>${'●'.repeat(m.arc)}${'○'.repeat(2 - m.arc)}</span><span class="muted">关键障碍松动 ${S.keyGrowth(G.sim, id)} / ${S.TUNING.confess.growth}</span></div><p class="muted" style="margin:.6cqw 0 0">${st}</p>`;
 }
 
 // ───────── 姻缘 ─────────
@@ -134,12 +148,18 @@ function albumView() {
 
 // ───────── 神力 ─────────
 function powerView() {
-  const T = S.TUNING;
-  return `<div class="card"><b style="font-size:5cqw">✦ ${G.sim.power} / ${T.powerMax}</b><p class="muted">每个营业日 +${T.powerRegen}，每成一对 +${T.powerOnCouple}。</p></div>
-    <div class="card"><b>姻缘感知</b>（${T.skill.perceive}）<p class="muted">看见会员自己都没意识到的隐藏判定或障碍。</p></div>
-    <div class="card"><b>爱神祝福</b>（${T.skill.bless}）<p class="muted">下一次约谈，你的建议一定会被认真听。不合理的建议依然没用。</p></div>
-    <div class="card"><b>心动助力</b>（${T.skill.boost}）<p class="muted">让 A 对 B 心动 +${T.skill.boostSpark}。小桃：「好感不等于爱情！你会向布丁告白吗？」</p></div>
-    <p class="muted">技能在营业时间的「小桃技能」里使用。</p>`;
+  const T = S.TUNING, s = G.sim;
+  const row = (k, icon, name, desc) => {
+    const ok = S.skillReady(s, k);
+    return `<div class="card" style="${ok ? '' : 'opacity:.55'}"><b>${icon} ${name}</b>（✦${T.skill[k]}）${ok ? '' : ` <span class="tag gray">羁绊 ${T.skillBond[k]} 解锁</span>`}<p class="muted">${desc}</p></div>`;
+  };
+  return `<div class="card"><b style="font-size:5cqw">✦ ${s.power} / ${T.powerMax}</b><p class="muted">每个营业日 +${T.powerRegen}，陪小桃 +1，每成一对 +${T.powerOnCouple}。</p>
+    <div class="row spread"><span>和小桃的羁绊</span><span class="muted">${s.bond}</span></div><div class="bar b3"><i style="width:${s.bond}%"></i></div></div>
+    ${row('perceive', '🔍', '红线透视', '看清一个人：吃哪一套、怕哪一套、喜欢去哪，再往深看是隐藏判定和心结。')}
+    ${row('bless', '✨', '爱神祝福', '在咨询或心动时刻里用：这一次一定被认真听，效果加倍。不对的建议，祝福了也没用。')}
+    ${row('chance', '🍀', '命运的巧合', '不花行动点，让两个人「刚好」遇见。小桃：「好感不等于爱情！你会向布丁告白吗？」')}
+    ${row('mind', '💭', '心声', '在心动时刻出招之前，先听见对方心里对每一招的反应。')}
+    <p class="muted">透视和巧合在营业日主界面用；祝福和心声在咨询、心动时刻里用。</p>`;
 }
 
 // ───────── 点击 ─────────
