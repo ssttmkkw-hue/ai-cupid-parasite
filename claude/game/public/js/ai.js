@@ -7,9 +7,12 @@ import { WHISPER_ACT, WHISPER_TYPED, REACT, FEEL_HIGH, FEEL_MID, FEEL_LOW, DYN_P
 
 export const AI = { online: false, model: null, reason: '' };
 
+// GitHub Pages 只放静态文件，没有 server.js 代理：从 github.io 打开时，AI 请求改走 Render 上的同一个服务
+const API_BASE = /(^|\.)github\.io$/i.test(location.hostname) ? 'https://ai-cupid-parasite.onrender.com' : '';
+
 export async function checkAI() {
   try {
-    const r = await fetch('/api/status', { signal: AbortSignal.timeout(4000) });
+    const r = await fetch(API_BASE + '/api/status', { signal: AbortSignal.timeout(4000) });
     const j = await r.json();
     AI.online = !!j.ai; AI.model = j.model; AI.reason = j.reason || '';
   } catch { AI.online = false; AI.reason = '没有连上本地服务（静态打开时只能离线）'; }
@@ -18,7 +21,7 @@ export async function checkAI() {
 
 async function call(messages, { json = false, tier, temperature = 0.85 } = {}) {
   if (!AI.online) throw new Error('offline');
-  const r = await fetch('/api/chat', {
+  const r = await fetch(API_BASE + '/api/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages, json, tier, temperature }),
     signal: AbortSignal.timeout(30000),

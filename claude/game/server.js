@@ -127,6 +127,20 @@ function parseJsonLoose(s) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    // GitHub Pages（github.io）上的页面会跨域调用这里的 /api：只放行这个来源
+    const origin = req.headers.origin;
+    if (origin && /^https:\/\/ssttmkkw-hue\.github\.io$/i.test(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400',
+        });
+        return res.end();
+      }
+    }
     if (url.pathname === '/api/status') {
       const { ip, from } = clientIp(req);
       const privateIp = /^(10\.|127\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|::1|::ffff:(10|127|192\.168)\.|fc|fd)/i.test(ip);
