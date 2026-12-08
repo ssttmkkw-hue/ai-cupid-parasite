@@ -13,6 +13,7 @@ import { SET, saveSettings, SEEN, markSeen } from './settings.js';
 import { unlock as audioUnlock, applyVolume, sfx, bgm } from './audio.js';
 import { icon } from './icons.js';
 import './autoplay.js';
+import { initFullscreen } from './fullscreen.js';
 
 // 第一、二章连播；之后是「营业日＋章节」交替（第三～十四章由 sandbox.js 按日程表播放）
 const ORDER = ['ch1', 'ch2'];
@@ -89,6 +90,7 @@ function refreshTitle() {
   if (auto) c.innerHTML = `${icon('next')}继续<small>${U.esc(auto.meta?.chapter || auto.meta?.date || '')}</small>`;
 }
 refreshTitle();
+initFullscreen();
 $('#t-continue').onclick = () => boot({ load: 0 });
 $('#t-new').onclick = async () => {
   if (listSaves()[0] && !(await U.confirmBox('从头开始新的故事？\n（自动存档会被覆盖，手动存档保留）', '开始', '取消'))) return;

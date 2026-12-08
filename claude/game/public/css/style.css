@@ -530,3 +530,11 @@ input[type="range"]::-moz-range-thumb { width: 5cqw; height: 5cqw; border-radius
 .title-logo .t-img { display: block; width: 86cqw; max-width: none; margin: -1cqh -6cqw .6cqh; filter: drop-shadow(0 .6cqh 1.6cqh rgba(190,60,110,.28)); animation: logofloat 5s ease-in-out infinite; }
 .title-logo.has-img h1, .title-logo.has-img > small { display: none; }
 @keyframes logofloat { 50% { transform: translateY(-.5cqh); } }
+
+/* 恢复全屏按钮：只有玩家进过全屏、又被切出来时才出现（fullscreen.js） */
+#fs-btn { position: absolute; top: 2cqw; right: 2cqw; z-index: 45; display: flex; align-items: center; gap: .8cqw; padding: 1.2cqw 2.4cqw 1.2cqw 1.8cqw; border: 1.5px solid rgba(255,255,255,.85); border-radius: 99px; background: linear-gradient(135deg, rgba(255,122,168,.92), rgba(255,164,138,.92)); color: #fff; font-size: 2.8cqw; font-weight: bold; letter-spacing: .08em; box-shadow: 0 .4cqh 1.6cqh rgba(80,30,55,.35); backdrop-filter: blur(4px); cursor: pointer; animation: fs-in .35s ease-out; }
+#fs-btn .ic { width: 3.6cqw; height: 3.6cqw; }
+#fs-btn.hidden { display: none; }
+#fs-btn:active { transform: scale(.94); }
+@keyframes fs-in { from { opacity: 0; transform: translateY(-2cqw); } to { opacity: 1; transform: none; } }
+#stage.fs-off #hud { padding-right: 17cqw; }
