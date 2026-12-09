@@ -41,7 +41,7 @@ public/story/        剧本（格式见 docs/剧本格式.md）
   ch1–ch14.txt         主线            visits.txt    来访事件（v_<id>_2 / _3）
   groups.txt           群像 g01–g08    chance.txt    偶遇 e01–e15
   pairs.txt            专属告白 / 后日谈              members.txt   会员心动事件
-  night.txt            睡前小剧场 49 段（每晚一段）
+  night.txt            睡前小剧场 93 段（每晚一段）
   taoyin_talk.txt      陪小桃 tt_1–tt_8               events.txt    营业日说明、通用告白、三锁全亮
 public/js/
   main.js              入口：标题、系统菜单、存读档、设置、鉴赏、章节选择

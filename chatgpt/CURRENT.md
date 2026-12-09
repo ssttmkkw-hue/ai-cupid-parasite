@@ -21,6 +21,9 @@
 正式仓库：ssttmkkw-hue/heart-tutoring，main。新会话请选择 heart-tutoring，不再使用旧仓库名 ai-cupid-parasite。
 GitHub Pages 新链接：https://ssttmkkw-hue.github.io/heart-tutoring/ 。旧 /ai-cupid-parasite/ 链接可能404，不依赖自动跳转；此前分享的链接需替换。部署状态尚未验证。
 
+## V0.16 桃音睡前小剧场新增 50 组（2026-12-09 已实装）
+原稿：`剧本/V0.16_桃音睡前小剧场新增50组.md`。已转写进 `claude/game/public/story/night.txt`（`new_01`–`new_50`），抽取器按前/中/后期权重、新旧池各半接入；旧稿删了 6 组偏平淡的（爱神闹钟、爱神的梦、睡衣皮肤、窗外的猫、咔哒、换季）。细节见 `claude/game/docs/第二期版本说明.md` 第十一节。
+
 ## V0.15 第五组专项重构（2026-12-09 已实装）
 执行稿：`剧本/V0.15_第五组陈默阮梨专项重构执行稿.md`（仅陈默、阮梨相关，优先级最高）。
 已实装到游戏：第六章整章替换（标题《攻略对象不按套路来》）；来访 v_chen_mo_2/3、v_ruan_li_2/3；心动事件 heart_chen_mo、heart_ruan_li；告白与后日谈 confess/after_chen_mo__ruan_li、confess_chen_mo__tang_keke；群像 g02/g03/g04/g07；第七、八、十、十二、十四章里两人的零散台词；角色数据（人设、障碍、隐藏判定说明、通用告白台词、招式台词与反应、手机聊天、离线兜底、AI 提示词用的人设）。ID、障碍序号与关键障碍位置、数值、存档结构都没变。

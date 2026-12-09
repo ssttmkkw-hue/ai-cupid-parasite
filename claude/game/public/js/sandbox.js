@@ -866,11 +866,18 @@ async function night() {
 
 // ───────── 睡前小剧场（night.txt）：每晚演一段写好的，中间可以接一句话，聊完说晚安 ─────────
 // 场景 id 的前缀＝什么时候能演（见 night.txt 开头的说明）。演过的记在 sim.seen.night，全部演完才会重复。
-const NIGHT_REQ = { ny_04: s => S.lockCount(s) === 1 };     // 台词里说「第一格亮着」
+const NEW_NO = x => +x.slice(4);
+const NIGHT_REQ = {
+  ny_04: s => S.lockCount(s) === 1,                         // 台词里说「第一格亮着」
+  new_31: s => S.lockCount(s) >= 1, new_39: s => S.lockCount(s) >= 1,   // 聊到「以后能碰东西」：亮过第一格才演
+};
 const SEASONS = [['fall', '2026-10-01', '2026-11-12'], ['xmas', '2026-11-12', '2026-12-24'], ['ny', '2027-01-02', '2027-02-14'], ['spring', '2027-02-15', '2027-05-20']];
-async function pickNightTalk() {
+const nightPhase = s => s.day < S.keyToDay('2026-11-12') ? 0 : s.day < S.keyToDay('2027-02-15') ? 1 : 2;   // 前 / 中 / 后期
+const flirty = x => x?.startsWith('new_') && NEW_NO(x) >= 41;     // new_41–50 偏暧昧：不连着两晚演
+export async function pickNightTalk() {
   const s = G.sim, t = td(), seen = (s.seen.night ||= []);
-  let ids; try { ids = Object.keys((await loadFile('night')).idx); } catch { return null; }
+  let file; try { file = await loadFile('night'); } catch { return null; }
+  const ids = Object.keys(file.idx);
   const pool = p => ids.filter(x => x.startsWith(p + '_') && !seen.includes(x) && (!NIGHT_REQ[x] || NIGHT_REQ[x](s)));
   const one = l => l[Math.floor(Math.random() * l.length)];
   if (!seen.length && bizIndex(s) === 1 && pool('first').length) return one(pool('first'));
@@ -879,10 +886,18 @@ async function pickNightTalk() {
   if (big && pool(big).length) return one(pool(big));
   const small = t.group ? 'group' : t.tao ? 'tao' : !t.date ? 'quiet' : null;
   if (small && pool(small).length && Math.random() < (small === 'quiet' ? 0.25 : 0.6)) return one(pool(small));
+  // 没有大事：旧池（当季 + 随时）和 V0.16 新池各一半；新池按「标题末尾 w前/中/后」的权重抽
+  const ph = nightPhase(s), last = seen[seen.length - 1];
+  const weight = x => +(file.nodes[file.idx[x]].title.match(/w(\d+)\/(\d+)\/(\d+)$/)?.[ph + 1] ?? 1);
+  const fresh = pool('new').filter(x => weight(x) > 0 && !(flirty(x) && flirty(last)));
   const sea = SEASONS.find(([, from, to]) => s.day >= S.keyToDay(from) && s.day < S.keyToDay(to))?.[0];
   const a = sea ? pool(sea) : [], b = pool('any');
-  if (a.length && (Math.random() < 0.5 || !b.length)) return one(a);
-  if (b.length) return one(b);
+  const old = a.length && (Math.random() < 0.5 || !b.length) ? a : b;
+  if (fresh.length && (Math.random() < 0.5 || !old.length)) {
+    let r = Math.random() * fresh.reduce((n, x) => n + weight(x), 0);
+    return fresh.find(x => (r -= weight(x)) < 0) || fresh[fresh.length - 1];
+  }
+  if (old.length) return one(old);
   s.seen.night = seen.filter(x => !x.startsWith('any_'));     // 全演过了：随时能演的那批重新来
   return one(ids.filter(x => x.startsWith('any_')));
 }
