@@ -17,6 +17,8 @@ export const TUNING = {
   chanceCd: 2, ultMax: 8,
   chance: { click: { affinity: 9, spark: 7, trust: 4 }, ok: { affinity: 6, spark: 4, trust: 3 }, leave: { affinity: 2, spark: 1, trust: 0 } },
   // 会员联络：鼓励本人主动邀约。敢不敢开口、对方答不答应，都由会员自己决定
+  // 会员联络·帮看草稿：一条消息的分量比不上见一面（约会 7/6），但能试出口味、攒一点开口的勇气
+  text: { minAff: 18, hit: { to: { affinity: 5, spark: 4 }, from: { affinity: 3, spark: 2 }, trust: 3 }, ok: { to: { affinity: 2, spark: 1 }, from: { affinity: 1 }, trust: 2 }, miss: { to: { affinity: -1 }, from: {}, trust: 1 } },
   invite: { base: 0.30, trust: 1 / 160, affinity: 1 / 190, growth: 1 / 260, nerve: 0.25, acceptBase: 0.55, acceptAff: 1 / 110, hesitateLoosen: 6 },
   // 关系阶段（V0.8：相遇 → 在意 → 障碍 → 尝试 → 确认）
   stage: { care: 26, careSpark: 20, close: 36 },
@@ -415,6 +417,18 @@ export function invite(s, from, to, force = false) {
   else { s.rain.push(key); applyDelta(s, to, from, { affinity: 2 }); applyDelta(s, from, to, { affinity: 1 }); }
   s.log.push({ type: 'invite', day: s.day, from, to, dared: true, accepted });
   return { dared: true, accepted };
+}
+
+// 会员联络·帮看草稿：ta 给在意的人发了一条消息，对方吃不吃这一套看对方的口味。顺带记下这条口味
+export const textReady = (s, from, to) => { const r = R(s, from, to); return !!r && (CAST[from].potential.includes(to) || r.affinity >= TUNING.text.minAff || feelingLevel(s, from, to) !== 'low'); };
+export function textMsg(s, from, to, tactic) {
+  const landed = tacticLanded(to, tactic), X = TUNING.text[landed > 0 ? 'hit' : landed < 0 ? 'miss' : 'ok'], m = s.members[from];
+  applyDelta(s, to, from, X.to); applyDelta(s, from, to, X.from);
+  m.trust = clamp(m.trust + X.trust);
+  if (landed >= 0) m.nerve = (m.nerve || 0) + (landed > 0 ? 1 : 0);
+  const fresh = learnTaste(s, to, tactic);
+  s.log.push({ type: 'text', day: s.day, from, to, tactic, landed });
+  return { landed, fresh };
 }
 
 // ───────── 关系阶段（V0.8：相遇 → 在意 → 障碍 → 尝试 → 确认） ─────────

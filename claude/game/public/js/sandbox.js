@@ -1,5 +1,5 @@
 // 营业日（第二期：ChatGPT V0.9 营业行动与桃音神术）
-//   今日来访（不花行动，V0.10 固定事件）／会员联络（鼓励本人主动邀约，敢不敢、去不去由本人定）／约谈会员／集体活动（V0.12 群像）／陪小桃
+//   今日来访（不花行动，V0.10 固定事件）／会员联络（手机上：聊近况、帮看草稿、鼓励本人主动邀约；发不发、去不去由本人定）／约谈会员／集体活动（V0.12 群像）／陪小桃
 //   神术：红线透视、心动祝福（嵌在咨询里）、命运巧合（V0.12 偶遇）、爱神勇气（大招，独立充能，带过场）
 // 「3 个固定选项＋自由输入」的地方：固定选项的下文全部写好，只有玩家自己打字才叫 AI。
 import { CAST, MEMBER_IDS, MEN, WOMEN, VENUES } from './cast.js';
@@ -17,6 +17,7 @@ import { refreshHud, refreshToolbar } from './hud.js';
 import { openPhone, openThread } from './phone.js';
 import { TACTICS, TACTIC_IDS, TASTE, TASTE_WHY, DO_LINES, FUMBLE, REACT2, MOMENTS_EXTRA, OPENINGS, perceiveText, likedVenues } from './tactics.js';
 import { FEEL_HIGH, FEEL_MID, FEEL_LOW, pick } from './offline.js';
+import { TEXTING, pickDrafts } from './contact.js';
 
 const T = S.TUNING;
 const N = id => CAST[id].name;
@@ -115,7 +116,7 @@ function briefing(s) {
   for (const x of S.briefing(s)) out.push(x.k === 'dm' ? `${N(x.id)}昨晚给你发了私信，还没回呢！` : NEED_TEXT[x.need](N(x.a), N(x.b)));
   if (out.length === 1) {
     const n = MEMBER_IDS.filter(id => s.joined[id]).length;
-    out.push(n <= 2 ? '会员还只有两位。先听听他们的后续，再打个电话问问近况吧。' : S.ultReady(s) ? '「爱神勇气」充满了！谁明明有心意却不敢动，就用在谁身上！' : '红线图里还看不出谁和谁有戏。多联络、多听心事，线就会出现！');
+    out.push(n <= 2 ? '会员还只有两位。先听听他们的后续，再在手机上问问近况吧。' : S.ultReady(s) ? '「爱神勇气」充满了！谁明明有心意却不敢动，就用在谁身上！' : '红线图里还看不出谁和谁有戏。多联络、多听心事，线就会出现！');
   }
   return out;
 }
@@ -167,8 +168,8 @@ async function dayScreen() {
         ${vis.length ? `<h4 class="biz-h">今日来访<small>带着心结来的・疏导不花行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
         <h4 class="biz-h">营业<small>还剩 ${s.ap} 次行动</small><button class="biz-end ${s.ap ? '' : 'go'}" data-a="end">${icon('moon')}<span><b>打烊</b><small>${s.ap ? '结束今天' : '行动用完了'}</small></span></button></h4>
         <div class="acts">
-          <button class="act a-contact" data-a="contact" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('phone')}</i><b>会员联络</b><small>问近况・鼓励邀约</small></button>
-          <button class="act a-consult" data-a="consult" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('cup')}</i><b>约谈会员</b><small>疏导心结・探口风</small></button>
+          <button class="act a-contact" data-a="contact" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('phone')}</i><b>会员联络</b><small>手机上・看草稿・邀约</small></button>
+          <button class="act a-consult" data-a="consult" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('cup')}</i><b>约谈会员</b><small>面对面・疏导心结</small></button>
           <button class="act a-group" data-a="group" ${s.ap < 2 || nAvail < 4 ? 'disabled' : ''}><i>${icon('group')}</i><b>集体活动</b><small>${nAvail < 4 ? '会员满 4 位开放' : '2 行动・大家一起'}</small></button>
           <button class="act a-tao" data-a="taoyin" ${s.ap < 1 ? 'disabled' : ''}><i>${icon('pudding')}</i><b>陪小桃</b><small>羁绊 ${s.bond}・神力 +2</small></button>
         </div>
@@ -297,73 +298,99 @@ async function doVisit(id) {
   refreshHud();
 }
 
-// ───────── 会员联络（1 行动）：问近况／探口风／鼓励本人主动邀约 ─────────
+// ───────── 会员联络（1 行动）：手机上的事——聊近况（拿情报）／帮看草稿（试口味）／探口风／鼓励本人主动邀约 ─────────
+// 和来访、约谈的分工：来访＝ta 身上发生了什么；约谈＝ta 心里卡在哪；联络＝ta 和那个人下一步怎么走。台词在 contact.js
 const HESITATE = ['……我、我再想想。现在还不行。', '消息打好了。……又删掉了。下次，下次一定。', '还差一点点勇气。老板，不是你的问题。'];
 const DECLINED = ['发出去了！……对方说这周不太方便，改天。', '回了。说最近有点忙，下次再约。……「下次」是真的下次吧？'];
 const ACCEPTED = ['……答应了。答应了！！老板，我现在该穿什么！？', '回了一个「好」。就一个字。但是是「好」！', '说「可以啊」。还加了一个表情。……我截图了。'];
+const LAND_WORD = { 1: '心动', 0: '一般', '-1': '踩雷' };
 async function doContact() {
   const s = G.sim;
-  const ids = await pickMembers({ title: '联络哪位会员？', sub: '打个电话问问近况。想不想约谁、敢不敢开口，都是ta自己的事', kicker: icon('phone') + '会员联络' });
+  const ids = await pickMembers({ title: '联络哪位会员？', sub: '在手机上聊。帮ta看看要发的消息、问问近况——发不发、约不约，都是ta自己的事', kicker: icon('phone') + '会员联络' });
   if (!ids) return;
-  const id = ids[0], c = CAST[id];
+  const id = ids[0], c = CAST[id], m = s.members[id], X = TEXTING[id];
   const others = (c.gender === 'm' ? WOMEN : MEN).filter(o => S.available(s, o));
-  cleanStage(); U.setBg('agency'); sfx('phone');
-  U.showSprite(id, '', 'center');
-  await U.say(N(id) + '（电话）', pick(['老板？怎么啦？', '喂，老板。我正好有空。', '老板！你打来的正是时候！']), { id });
-  const opts = [['near', '最近怎么样？'], ...(others.length ? [['feel', '探探口风：你觉得……怎么样？'], ['invite', '有想约的人吗？想约就约吧，我给你壮胆']] : []), ['bye', '没事，就是问候一下（不花行动）']];
-  U.hideDialog();
-  const k = opts[await U.choose(opts.map(o => o[1]), { title: `和${N(id)}通话中` })][0];
-  if (k === 'bye') { await U.say(N(id) + '（电话）', '诶？哦……那，老板也加油。', { id }); return; }
+  const fill = (t, o) => t.replace(/\{O\}/g, o ? N(o) : '');
+  cleanStage(); U.setBg('agency'); U.hideDialog(); sfx('phone');
+  const chat = U.wxChat(id);
+  await chat.say(pick(X.hi));
+  const opts = [['life', '最近在忙什么？'], ...(others.length ? [['draft', '有想发消息的人吗？草稿我帮你看看'], ['feel', '探探口风：你觉得……怎么样？'], ['invite', '有想约的人吗？想约就约吧，我给你壮胆']] : []), ['bye', '没事，就是问候一下（不花行动）']];
+  const nth = s.log.filter(l => l.type === 'contact').length;
+  const k = opts[await chat.choose(opts.map(o => o[1]), { fast: nth % Math.max(1, opts.length - 1) })][0];
+  if (k === 'bye') { await chat.say('没事，就是问候一下。', { me: true }); await chat.say(X.bye); return chat.close(); }
   s.ap -= 1; S.gainEvent(s); refreshHud();
-  const m = s.members[id];
-  if (k === 'near') {
-    await U.say(N(id) + '（电话）', pick(c.offline), { id });
+  s.log.push({ type: 'contact', day: s.day, id, kind: k });
+  const refund = () => { s.ap += 1; s.log.pop(); refreshHud(); };
+  // 这一类要先挑「对谁」：直接在聊天里点名字
+  const whom = async title => { const list = others.slice(0, 5); const i = await chat.choose([...list.map(N), '算了，换个话题'], { title, fast: Math.max(0, list.indexOf(S.bestPartner(s, id))) }); return list[i] || null; };
+
+  if (k === 'life') {
+    await chat.say('最近在忙什么？', { me: true });
+    const first = !m.revealed.like;
+    await chat.say(first ? X.life : pick(X.life2));
     m.trust = Math.min(100, m.trust + 4);
-    const p = S.bestPartner(s, id);
-    const lv = p ? S.feelingLevel(s, id, p) : 'low';
-    if (p && lv !== 'low') { know(id, p); await taoSay(lv === 'high' ? `老板老板！${N(id)}刚才说话的时候，红线一直往${N(p)}那边飘！` : `嗯……${N(id)}最近好像有点在意${N(p)}。还只是「有点」。`, 'r2'); }
-    else await taoSay(S.arcReady(s, id) ? `${N(id)}好像有心事没说完。过两天，说不定会自己来找你。` : `${N(id)}的红线还安安静静的。多创造点认识人的机会吧！`, 'r2');
-    U.toast(`${N(id)}对你的信任提高了`);
-    return;
+    if (first) { m.revealed.like = true; chat.sys(`档案更新 · ${N(id)}喜欢去：${likedVenues(id).map(v => VENUES[v].name).join('、')}`); }
+    const p = S.bestPartner(s, id), lv = p ? S.feelingLevel(s, id, p) : 'low';
+    if (p && lv !== 'low') { know(id, p); await chat.note(lv === 'high' ? `老板老板！${N(id)}打这几行字的时候，红线一直往${N(p)}那边飘！` : `嗯……${N(id)}最近好像有点在意${N(p)}。还只是「有点」。`); }
+    else await chat.note(first ? `记下来了！以后${N(id)}要约人，挑这些地方准没错！` : S.arcReady(s, id) ? `${N(id)}好像有心事没说完。过两天，说不定会自己来找你。` : `${N(id)}的红线还安安静静的。多创造点认识人的机会吧！`);
+    U.toast(first ? `${N(id)}的档案更新了` : `${N(id)}对你的信任提高了`);
+    return chat.close();
   }
-  const who = await pickMembers({ title: k === 'feel' ? `问问${N(id)}：你觉得……怎么样？` : `${N(id)}想约谁？`, sub: k === 'feel' ? '只是问问，不会被当成传话' : '你只负责壮胆。开不开口，是ta的决定；去不去，是对方的决定', filter: o => others.includes(o) });
-  if (!who) { s.ap += 1; refreshHud(); return; }
-  const o = who[0];
+
+  const o = await whom(k === 'draft' ? `${N(id)}想发给谁？` : k === 'feel' ? `问问${N(id)}：你觉得……怎么样？` : `${N(id)}想约谁？`);
+  if (!o) { refund(); await chat.say('算了，下次再说。', { me: true }); await chat.say(X.bye); return chat.close(); }
   know(id, o);
-  if (k === 'feel') {
-    await U.say(G.playerName, `你觉得${N(o)}怎么样？`, { id: 'player' });
-    const lv = S.feelingLevel(s, id, o);
-    const line = (lv === 'high' ? FEEL_HIGH[id] : pick(lv === 'mid' ? FEEL_MID : FEEL_LOW)).replace(/\{O\}/g, N(o));
-    U.showSprite(id, lv === 'high' ? 'shy' : '', 'center');
-    if (lv === 'high') emo(id, 'blush');
-    await U.say(N(id) + '（电话）', line, { id });
-    m.trust = Math.min(100, m.trust + 2);
-    await taoSay({ high: `老板！${N(id)}说起${N(o)}的时候，记得好多小事！`, mid: `嗯……${N(id)}对${N(o)}印象不坏，但还没到那一步。`, low: `${N(id)}对${N(o)}……好像还没什么感觉呢。` }[lv], 'r2');
-    return;
+
+  if (k === 'draft') {
+    await chat.say(`想给${N(o)}发消息的话，草稿我帮你看看。`, { me: true });
+    const sent = (td().texted ||= []);
+    if (!S.textReady(s, id, o)) { refund(); await chat.say(fill(X.notyet, o)); await chat.note(`他们还不够熟。先用「命运巧合」或者集体活动，让两个人认识一下吧！`); return chat.close(); }
+    if (sent.includes(id + '>' + o)) { refund(); await chat.say(`今天已经给${N(o)}发过一条了。再发……就显得太急了。`); return chat.close(); }
+    await chat.say(fill(X.ask, o));
+    const keys = pickDrafts(id, TASTE[o].love);
+    const i = await chat.drafts(keys.map(t => ({ name: TACTICS[t].name, icon: TACTICS[t].icon, text: X.drafts[t], mark: S.knownTaste(s, o, t) ? S.tacticLanded(o, t) : null })), { title: `${N(id)}的三条草稿 · 帮ta挑一条`, fast: nth % 3 });
+    const t = keys[i];
+    await chat.say(`发「${TACTICS[t].name}」这条。`, { me: true });
+    const r = S.textMsg(s, id, o, t);
+    sent.push(id + '>' + o);
+    chat.sys(`${N(id)}把消息发给了${N(o)}`);
+    await chat.shot(`${N(id)} 和 ${N(o)} 的聊天`, [{ from: id, me: true, text: X.drafts[t] }, { from: o, text: pick(TEXTING[o].reply[r.landed]) }]);
+    await chat.say(X.after[r.landed]);
+    const why = TASTE_WHY[o][r.landed > 0 ? 'love' : 'mine'];
+    await chat.note(r.landed > 0 ? `戳中了！${N(o)}吃「${TACTICS[t].name}」这一套——${why}。` : r.landed < 0 ? `踩雷了……${N(o)}的雷点：${why}。记下来，下次绕开！` : `不功不过。${N(o)}对「${TACTICS[t].name}」没什么特别的反应。`);
+    if (r.fresh) chat.sys(`档案更新 · ${N(o)}对「${TACTICS[t].name}」：${LAND_WORD[r.landed]}`);
+    U.toast(r.landed > 0 ? `${N(o)}心动了一下` : r.landed < 0 ? `${N(o)}有点为难` : `${N(o)}回了消息`);
+    refreshHud();
+    return chat.close();
   }
+
+  if (k === 'feel') {
+    await chat.say(`你觉得${N(o)}怎么样？`, { me: true });
+    const lv = S.feelingLevel(s, id, o);
+    await chat.say((lv === 'high' ? FEEL_HIGH[id] : pick(lv === 'mid' ? FEEL_MID : FEEL_LOW)).replace(/\{O\}/g, N(o)));
+    m.trust = Math.min(100, m.trust + 2);
+    await chat.note({ high: `老板！${N(id)}说起${N(o)}的时候，记得好多小事！`, mid: `嗯……${N(id)}对${N(o)}印象不坏，但还没到那一步。`, low: `${N(id)}对${N(o)}……好像还没什么感觉呢。` }[lv]);
+    return chat.close();
+  }
+
   // 鼓励邀约
-  await U.say(G.playerName, `想约${N(o)}的话，就约吧。搞砸了算我的。`, { id: 'player' });
+  await chat.say(`想约${N(o)}的话，就约吧。搞砸了算我的。`, { me: true });
   const r = S.invite(s, id, o);
   if (!r.dared) {
-    U.showSprite(id, 'reaction', 'center'); emo(id, 'sweat');
-    await U.say(N(id) + '（电话）', pick(HESITATE), { id });
-    await taoSay(`没敢开口……卡住${N(id)}的，是「${c.obstacles[r.block].t}」。不过说出来以后，松了一点点！下次会更敢的。`, 'r2');
+    await chat.say(pick(HESITATE));
+    await chat.note(`没敢开口……卡住${N(id)}的，是「${c.obstacles[r.block].t}」。不过说出来以后，松了一点点！下次会更敢的。`);
     U.toast(`${N(id)}的心结松动了一点`);
-    return;
+    return chat.close();
   }
-  FX.motion(id, 'nod');
-  await U.say(N(id) + '（电话）', '……好。我现在就发。老板你别挂，我怕我反悔。', { id });
-  await U.say('', '电话那头安静了很久。然后，是一声消息提示音。', { kind: 'stage' });
-  sfx('phone');
+  await chat.say(['……好。我现在就发。', '老板你别走开，我怕我反悔。']);
+  chat.sys('过了很久');
   if (!r.accepted) {
-    await U.say(N(id) + '（电话）', pick(DECLINED), { id });
-    await taoSay(`「改天」不是拒绝！${N(o)}的红线没有躲开。下次再约，一定会去的！`, 'r2');
-    return;
+    await chat.say(pick(DECLINED));
+    await chat.note(`「改天」不是拒绝！${N(o)}的红线没有躲开。下次再约，一定会去的！`);
+    return chat.close();
   }
-  U.showSprite(id, 'shy', 'center'); emo(id, '!'); FX.motion(id, 'jump');
-  await U.say(N(id) + '（电话）', pick(ACCEPTED), { id });
-  await U.say(N(id) + '（电话）', '老板，去哪里好？帮我参谋一下！', { id });
-  U.hideDialog();
+  await chat.say([pick(ACCEPTED), '老板，去哪里好？帮我参谋一下！']);
+  await chat.close('帮ta参谋');
   let v = await pickVenue([id, o], `${N(id)}问：约${N(o)}去哪里好？`, '只是参谋。最后去哪，是ta自己发出去的');
   if (!v) v = likedVenues(id)[0] || 'cafe';
   const [man, woman] = c.gender === 'm' ? [id, o] : [o, id];
@@ -905,7 +932,7 @@ export async function chapterAction(title = '核心行动', n = 1) {
       const cw = S.chanceWhy({ ...s, ap: 1 });
       const el = U.sheet(`<div class="sh-head"><span class="sh-kicker">${n > 1 ? `第 ${i + 1}/${n} 次` : '这一次'}</span><b>${esc(title)}</b><small>想帮谁一把？</small></div>
         <div class="acts">
-          <button class="act a-contact" data-a="contact"><i>${icon('phone')}</i><b>会员联络</b><small>问近况・鼓励邀约</small></button>
+          <button class="act a-contact" data-a="contact"><i>${icon('phone')}</i><b>会员联络</b><small>手机上・看草稿・邀约</small></button>
           <button class="act a-consult" data-a="consult"><i>${icon('cup')}</i><b>约谈会员</b><small>听心事</small></button>
           <button class="act a-tao" data-a="chance" ${cw ? 'disabled' : ''}><i>${icon('clover')}</i><b>命运巧合</b><small>${cw || `神力 ${T.skill.chance}`}</small></button>
           <button class="act a-group" data-a="phone"><i>${icon('book')}</i><b>看档案</b><small>会员・红线</small></button>
