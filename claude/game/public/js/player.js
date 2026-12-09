@@ -288,6 +288,14 @@ async function exec(n) {
       for (const c of cs) await U.say('', `♥ ${CAST[c.a].name} × ${CAST[c.b].name}`, { kind: 'stage' });
       return null;
     }
+    case 'report': {             // @report open / plus [partner] / off：终章的年度营业报告（ui.js report）
+      const [cmd, mode] = a.split(/\s+/);
+      const cs = G.sim.couples.filter(c => MEMBER_IDS.includes(c.a) && MEMBER_IDS.includes(c.b));
+      if (cmd === 'plus' && mode !== 'partner') { FX.burst('heart', 50, 34, 18); FX.particles('hearts'); }
+      await U.report(cmd, { pairs: cs.map(c => [CAST[c.a].name, CAST[c.b].name]), me: G.playerName, partner: mode === 'partner' });
+      if (cmd === 'off') FX.particles('off');
+      return null;
+    }
     case 'heart': {              // 心动事件结算：沙盒在跑事件前把 _hid / _hp 写进 flags
       const id = G.flags._hid, p = G.flags._hp;
       if (id && G.sim.members[id]) {

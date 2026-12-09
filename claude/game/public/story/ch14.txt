@@ -280,10 +280,31 @@
 男主：好啊。
 桃音：嘿嘿！说好了哦！
 @endif
+
+## SC08 年度营业报告
+// 12/9：结尾不再只是列三对就结束。报告算完三对、正要「结束营业」，小桃冲进来把结算改成四对。
+// @report open＝报告出现（点一下继续）；@report plus＝改结算；plus partner＝搭档结局的版本；@report off＝收起。
 @clear
-@couples
+@report open
+@sfx fail
+@fx shake
+桃音：等等等等！！
 @if partner_end
+桃音：还有一项没写进去呢！
+@report plus partner
+男主：最佳搭档也要写进报告？
+桃音：当然要写！这可是本店最稳定的一组！
+男主：稳定到连合同都没签。
+桃音：口头合同也是合同！自动续约，不许反悔！
+@report off
 @card HAPPY END|明天见，搭档|感谢游玩
 @else
+桃音：还有一对没算进去呢！
+@report plus
+男主：老板和员工也算业绩？
+桃音：怎么不算！本爱神亲自参与的项目诶！
+男主：那提成怎么算？
+桃音：……奖励你一个这么可爱的女朋友，还不够吗！
+@report off
 @card HAPPY END|第零次告白|属于两个人的恋爱故事，才刚刚开始。
 @endif

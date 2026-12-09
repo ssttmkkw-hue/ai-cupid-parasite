@@ -385,6 +385,55 @@ export async function card(c1, c2, c3 = '') {
   await sleep(UI.fast ? 30 : 320);
   el.classList.add('hidden'); el.onclick = null;
 }
+// 终章的「年度营业报告」（ch14 结尾）：@report open 报告出现、三对算完、「正在结束营业」；
+// @report plus 小桃把结算改掉（多一对：老板 × 桃音）；@report plus partner＝搭档结局的版本；@report off 收起。
+// 报告浮在对话框上面那一块，中间的对白照常走对话框。
+export async function report(cmd, { pairs = [], me = '', partner = false } = {}) {
+  let el = $('#report');
+  if (cmd === 'off') { if (el) { el.classList.add('out'); await sleep(UI.fast ? 20 : 320); el.remove(); } return; }
+  const tap = ms => UI.fast ? sleep(30) : new Promise(res => {
+    let at = null;
+    const go = e => { e?.stopPropagation(); clearTimeout(at); el.onclick = null; el.classList.remove('wait'); res(); };
+    el.classList.add('wait'); el.onclick = go; if (UI.auto) at = setTimeout(go, ms);
+  });
+  if (cmd === 'open' || !el) {
+    el?.remove();
+    el = document.createElement('div'); el.id = 'report';
+    el.innerHTML = `<div class="rp-paper">
+      <div class="rp-k">心动补习班</div><h2>年度营业报告</h2><div class="rp-rule"><i></i>${icon('heart')}<i></i></div>
+      <div class="rp-lab">成功结缘</div>
+      <div class="rp-num"><b class="n0">${pairs.length}</b><b class="n1"></b><span>对</span></div>
+      <div class="rp-hearts">${pairs.map((_, i) => `<i style="--i:${i}">${icon('heart')}</i>`).join('')}</div>
+      <ul class="rp-list">${pairs.map(([a, b], i) => `<li style="--i:${i}">${esc(a)} × ${esc(b)}</li>`).join('')}</ul>
+      <div class="rp-extra"></div>
+      <div class="rp-status"><span>正在结束营业</span><em><i>.</i><i>.</i><i>.</i></em></div>
+    </div>`;
+    $('#stage').appendChild(el);
+    hideDialog();
+    if (cmd === 'open') {
+      sfx('paper');
+      if (!UI.fast) for (let i = 0; i < pairs.length; i++) { await sleep(520); sfx('pop'); }
+      await sleep(UI.fast ? 20 : 700);
+      el.classList.add('closing');
+      await tap(3200);
+      return;
+    }
+  }
+  // plus：结算被改
+  const paper = el.querySelector('.rp-paper');
+  el.classList.add('closing', 'fixed');
+  if (!partner) {
+    el.querySelector('.n0').classList.add('cut');
+    el.querySelector('.n1').textContent = pairs.length + 1;
+    el.querySelector('.rp-hearts').insertAdjacentHTML('beforeend', `<i class="plus">${icon('heart')}</i>`);
+  }
+  el.querySelector('.rp-extra').innerHTML = `<div class="rp-me">${partner ? '<small>最佳搭档</small>' : ''}<b>${esc(me)}</b>${partner ? '<span>&amp;</span>' : icon('heart')}<b>桃音</b></div>
+    <div class="rp-stamp"><small>特殊成就</small>${partner ? '搭档合同自动续约' : '爱神也脱单啦！'}</div>`;
+  el.querySelector('.rp-status').innerHTML = '<span>结算已修改　经办人：桃音</span>';
+  paper.insertAdjacentHTML('beforeend', `<div class="rp-tao">${avatar('taoyin')}</div>`);
+  sfx('heart');
+  await sleep(UI.fast ? 20 : 1500);
+}
 // 剧情 CG（codex/美术/剧情CG，941×1672 竖图）。text＝游戏叠在卡片、信纸上的字：at 是字块中心（占原图的百分比），w 是宽度，rot 是倾斜角
 const C = k => `assets/cg/${k}.webp`;
 const CG = {

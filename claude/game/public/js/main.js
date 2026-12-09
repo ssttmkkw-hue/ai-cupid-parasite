@@ -57,6 +57,7 @@ function resume() {
   if (G.mode === 'sandbox') startSandbox(); else play(G.file, G.label);
 }
 function toTitle() {
+  document.querySelector('#report')?.remove();
   running = false;
   U.closePanel(); U.closeSheet(); U.hideDialog(); U.clearSprites(); U.hideCg?.(); closePhone();
   U.setAuto(false); U.setSkip(false); FX.particles('off'); FX.camera('out');

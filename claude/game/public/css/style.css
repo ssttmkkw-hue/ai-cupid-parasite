@@ -577,3 +577,54 @@ input[type="range"]::-moz-range-thumb { width: 5cqw; height: 5cqw; border-radius
 .wxc-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: #fff; border-radius: 1.4cqw; padding: 2.2cqw 2.6cqw; font-size: 3.5cqw; color: #111; font-family: inherit; }
 .wxc-send { all: unset; cursor: pointer; background: #07c160; color: #fff; border-radius: 1.4cqw; padding: 2cqw 3.6cqw; font-size: 3.3cqw; font-weight: 600; }
 .wxc-end { all: unset; cursor: pointer; align-self: center; font-size: 2.9cqw; color: #576b95; padding: .6cqw 3cqw; }
+
+/* ───────── 终章：年度营业报告（@report）───────── */
+#report { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: flex; justify-content: center; align-items: flex-start; padding-top: 8.5cqh; background: radial-gradient(ellipse at 50% 34%, rgba(60,26,48,.28), rgba(40,16,34,.62)); animation: fadein .45s; }
+#report.wait { pointer-events: auto; cursor: pointer; }
+#report.out { opacity: 0; transition: opacity .3s; }
+.rp-paper { position: relative; width: 78cqw; padding: 5.4cqw 6cqw 4.6cqw; text-align: center; color: #4a3b33; border-radius: 3.6cqw; background: linear-gradient(175deg, #fffdf8, #fff3ea); border: 1.5px solid #f3d9c9; box-shadow: 0 1.6cqh 5cqh rgba(40,10,30,.45), inset 0 0 0 1.2cqw rgba(255,255,255,.6); animation: paperin .55s var(--spring); }
+#report.fixed .rp-paper { animation: rpjolt .5s; }
+@keyframes rpjolt { 0%, 100% { transform: none; } 20% { transform: rotate(-1.6deg) translateX(-1.6cqw); } 45% { transform: rotate(1.3deg) translateX(1.4cqw); } 70% { transform: rotate(-.6deg); } }
+.rp-k { font-size: 2.9cqw; letter-spacing: .5em; text-indent: .5em; color: #b08a78; }
+.rp-paper h2 { margin: .6cqw 0 1.4cqw; font-family: var(--serif); font-weight: 900; font-size: 6.6cqw; letter-spacing: .16em; text-indent: .16em; color: #5a3d33; }
+.rp-rule { display: flex; align-items: center; justify-content: center; gap: 2cqw; color: var(--pink); margin-bottom: 2.4cqw; }
+.rp-rule i { height: 1px; width: 20cqw; background: linear-gradient(90deg, transparent, #e7c4b4); } .rp-rule i:last-child { transform: scaleX(-1); } .rp-rule .ic { width: 3cqw; height: 3cqw; }
+.rp-lab { font-size: 3.2cqw; letter-spacing: .4em; text-indent: .4em; color: #9a7b6c; }
+.rp-num { position: relative; display: inline-flex; align-items: baseline; gap: 1.6cqw; margin: .4cqw 0 .6cqw; font-family: var(--serif); }
+.rp-num b { font-size: 13cqw; line-height: 1.1; font-weight: 900; color: #5a3d33; }
+.rp-num span { font-size: 4.4cqw; color: #7d6458; }
+.rp-num .n0 { position: relative; transition: color .3s, font-size .35s var(--ease); }
+.rp-num .n0.cut { color: #c9b6ac; font-size: 8.4cqw; }
+.rp-num .n0.cut::after { content: ""; position: absolute; left: -12%; right: -12%; top: 52%; height: .9cqw; border-radius: 99px; background: var(--rose); transform: rotate(-12deg); animation: rpcut .28s var(--ease) both; }
+@keyframes rpcut { from { transform: rotate(-12deg) scaleX(0); } }
+.rp-num .n1:empty { display: none; }
+.rp-num .n1 { color: var(--rose); font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", var(--serif); font-size: 15cqw; transform: rotate(-6deg); animation: rpwrite .5s .22s var(--spring) both; text-shadow: 0 .3cqw 0 rgba(255,122,168,.25); }
+@keyframes rpwrite { from { opacity: 0; transform: rotate(-22deg) scale(2); } }
+.rp-hearts { display: flex; justify-content: center; align-items: center; gap: 3.4cqw; height: 9cqw; }
+.rp-hearts i { color: var(--pink); animation: rpheart .5s var(--spring) both; animation-delay: calc(var(--i) * 520ms + 350ms); } .rp-hearts .ic { width: 7cqw; height: 7cqw; fill: currentColor; }
+.rp-hearts i.plus { color: var(--rose); animation-delay: .45s; filter: drop-shadow(0 0 1.6cqw rgba(255,95,149,.7)); } .rp-hearts i.plus .ic { width: 9cqw; height: 9cqw; }
+@keyframes rpheart { from { opacity: 0; transform: scale(.2) rotate(-30deg); } }
+.rp-list { list-style: none; margin: 1.2cqw 0 0; padding: 0; font-size: 3.5cqw; line-height: 1.75; color: #6b554a; }
+.rp-list li { animation: fadein .5s both; animation-delay: calc(var(--i) * 520ms + 500ms); }
+.rp-extra:empty { display: none; }
+.rp-extra { margin-top: 2.4cqw; padding-top: 2.6cqw; border-top: 1.5px dashed #f0c4d2; }
+.rp-me { display: inline-flex; align-items: center; gap: 2cqw; padding: 1.2cqw 5cqw; border-radius: 99px; background: linear-gradient(90deg, #ffe3ec, #ffeede); color: var(--pink-d); font-size: 4.8cqw; font-family: var(--serif); animation: pop .5s .55s var(--spring) both; }
+.rp-me .ic { width: 4.6cqw; height: 4.6cqw; fill: var(--rose); color: var(--rose); animation: beat 1.1s ease-in-out infinite; } .rp-me small { font-family: var(--sans); font-size: 2.8cqw; color: #b0728a; } .rp-me span { color: var(--rose); }
+@keyframes beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.28); } }
+.rp-stamp { display: inline-block; margin: 2.6cqw 0 .4cqw; padding: 1cqw 3.6cqw 1.2cqw; border: .55cqw solid #e0527f; border-radius: 2cqw; color: #e0527f; font-weight: bold; font-size: 4.2cqw; letter-spacing: .08em; transform: rotate(-5deg); animation: rpstamp .42s .95s cubic-bezier(.2,1.6,.4,1) both; box-shadow: inset 0 0 0 .3cqw rgba(224,82,127,.25); }
+.rp-stamp small { display: block; font-size: 2.4cqw; letter-spacing: .5em; text-indent: .5em; font-weight: normal; }
+@keyframes rpstamp { from { opacity: 0; transform: rotate(-18deg) scale(2.4); } }
+.rp-status { margin-top: 2.6cqw; font-size: 2.9cqw; color: #a89488; letter-spacing: .12em; opacity: 0; transition: opacity .4s; }
+#report.closing .rp-status { opacity: 1; } #report.fixed .rp-status { color: var(--pink-d); }
+.rp-status em { font-style: normal; } .rp-status em i { font-style: normal; animation: rpdot 1.2s infinite; } .rp-status em i:nth-child(2) { animation-delay: .2s; } .rp-status em i:nth-child(3) { animation-delay: .4s; }
+@keyframes rpdot { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.rp-tao { position: absolute; right: -3cqw; top: -4cqw; width: 15cqw; transform: rotate(8deg); animation: rptao .5s .1s var(--spring) both; filter: drop-shadow(0 .6cqw 1.4cqw rgba(60,20,40,.35)); }
+.rp-tao .avatar { width: 100%; border: .6cqw solid #fff; }
+@keyframes rptao { from { opacity: 0; transform: translate(10cqw, -8cqw) rotate(40deg) scale(.5); } }
+/* 结算被改之后：三对的名字收成一行小字，给「老板 ♥ 桃音」和印章让位置（下面还要露出对话框） */
+#report.fixed { padding-top: 7cqh; }
+#report.fixed .rp-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 3cqw; font-size: 2.9cqw; line-height: 1.6; color: #9a8376; margin-top: .6cqw; }
+#report.fixed .rp-list li { animation: none; }
+#report.fixed .rp-extra { margin-top: 1.8cqw; padding-top: 2.2cqw; }
+#report.fixed .rp-stamp { margin-top: 2.2cqw; }
+#report.fixed .rp-status { margin-top: 1.8cqw; }
