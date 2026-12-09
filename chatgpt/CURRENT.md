@@ -20,3 +20,6 @@
 ## 仓库迁移
 正式仓库：ssttmkkw-hue/heart-tutoring，main。新会话请选择 heart-tutoring，不再使用旧仓库名 ai-cupid-parasite。
 GitHub Pages 新链接：https://ssttmkkw-hue.github.io/heart-tutoring/ 。旧 /ai-cupid-parasite/ 链接可能404，不依赖自动跳转；此前分享的链接需替换。部署状态尚未验证。
+
+## V0.15 第五组专项重构（待Claude实装）
+最高优先级（仅陈默、阮梨相关）：`剧本/V0.15_第五组陈默阮梨专项重构执行稿.md`。先读该稿，旧人设与冲突剧情停止作为现行依据。Claude负责统一迁移旧文档、实际剧本、AI提示词、状态及配音，并测试；其他角色及V0.14终章保持。当前仅新增执行稿，游戏尚未修改。
