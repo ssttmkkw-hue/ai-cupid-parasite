@@ -165,7 +165,7 @@ async function dayScreen() {
           </div>
         </header>
         <div class="tao-say">${U.avatar('taoyin')}<div class="bubble">${brief.map(esc).join('<br>')}</div></div>
-        ${vis.length ? `<h4 class="biz-h">今日来访<small>带着心结来的・疏导不花行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
+        ${vis.length ? `<h4 class="biz-h">今日来访<small>揣着心事来的・接待不占行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
         <h4 class="biz-h">营业<small>还剩 ${s.ap} 次行动</small><button class="biz-end ${s.ap ? '' : 'go'}" data-a="end">${icon('moon')}<span><b>打烊</b><small>${s.ap ? '结束今天' : '行动用完了'}</small></span></button></h4>
         <div class="acts">
           <button class="act a-contact" data-a="contact" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('phone')}</i><b>会员联络</b><small>手机闲聊・看草稿・邀约</small></button>
@@ -179,7 +179,7 @@ async function dayScreen() {
           <button class="skill-chip k-bless" data-a="skill" data-k="bless">${icon('bless')}<span>心动祝福<small>神力 ${T.skill.bless}・咨询时</small></span></button>
           <button class="skill-chip k-chance ${S.skillReady(s, 'chance') ? '' : 'locked'}" data-a="skill" data-k="chance" ${cw ? 'data-off="1"' : ''}>${icon('clover')}<span>命运巧合<small>${cw || `神力 ${T.skill.chance}＋行动`}</small></span></button>
           <button class="ult-btn ${uOn ? '' : 'locked'} ${S.ultReady(s) ? 'ready' : ''}" data-a="skill" data-k="courage">
-            <i>${icon('wing')}</i><span><b>爱神勇气</b><small>${!uOn ? '双十一之后解锁' : S.ultReady(s) ? '充能完毕！让一个人迈出决定性的一步' : `充能中　再经历 ${T.ultMax - ult} 个事件`}</small></span>
+            <i>${icon('wing')}</i><span><b>爱神勇气</b><small>${!uOn ? '待解锁' : S.ultReady(s) ? '充能完毕！让一个人迈出决定性的一步' : `充能中　再经历 ${T.ultMax - ult} 个事件`}</small></span>
             <em class="gauge">${Array.from({ length: T.ultMax }, (_, i) => `<u class="${i < ult ? 'on' : ''}"></u>`).join('')}</em></button>
         </div>`, 'biz');
       el.onclick = async e => {
@@ -697,7 +697,7 @@ async function useSkill(k) {
     return;
   }
   if (k === 'courage') {
-    if (!s.unlock?.courage) { U.toast('爱神勇气：双十一之后解锁'); return; }
+    if (!s.unlock?.courage) { U.toast('爱神勇气：待解锁'); return; }
     if (!S.ultReady(s)) { U.toast(`爱神勇气还在充能：再经历 ${T.ultMax - (s.ult || 0)} 个事件`); return; }
     const ids = await pickMembers({ title: '把勇气借给哪一对？', sub: '勇气不制造喜欢，只让已经有的心意迈出一步。对方答不答应，仍然是对方的事', pair: true, kicker: icon('wing') + '爱神勇气' });
     if (!ids) return;

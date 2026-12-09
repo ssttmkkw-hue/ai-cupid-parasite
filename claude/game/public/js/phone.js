@@ -171,7 +171,7 @@ function powerView() {
     <h3>高级神术</h3>
     ${row('chance', 'clover', '命运巧合', `神力 ${T.skill.chance}＋1 行动`, `让两个人「刚好」遇见。只管遇上——聊不聊、留不留，由他们自己决定。用过之后要隔 ${T.chanceCd} 个事件。`, '第三章解锁')}
     <h3>大招</h3>
-    <div class="card ult-card ${s.unlock?.courage ? '' : 'locked'}"><b>${icon('wing')} 爱神勇气</b> <span class="tag ${s.unlock?.courage ? '' : 'gray'}">${!s.unlock?.courage ? '双十一之后解锁' : S.ultReady(s) ? '充能完毕' : `充能 ${ult}/${T.ultMax}`}</span>
+    <div class="card ult-card ${s.unlock?.courage ? '' : 'locked'}"><b>${icon('wing')} 爱神勇气</b> <span class="tag ${s.unlock?.courage ? '' : 'gray'}">${!s.unlock?.courage ? '待解锁' : S.ultReady(s) ? '充能完毕' : `充能 ${ult}/${T.ultMax}`}</span>
       <div class="stage-bar ult">${Array.from({ length: T.ultMax }, (_, i) => `<i class="${i < ult ? 'on' : ''}"></i>`).join('')}</div>
       <p class="muted">不花神力，靠经历事件充能。让一个明明有心意却不敢动的人，迈出决定性的一步：约出去、跨过心结、或者告白。勇气不制造喜欢；对方答不答应，仍然是对方的事。</p></div>
     <p class="muted">透视、巧合、勇气在营业日主界面用；祝福在咨询里用。</p>`;

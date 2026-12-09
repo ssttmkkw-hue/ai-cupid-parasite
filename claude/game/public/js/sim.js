@@ -639,9 +639,9 @@ export function heartEffect(s, id, partner) {
   if (partner) applyDelta(s, id, partner, { spark: C.spark, affinity: 4 });
   s.log.push({ type: 'heart', day: s.day, id, partner });
 }
-// 休息日、人形、布丁已由 ChatGPT 第七章承担；这里只剩 Claude 队提案的「停电」
+// 休息日、人形、布丁已由 ChatGPT 第七章承担；这里只剩 Claude 队提案的「掉进床缝」（12/9 替换原来的停电）
 export const BOND_EVENTS = [
-  { bond: 25, after: '2026-11-20', id: 'tb_dark', name: '停电的晚上' },
+  { bond: 25, after: '2026-11-20', id: 'tb_gap', name: '掉进床缝的爱神' },
 ];
 // 按顺序触发：前一个没看过，后一个不会来
 export function bondEventCandidate(s, flags) {
