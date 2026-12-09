@@ -140,10 +140,7 @@
 .sos .bubble small { display: block; font-weight: normal; font-size: 2.3cqw; color: var(--ink-l); }
 .tlines { display: grid; gap: 1.8cqw; }
 .tline { display: flex; align-items: center; gap: 2.4cqw; text-align: left; padding: 3cqw 3.6cqw; background: #fff; border: 1.5px solid #ffd3e1; border-radius: 3.4cqw; font-size: 3.7cqw; line-height: 1.5; box-shadow: 0 .4cqh 1.4cqh rgba(70,24,48,.08); animation: choicein .4s var(--ease) both; animation-delay: calc(var(--i) * 70ms); transition: transform .14s, border-color .2s, background .2s; }
-.tline span { flex: 1; }
 .tline:hover { border-color: var(--pink); transform: translateX(1cqw); background: #fff8fb; }
-.tl-tag { flex: none; font-style: normal; font-size: 2.5cqw; padding: .5cqw 2cqw; border-radius: 99px; background: #f6eef2; color: var(--ink-l); white-space: nowrap; }
-.tl-tag.l1 { background: var(--pink-l); color: var(--pink-d); font-weight: bold; } .tl-tag.l-1 { background: #e6ebf2; color: #5a6a80; font-weight: bold; }
 
 /* ───────── 回放、活动之后 ───────── */
 .report { display: grid; gap: 2cqw; }

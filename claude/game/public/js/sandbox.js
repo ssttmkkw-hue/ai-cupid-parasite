@@ -501,7 +501,6 @@ function drawCards(a, b) {
   while (out.length < 3) add(pick(TACTIC_IDS));
   return out.sort(() => Math.random() - 0.5);
 }
-const LAND_TAG = { 1: 'ta吃这套', 0: '一般', '-1': 'ta怕这套' };
 async function heartMoment(rep, { by = null, sure = false } = {}) {
   const s = G.sim, v = VENUES[rep.venue];
   const all = [...v.moments, MOMENTS_EXTRA[rep.venue]].filter(Boolean);
@@ -514,11 +513,9 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
   sfx('buzz');
   const choice = await new Promise(res => {
     const draw = () => {
-      const listener = coached === rep.a ? rep.b : rep.a;
-      const tag = k => { const l = S.knownTaste(s, listener, k) ? S.tacticLanded(listener, k) : null; return `<i class="tl-tag${l == null ? '' : ' l' + l}">${l == null ? TACTICS[k].name : TACTICS[k].name + '・' + LAND_TAG[l]}</i>`; };
       const el = U.sheet(`<div class="sh-head"><span class="sh-kicker">${icon('mail')}场外求助</span><b>${esc(moment)}</b></div>
         <div class="sos"><div class="avatar" style="--c:${CAST[coached].color};background-image:url(${U.thumbOf(coached)})"></div><div class="bubble">老板！！现在怎么办！<small>${N(coached)}・刚刚</small></div></div>
-        <div class="tlines">${cards.map((k, i) => `<button class="tline" data-t="${k}" style="--i:${i}"><span>${TACTICS[k].tip}</span>${tag(k)}</button>`).join('')}</div>
+        <div class="tlines">${cards.map((k, i) => `<button class="tline" data-t="${k}" style="--i:${i}">${TACTICS[k].tip}</button>`).join('')}</div>
         <div class="input-row"><input maxlength="40" placeholder="或者，自己回一句……"><button class="btn primary small wh-send">发送</button></div>
         <div class="sh-foot"><button class="btn small ghost-btn" data-k="quiet">不回，相信ta自己${icon('next')}</button></div>`, 'whisper');
       const input = el.querySelector('input');
