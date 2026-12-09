@@ -3,7 +3,7 @@
 // - 网页、JS、CSS、剧本：先走网络，保证拿到最新版本、不会新旧代码混用；断网时才用缓存
 // - /api/ 和别的网站（Render 上的 AI）不经过这里
 // 想让所有人强制清掉旧缓存：把 VER 改一下（比如 v2）
-const VER = 'v1';
+const VER = 'v2';
 const CODE = 'xd-code-' + VER, MEDIA = 'xd-media-' + VER;
 const MEDIA_RE = /\.(webp|png|jpe?g|gif|svg|mp3|ogg|m4a|wav|woff2?)$/i;
 
