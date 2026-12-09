@@ -3,6 +3,7 @@
 import { CAST, VENUES, displayName, MEMBER_IDS, SPEAKER_ALIAS } from './cast.js';
 import { G } from './state.js';
 import { dateLabel, offlineJudge, R, keyGrowth, feelingLevel, isCross, offlineWhisper } from './sim.js';
+import { TEXTING } from './contact.js';
 import { WHISPER_ACT, WHISPER_TYPED, REACT, FEEL_HIGH, FEEL_MID, FEEL_LOW, DYN_PRE, DYN_COUPLE, DATE_TAIL, pick } from './offline.js';
 
 export const AI = { online: false, model: null, reason: '' };
@@ -184,6 +185,36 @@ ${opts.dm === 2 ? '现在是深夜，你们在发私信，这是今晚的最后�
       : asked ? offlineFeel(id, asked)
       : c.offline[Math.floor(Math.random() * c.offline.length)];
     return { reply, mood: j.obstacle_hit >= 0 ? 'thinking' : 'neutral', ...j, memory: '', offline: true, ...it };
+  }
+}
+// 会员联络：手机上的日常闲聊（不是咨询，不判心结）。opts.last＝这次聊天的最后一条，要把话收住
+export async function memberChat(id, history, userText, opts = {}) {
+  const c = CAST[id], m = G.sim.members[id], X = TEXTING[id];
+  const recent = [userText, ...history.slice(-2).map(h => h.text)].join(' ');
+  const feel = mentioned(id, recent).map(o => {
+    const lv = feelingLevel(G.sim, id, o);
+    return `如果聊到${CAST[o].name}：你对ta的真实感觉是「${{ high: '很在意', mid: '还不错', low: '没什么感觉' }[lv]}」。表达方式（必须遵守）：${FEEL_STYLE[lv]}。`;
+  }).join('\n');
+  const sys = `${WORLD}\n${persona(id)}
+你正在用手机和婚介所老板（玩家，${G.playerName}）聊微信。这是日常闲聊，不是恋爱咨询。你对老板的信任度是 ${m.trust}/100（越低越客气、越短）。
+你的打字习惯（必须保持）：${X.style}。
+回 1～2 条消息，每条不超过 30 个字，像真的在手机上打字：口语，不写旁白，不写括号里的动作，不用列表。顺着老板的话聊，可以说说自己今天的事、工作、吃的、爱好，偶尔反问老板一句。不要讲大道理，不要自己分析自己的恋爱问题，不要突然告白。
+${feel}
+${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : ''}
+${opts.last ? '这是这次聊天的最后一条：先用一句话回应老板，再自然地收尾（要去忙了、下次再聊之类）。不要提问，不要开新话题。' : ''}
+只输出 JSON：{"reply":["第一条","第二条（可以没有）"],"memory":"值得记住的一句关于你自己的事实，可为空"}`;
+  try {
+    const msgs = [{ role: 'system', content: sys }, ...history.slice(-8).map(h => ({ role: h.from === 'player' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: userText }];
+    const d = await call(msgs, { json: true });
+    const lines = [].concat(d?.reply || []).map(x => clean(String(x)).slice(0, 60)).filter(Boolean).slice(0, 2);
+    if (!lines.length) throw new Error('empty');
+    return { lines, memory: String(d?.memory || '').slice(0, 40) };
+  } catch {
+    const it = offlineIntent(id, userText);
+    const asked = it.intent !== 'relay' && /怎么样|觉得|印象|看法|在意/.test(userText) ? mentioned(id, userText)[0] : null;
+    const said = new Set(history.map(h => h.text)), fresh = X.talk.filter(x => !said.has(x));       // 离线：同一次聊天里不重复
+    const line = it.intent === 'flirt' ? pick(FLIRT_OFF) : asked ? offlineFeel(id, asked) : pick(fresh.length ? fresh : X.talk);
+    return { lines: opts.last ? [line, X.end] : [line], memory: '', offline: true };
   }
 }
 const FLIRT_OFF = ['……老板，你是来撮合的，还是来报名的？', '诶？老板你也要登记吗？', '这个……不在服务范围内吧？'];
