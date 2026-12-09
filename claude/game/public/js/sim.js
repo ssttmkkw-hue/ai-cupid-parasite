@@ -52,7 +52,7 @@ export const SCHEDULE = [
   { date: '2026-10-21', act: 1 },
   { date: '2026-10-25', act: 1, id: 'ch5', name: '心动可以计算吗？' },
   { date: '2026-10-30', act: 1 },
-  { date: '2026-11-03', act: 1, id: 'ch6', name: '喜欢你有什么问题吗？' },
+  { date: '2026-11-03', act: 1, id: 'ch6', name: '攻略对象不按套路来' },
   { date: '2026-11-07', act: 1 },
   { date: '2026-11-11', act: 1, id: 'ch7', name: '单身的人也要过节！', actEnd: true, festival: true },
   { date: '2026-11-25', act: 2 }, { date: '2026-12-10', act: 2 },
