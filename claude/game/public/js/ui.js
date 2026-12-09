@@ -528,67 +528,6 @@ export const phead = (title, en = '') => `<header class="p-head"><div><small>${e
 
 // ───────── 聊天浮层（AI 对话用） ─────────
 // opts: { title, rounds, quick:[...] | () => [...], onSend(text, history) → Promise<{text, from, note}>, intro:[{from,text}] }
-// 会员联络：微信式的聊天窗口（左白右绿）。say＝气泡（数组＝连发）；sys＝灰字提示；note＝小桃的批注；
-// choose＝底部选项；drafts＝会员贴过来的三条草稿；shot＝ta 转过来的、和别人的聊天截图
-export function wxChat(id) {
-  const autoWas = UI.auto; if (autoWas) setAuto(false);
-  const wrap = document.createElement('div');
-  wrap.className = 'wxc';
-  wrap.innerHTML = `<div class="wxc-in"><div class="pp-bar"><i></i><b>${esc(CAST[id].name)}</b><u>···</u></div><div class="pp-body"></div><div class="wxc-foot"></div></div>`;
-  $('#stage').appendChild(wrap);
-  const body = wrap.querySelector('.pp-body'), foot = wrap.querySelector('.wxc-foot');
-  const av = who => `<i class="wx-av" style="background-image:url(${thumbOf(who)});--c:${CAST[who].color}"></i>`;
-  const down = () => { body.scrollTop = 1e6; };
-  const wait = ms => sleep(UI.fast ? 15 : ms);
-  const put = html => { body.insertAdjacentHTML('beforeend', html); down(); };
-  const nameOf = who => who === 'player' ? G.playerName : CAST[who].name;
-  const api = {
-    async say(text, { me = false, from = id } = {}) {
-      const who = me ? 'player' : from;
-      for (const t of [].concat(text)) {
-        if (!me && !UI.fast) { put(`<div class="wx-row l wxc-typing">${av(who)}<div class="wx-b"><i></i><i></i><i></i></div></div>`); await wait(360 + Math.min(700, t.length * 26)); body.querySelector('.wxc-typing')?.remove(); }
-        put(`<div class="wx-row ${me ? 'r' : 'l'} in">${av(who)}<div class="wx-b">${esc(t)}</div></div>`);
-        logLine(nameOf(who), t, who);
-        if (!UI.fast) sfx(me ? 'select' : 'pop');
-        await wait(me ? 300 : 420);
-      }
-    },
-    sys(text) { put(`<div class="wx-sys in">${esc(text)}</div>`); },
-    async note(text) { await wait(260); put(`<div class="wxc-note in">${avatar('taoyin')}<span><b>小桃</b>${esc(text)}</span></div>`); logLine('小桃', text, 'taoyin'); if (!UI.fast) sfx('chime'); await wait(300); },
-    async shot(title, rows) {
-      if (!UI.fast) { put(`<div class="wx-row l wxc-typing">${av(id)}<div class="wx-b"><i></i><i></i><i></i></div></div>`); await wait(900); body.querySelector('.wxc-typing')?.remove(); }
-      put(`<div class="wx-row l in">${av(id)}<div class="wx-b wxc-shot"><em>${esc(title)}</em>${rows.map(r => `<div class="wx-row ${r.me ? 'r' : 'l'}">${av(r.from)}<div class="wx-b">${esc(r.text)}</div></div>`).join('')}</div></div>`);
-      rows.forEach(r => logLine(nameOf(r.from), r.text, r.from));
-      if (!UI.fast) sfx('phone');
-      await wait(700);
-    },
-    choose(list, { fast = 0, title = '' } = {}) {
-      return new Promise(res => {
-        if (UI.fast) return res(Math.min(fast, list.length - 1));
-        foot.innerHTML = (title ? `<small>${esc(title)}</small>` : '') + list.map((o, i) => `<button class="wxc-opt" data-i="${i}" style="--i:${i}">${esc(o)}</button>`).join('');
-        down();
-        foot.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; foot.onclick = null; foot.innerHTML = ''; sfx('select'); res(+b.dataset.i); };
-      });
-    },
-    // list：[{ name, icon, text, mark }]，mark＝1 心动 / 0 一般 / -1 踩雷（已经知道对方口味时才有）
-    drafts(list, { fast = 0, title = '' } = {}) {
-      return new Promise(res => {
-        if (UI.fast) return res(Math.min(fast, list.length - 1));
-        const MARK = { 1: '对方吃这套', 0: '对方一般', '-1': '对方的雷点' };
-        foot.innerHTML = (title ? `<small>${esc(title)}</small>` : '') + list.map((d, i) => `<button class="wxc-draft ${d.mark != null ? 'm' + d.mark : ''}" data-i="${i}" style="--i:${i}"><span class="wd-tag">${d.icon} ${esc(d.name)}${d.mark != null ? `<em>${MARK[d.mark]}</em>` : ''}</span><span class="wd-text">${esc(d.text)}</span></button>`).join('');
-        down();
-        foot.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; foot.onclick = null; foot.innerHTML = ''; sfx('select'); res(+b.dataset.i); };
-      });
-    },
-    async close(label = '收起手机') {
-      if (!UI.fast) await new Promise(res => { foot.innerHTML = `<button class="wxc-opt end">${esc(label)}</button>`; down(); foot.onclick = e => { if (e.target.closest('button')) res(); }; });
-      wrap.classList.add('out'); await wait(220); wrap.remove();
-      if (autoWas) setAuto(true);
-    },
-  };
-  return api;
-}
-
 export function chatOverlay(opts) {
   const autoWas = UI.auto; if (autoWas) setAuto(false);
   return new Promise(resolve => {
