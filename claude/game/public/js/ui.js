@@ -453,7 +453,8 @@ function phoneShot(title, body) {
   const chat = /聊天记录/.test(title), other = (/和(.+?)的聊天记录/.exec(title) || [])[1] || '';
   const tm = /^((?:凌晨|早上|上午|中午|下午|傍晚|晚上|深夜)?\s*\d{1,2}[:：]\d{2})[\s　]+(.+)$/;
   const from = (/^(.+?)\s*→/.exec(title) || /^(.+?)的草稿/.exec(title) || [])[1] || G.flags.M || '';     // 发出去的：谁的手机
-  const got = (/^(.+?)的回复/.exec(title) || /^(\S+?)\s+\d{1,2}[:：]\d{2}$/.exec(title) || [])[1] || (idOfName(title) ? title : '');   // 收到的：谁发来的
+  const head = (/^(.+?)[・·]/.exec(title) || [])[1];   // 「许知远・后续」这种：点前面是会员名，就是对方发来的
+  const got = (/^(.+?)的回复/.exec(title) || /^(\S+?)\s+\d{1,2}[:：]\d{2}$/.exec(title) || [])[1] || (idOfName(title) ? title : '') || (idOfName(head) ? head : '');   // 收到的：谁发来的
   const inbound = !chat && (!!got || /通知|列表|链接|公告/.test(title));
   let first = null;
   const html = rows.map(r => {
@@ -583,6 +584,47 @@ export function chatOverlay(opts) {
 
 // ───────── 营业日界面：底部抽屉、半身像、咨询框、会员登场卡 ─────────
 // 抽屉（营业日的所有面板都用它）：cls 决定样式；返回元素。点外面不会关
+// 教学引导：steps = [[选择器, 说明(可含 <b>)], …]。依次把亮光打在 root 里的元素上，小桃在旁边讲；没找到的元素跳过
+export function coach(root, steps) {
+  steps = steps.filter(([sel]) => root.querySelector(sel));
+  if (!steps.length) return Promise.resolve();
+  return new Promise(done => {
+    const stage = $('#stage');
+    const ov = document.createElement('div');
+    ov.className = 'coach';
+    ov.innerHTML = `<div class="coach-hole"></div><div class="coach-tip">${avatar('taoyin')}<div class="ct-body"><p></p><div class="ct-foot"><button class="ct-skip">跳过</button><button class="btn primary small ct-next"></button></div></div></div>`;
+    stage.appendChild(ov);
+    const hole = ov.querySelector('.coach-hole'), tip = ov.querySelector('.coach-tip');
+    let i = -1, busy = false, shownAt = 0;
+    const end = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 220); done(); };
+    const show = async () => {
+      i++; if (i >= steps.length) return end();
+      busy = true;
+      const [sel, text] = steps[i], t = root.querySelector(sel);
+      t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await sleep(380);
+      const sr = stage.getBoundingClientRect(), r = t.getBoundingClientRect(), pad = 6;
+      const box = { x: r.left - sr.left - pad, y: r.top - sr.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
+      Object.assign(hole.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
+      tip.querySelector('p').innerHTML = text;
+      tip.querySelector('.ct-next').textContent = i === steps.length - 1 ? '知道了！' : `下一步 ${i + 1}/${steps.length}`;
+      tip.querySelector('.ct-skip').style.visibility = i === steps.length - 1 ? 'hidden' : '';
+      const below = box.y + box.h / 2 < sr.height / 2;
+      tip.classList.toggle('below', below);
+      tip.style.top = below ? (box.y + box.h + 12) + 'px' : '';
+      tip.style.bottom = below ? '' : (sr.height - box.y + 12) + 'px';
+      tip.classList.remove('pop'); void tip.offsetWidth; tip.classList.add('pop');
+      busy = false; shownAt = Date.now();
+    };
+    ov.onclick = e => {
+      e.stopPropagation();
+      if (e.target.closest('.ct-skip')) { sfx('click'); return end(); }
+      if (busy || Date.now() - shownAt < 500) return;   // 刚出来的半秒内不算：防止连点直接跳过
+      sfx('click'); show();
+    };
+    show();
+  });
+}
 export function sheet(html, cls = '') {
   const old = document.querySelector('#sheet');
   const el = document.createElement('div');

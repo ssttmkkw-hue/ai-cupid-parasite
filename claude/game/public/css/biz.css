@@ -269,3 +269,32 @@
 .sg-k .knot { margin: 0; border-color: #fff; }
 .sg-tao { margin: 0 !important; } .sg-tao .bubble { font-size: 3.3cqw; }
 .sg-ok { align-self: center; min-width: 36cqw; margin-top: 1cqw; }
+
+/* ───── 打烊：放大、做成「夜晚」色，新手一眼能看出这是结束今天的按钮 ───── */
+.biz-end { gap: 1.4cqw; padding: 1.3cqw 3.6cqw 1.3cqw 2.6cqw; border-radius: 3.4cqw; background: linear-gradient(135deg, #f3edff, #fdf1fb); color: #6b4fc0; border: 1.5px solid #d9cdf6; box-shadow: 0 .3cqh 1.2cqh rgba(107,79,192,.18); text-align: left; }
+.biz-end .ic { width: 5.2cqw; height: 5.2cqw; }
+.biz-end span { display: flex; flex-direction: column; line-height: 1.15; }
+.biz-end b { font-size: 3.6cqw; letter-spacing: .12em; }
+.biz-end small { font-size: 2.2cqw; font-weight: normal; opacity: .8; letter-spacing: .04em; }
+.biz-end.go { padding: 1.5cqw 4.4cqw 1.5cqw 3cqw; font-size: inherit; }
+.biz-end.go .ic, .biz-end.go b, .biz-end.go small { color: #fff; }
+.biz-end:active { transform: scale(.95); }
+
+/* 「全屏」恢复按钮出现时，营业日顶部往下让一让，别挡住红线图 / 档案 / 玩法 */
+#stage.fs-off #sheet.biz { padding-top: 12cqw; }
+
+/* ───── 教学引导（ui.js coach） ───── */
+.coach { position: absolute; inset: 0; z-index: 60; cursor: pointer; animation: fadein .25s; }
+.coach.out { animation: fadeout .2s forwards; }
+.coach-hole { position: absolute; border-radius: 3.2cqw; box-shadow: 0 0 0 200cqh rgba(36,12,30,.64); border: 2px solid #fff; transition: left .35s var(--ease), top .35s var(--ease), width .35s var(--ease), height .35s var(--ease); pointer-events: none; }
+.coach-hole::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 0 0 rgba(255,122,168,.7); animation: coachpulse 1.6s ease-out infinite; }
+@keyframes coachpulse { from { box-shadow: 0 0 0 0 rgba(255,122,168,.75); } to { box-shadow: 0 0 0 3.4cqw rgba(255,122,168,0); } }
+.coach-tip { position: absolute; left: 4cqw; right: 4cqw; display: flex; gap: 2.6cqw; align-items: flex-start; padding: 3.4cqw 3.6cqw; border-radius: 4.4cqw; background: #fff; color: var(--ink); box-shadow: 0 1cqh 4cqh rgba(0,0,0,.35); cursor: default; }
+.coach-tip.pop { animation: coachpop .32s var(--ease); }
+@keyframes coachpop { from { opacity: 0; transform: translateY(1.6cqw) scale(.97); } }
+.coach-tip .avatar, .coach-tip > i, .coach-tip > img { flex: none; width: 12cqw; height: 12cqw; }
+.ct-body { flex: 1; min-width: 0; }
+.ct-body p { margin: 0 0 2.4cqw; font-size: 3.5cqw; line-height: 1.65; }
+.ct-body p b { color: var(--pink-d); }
+.ct-foot { display: flex; justify-content: space-between; align-items: center; }
+.ct-skip { background: none; border: 0; color: var(--ink-l); font-size: 2.9cqw; padding: 1cqw 0; }

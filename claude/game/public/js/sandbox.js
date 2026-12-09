@@ -156,7 +156,7 @@ async function dayScreen() {
           <div class="biz-date"><em>${d.m}月</em><b>${d.d}</b><span>星期${d.w}</span></div>
           <div class="biz-info">
             <div class="biz-sub"><span>${ACT_NAME[S.actOf(s)]}　营业日 ${bizIndex(s)}/${BIZ_DAYS.length}${nx ? `<br>离「${esc(nx.name)}」还有 ${toNext} 个营业日` : ''}</span>
-              <button class="biz-q" data-a="map">${icon('thread')}<small>红线图</small></button><button class="biz-q" data-a="phone">${icon('book')}<small>档案</small></button></div>
+              <button class="biz-q" data-a="map">${icon('thread')}<small>红线图</small></button><button class="biz-q" data-a="phone">${icon('book')}<small>档案</small></button><button class="biz-q" data-a="help">${icon('help')}<small>玩法</small></button></div>
             <div class="biz-stats">
               <span class="ap" title="行动">${[0, 1, 2].map(i => `<i class="${i < s.ap ? 'on' : ''}"></i>`).join('')}<small>行动</small></span>
               <span class="pw">${icon('gem')}${s.power}<small>/${T.powerMax}</small></span><span class="lk-row">${hearts(s)}</span>
@@ -165,7 +165,7 @@ async function dayScreen() {
         </header>
         <div class="tao-say">${U.avatar('taoyin')}<div class="bubble">${brief.map(esc).join('<br>')}</div></div>
         ${vis.length ? `<h4 class="biz-h">今日来访<small>带着心结来的・疏导不花行动</small></h4><div class="visits ${vis.length > 1 ? 'n2' : ''}">${vis.map(vcard).join('')}</div>` : ''}
-        <h4 class="biz-h">营业<small>还剩 ${s.ap} 次行动</small><button class="biz-end ${s.ap ? '' : 'go'}" data-a="end">${s.ap ? '提前打烊' : '打烊'}${icon('moon')}</button></h4>
+        <h4 class="biz-h">营业<small>还剩 ${s.ap} 次行动</small><button class="biz-end ${s.ap ? '' : 'go'}" data-a="end">${icon('moon')}<span><b>打烊</b><small>${s.ap ? '结束今天' : '行动用完了'}</small></span></button></h4>
         <div class="acts">
           <button class="act a-contact" data-a="contact" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('phone')}</i><b>会员联络</b><small>问近况・鼓励邀约</small></button>
           <button class="act a-consult" data-a="consult" ${s.ap < 1 || !nAvail ? 'disabled' : ''}><i>${icon('cup')}</i><b>约谈会员</b><small>疏导心结・探口风</small></button>
@@ -185,6 +185,7 @@ async function dayScreen() {
         e.stopPropagation();
         const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
         const a = b.dataset.a;
+        if (a === 'help') return bizTutorial(el);
         if (a === 'end' && s.ap > 0 && !(await U.confirmBox(`还剩 ${s.ap} 次行动。\n今天就到这里吗？`, '打烊', '再想想'))) return;
         U.closeSheet();
         if (a === 'end') return resolve('night');
@@ -198,7 +199,20 @@ async function dayScreen() {
       };
     };
     draw();
+    // 第一次进营业日：手把手教一遍（尤其是「打烊」），之后点右上角「玩法」可以再看
+    if (!G.flags.biz_tut) { G.flags.biz_tut = 1; save(0); setTimeout(() => { const el = U.$('#sheet.biz'); if (el) bizTutorial(el); }, 450); }
   });
+}
+// 营业日教学：一步一步把亮光打在按钮上，小桃在旁边讲
+function bizTutorial(root) {
+  return U.coach(root, [
+    ['.visits', '这里是「今日来访」！带着心事的会员会自己上门。点开听听，给一句建议就好——<b>不花行动</b>！'],
+    ['.acts', '这些要花「行动」，<b>每天 3 次</b>（上面那三个圆点）。联络、约谈、陪小桃……用在谁身上，老板说了算！'],
+    ['.skills', '本爱神的神术都在这里！花<b>神力</b>看清线索、给建议加成。神力不够了，就多陪陪我～'],
+    ['.biz-q[data-a=map]', '「红线图」：谁和谁有戏，一眼就能看出来。旁边的「档案」是全体会员的资料。'],
+    ['.biz-end', '最重要的！今天想做的做完了，就点「<b>打烊</b>」结束这一天。晚上大家会偷偷联系，明天又是新的营业日。<br>行动没用完，也可以<b>提前打烊</b>哦！'],
+    ['.biz-q[data-a=help]', '忘了怎么玩，就点这里再看一遍！'],
+  ]);
 }
 function waitPhoneClosed() { return new Promise(r => { const t = setInterval(() => { if (U.$('#phone').classList.contains('hidden')) { clearInterval(t); r(); } }, 200); }); }
 
