@@ -4,15 +4,15 @@
 // taste：会员作为「被撩的一方」时的口味。love＝心动，mine＝踩雷，其余＝一般。来源：chatgpt/03、04 档案的心动反差与雷点。
 
 export const TACTICS = {
-  straight:  { name: '直球', icon: '💬', desc: '把心里话直接说出来' },
-  company:   { name: '陪伴', icon: '🌙', desc: '不说话，安静地陪着' },
-  care:      { name: '照顾', icon: '☕', desc: '记得对方的小事，照顾一下' },
-  clumsy:    { name: '示弱', icon: '🙈', desc: '承认自己的狼狈，一起笑' },
-  adventure: { name: '冒险', icon: '🎈', desc: '拉对方去计划外的地方' },
-  ask:       { name: '先问', icon: '🤝', desc: '先问对方想要什么' },
-  team:      { name: '并肩', icon: '🎮', desc: '一起完成一件小事' },
-  romance:   { name: '情话', icon: '🌹', desc: '说一句漂亮的情话' },
-  praise:    { name: '夸奖', icon: '✨', desc: '认真夸对方一句' },
+  straight:  { name: '直球', icon: '💬', desc: '把心里话直接说出来', tip: '想说什么，就直接说出来。' },
+  company:   { name: '陪伴', icon: '🌙', desc: '不说话，安静地陪着', tip: '先别说话，安静陪着就好。' },
+  care:      { name: '照顾', icon: '☕', desc: '记得对方的小事，照顾一下', tip: '记得ta的小习惯吗？照顾一下。' },
+  clumsy:    { name: '示弱', icon: '🙈', desc: '承认自己的狼狈，一起笑', tip: '大方承认自己紧张，一起笑。' },
+  adventure: { name: '冒险', icon: '🎈', desc: '拉对方去计划外的地方', tip: '拉ta去一个计划外的地方。' },
+  ask:       { name: '先问', icon: '🤝', desc: '先问对方想要什么', tip: '先问问ta，现在想要什么。' },
+  team:      { name: '并肩', icon: '🎮', desc: '一起完成一件小事', tip: '找件小事，两个人一起做。' },
+  romance:   { name: '情话', icon: '🌹', desc: '说一句漂亮的情话', tip: '说一句漂亮的情话。' },
+  praise:    { name: '夸奖', icon: '✨', desc: '认真夸对方一句', tip: '认真地夸ta一句。' },
 };
 export const TACTIC_IDS = Object.keys(TACTICS);
 

@@ -493,7 +493,7 @@ async function playTail(rep, landed) {
   cleanStage();
 }
 
-// 场外求助：约会到一半，会员偷偷给老板发消息。三张主意卡（尽量各放一张两个人吃的那一套），或者自己打一句
+// 场外求助：约会到一半，会员偷偷给老板发消息。三句主意（尽量各放一句两个人吃的那一套），或者自己打一句
 function drawCards(a, b) {
   const out = [];
   const add = k => { if (k && !out.includes(k)) out.push(k); };
@@ -501,12 +501,12 @@ function drawCards(a, b) {
   while (out.length < 3) add(pick(TACTIC_IDS));
   return out.sort(() => Math.random() - 0.5);
 }
-const LAND_ICON = { 1: icon('heart'), 0: '·', '-1': '!' };
+const LAND_TAG = { 1: 'ta吃这套', 0: '一般', '-1': 'ta怕这套' };
 async function heartMoment(rep, { by = null, sure = false } = {}) {
   const s = G.sim, v = VENUES[rep.venue];
   const all = [...v.moments, MOMENTS_EXTRA[rep.venue]].filter(Boolean);
   const raw = pick(all);
-  let coached = by || rep.a;
+  const coached = by || rep.a;
   const focus = coached === rep.a ? rep.b : rep.a;
   const moment = raw.replace(/\{A\}/g, N(coached)).replace(/\{B\}/g, N(focus));
   const cards = drawCards(rep.a, rep.b);
@@ -515,11 +515,10 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
   const choice = await new Promise(res => {
     const draw = () => {
       const listener = coached === rep.a ? rep.b : rep.a;
-      const badge = k => { const l = S.tacticLanded(listener, k); return S.knownTaste(s, listener, k) ? `<i class="lb l${l}">${LAND_ICON[l]}</i>` : ''; };
+      const tag = k => { const l = S.knownTaste(s, listener, k) ? S.tacticLanded(listener, k) : null; return `<i class="tl-tag${l == null ? '' : ' l' + l}">${l == null ? TACTICS[k].name : TACTICS[k].name + '・' + LAND_TAG[l]}</i>`; };
       const el = U.sheet(`<div class="sh-head"><span class="sh-kicker">${icon('mail')}场外求助</span><b>${esc(moment)}</b></div>
         <div class="sos"><div class="avatar" style="--c:${CAST[coached].color};background-image:url(${U.thumbOf(coached)})"></div><div class="bubble">老板！！现在怎么办！<small>${N(coached)}・刚刚</small></div></div>
-        <div class="coach">也可以帮另一位：${[rep.a, rep.b].map(id => `<button class="cz ${id === coached ? 'on' : ''}" data-c="${id}">${U.avatar(id)}<span>${N(id)}<small>信任 ${s.members[id].trust}</small></span></button>`).join('')}</div>
-        <div class="tcards">${cards.map((k, i) => `<button class="tcard" data-t="${k}" style="--i:${i}">${badge(k)}<span class="ti">${TACTICS[k].icon}</span><b>${TACTICS[k].name}</b><small>${TACTICS[k].desc}</small></button>`).join('')}</div>
+        <div class="tlines">${cards.map((k, i) => `<button class="tline" data-t="${k}" style="--i:${i}"><span>${TACTICS[k].tip}</span>${tag(k)}</button>`).join('')}</div>
         <div class="input-row"><input maxlength="40" placeholder="或者，自己回一句……"><button class="btn primary small wh-send">发送</button></div>
         <div class="sh-foot"><button class="btn small ghost-btn" data-k="quiet">不回，相信ta自己${icon('next')}</button></div>`, 'whisper');
       const input = el.querySelector('input');
@@ -527,7 +526,6 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
       el.querySelector('.wh-send').onclick = send;
       input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); };
       el.onclick = e => {
-        const c = e.target.closest('[data-c]'); if (c) { coached = c.dataset.c; return draw(); }
         const t = e.target.closest('[data-t]'); if (t) { sfx('select'); U.closeSheet(); return res({ tactic: t.dataset.t }); }
         if (e.target.closest('[data-k="quiet"]')) { U.closeSheet(); return res(null); }
       };
@@ -547,7 +545,7 @@ async function heartMoment(rep, { by = null, sure = false } = {}) {
   let landed, offline = false, why = '', learned = null;
   if (choice.tactic) {
     const k = choice.tactic, tl = S.tacticLanded(listener, k);
-    await U.say('', `（你飞快地回了${N(coached)}一条：「${TACTICS[k].name}——${TACTICS[k].desc}」）`, { kind: 'stage' });
+    await U.say('', `（你飞快地回了${N(coached)}一条：「${TACTICS[k].tip}」）`, { kind: 'stage' });
     if (followed === 1) {
       const line = DO_LINES[coached][k].replace(/\{B\}/g, N(listener));
       if (line.startsWith('【')) await U.say('', line.slice(1, -1), { kind: 'stage' }); else await U.say(N(coached), line, { id: coached });
