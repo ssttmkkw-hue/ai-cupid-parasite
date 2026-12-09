@@ -387,7 +387,7 @@ async function doContact() {
   };
   const LABEL = { life: '最近在忙什么？', draft: '有想发消息的人吗？草稿我帮你看', feel: '你觉得……怎么样？', invite: '有想约的人吗？想约就约吧' };
   const topics = ['life', ...(others.length ? ['draft', 'feel', 'invite'] : [])];
-  let left = CHAT_MAX, charged = false, dateWith = null;
+  let left = CHAT_MAX, charged = false, dateWith = null, resend = 0;
   const charge = k => {            // 说出第一句才花行动；什么都没说就收起手机，不花
     if (!charged) { charged = true; s.ap -= 1; S.gainEvent(s); s.log.push({ type: 'contact', day: s.day, id, kinds: [] }); }
     s.log.findLast(l => l.type === 'contact').kinds.push(k);
@@ -402,9 +402,14 @@ async function doContact() {
       chat.typing(true);
       const d = await memberChat(id, chat.history.slice(0, -1), r.text, { last: left === 0 });
       chat.typing(false);
+      if (d.failed && resend < 2) {       // AI 在线却没回上来：不拿不相干的固定台词顶替，这句不算，让玩家再发一次
+        resend++; left++;
+        chat.sys('信号不太好，这句对方没收到。再发一次试试？（不算句数）');
+        continue;
+      }
       await chat.say(d.lines);
       m.trust = Math.min(100, m.trust + 1);
-      if (d.memory) { m.memories.push(d.memory); if (m.memories.length > 6) m.memories.shift(); }
+      if (d.memory && !m.memories.includes(d.memory)) { m.memories.push(d.memory); if (m.memories.length > 6) m.memories.shift(); }
       continue;
     }
     const k = topics.splice(r.chip, 1)[0];
@@ -964,6 +969,22 @@ export async function milestone(goal, soft = false) {
   for (const [a, b] of pairs) await playConfession(a, b, { quiet: true });
   G.flags.lock = S.lockCount(G.sim); G.flags.newc = pairs.length;
   return pairs.length;
+}
+// 第七章「最佳搭档」：玩家任选一男一女重点安排，其余人小桃分组。结果写进 flags：
+//   PM / PF＝重点那一对的名字；duo＝原配组合的键（lu_wen…，沿用旧变量）或 free（自由组合）
+//   g_lu_wen …＝这组原配还凑得齐（照演写好的小段）；LM / LF＝被拆开之后凑成的一组（没有就是空）
+const DUO11 = [['lu_yang', 'wen_ning', 'lu_wen'], ['gu_yanchuan', 'su_tang', 'gu_su'], ['shen_yizhou', 'bai_yingyue', 'shen_bai'], ['xu_zhiyuan', 'tang_keke', 'xu_tang'], ['chen_mo', 'ruan_li', 'chen_ruan']];
+export async function pickDuo(title) {
+  let sel = null;
+  while (!sel) sel = await pickMembers({ title: title || '今天重点给谁安排合作？', sub: '一男一女，任选。其他人小桃自动分组', pair: true, kicker: `${icon('heart')}最佳搭档` });
+  const [m, f] = CAST[sel[0]].gender === 'm' ? sel : [sel[1], sel[0]];
+  const F = G.flags, hit = DUO11.find(d => d[0] === m && d[1] === f);
+  F.PM = N(m); F.PF = N(f); F.duo = hit ? hit[2] : 'free';
+  for (const [a, b, k] of DUO11) F['g_' + k] = (a === m) === (b === f) ? 1 : 0;      // 两个人都没被拆走，或者选的就是这一组
+  F.LM = hit ? '' : N(DUO11.find(d => d[1] === f)[0]);                              // 她原来的搭档
+  F.LF = hit ? '' : N(DUO11.find(d => d[0] === m)[1]);                              // 他原来的搭档
+  G.sim.duo = { a: m, b: f, day: G.sim.day };                                        // 之后再撮合过这一对，圣诞那个告白节点就是他们（sim.js duoFollowed）
+  return [m, f];
 }
 // 章节里的「核心行动」：会员联络 / 约谈 / 命运巧合，可以「交给他们自己」（NPC 自己推一把，不冒领功劳）
 export async function chapterAction(title = '核心行动', n = 1) {

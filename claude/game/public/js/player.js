@@ -74,7 +74,7 @@ function assetOf(n) {
   const a = sub(n.args || '').trim();
   switch (n.op) {
     case 'bg': { const [k, mod] = a.split(/\s+/); return U.bgImg(k, mod || ''); }
-    case 'show': { const [who, pos] = a.split(/\s+/); const [nm, form] = who.split(':'); return U.spriteArt(idOf(nm), form || ''); }
+    case 'show': { const [who, pos] = a.split(/\s+/); const [nm, form] = who.split(':'); const sid = idOf(nm); return sid ? U.spriteArt(sid, form || '') : null; }   // {PM} 这类还没填上的先跳过
     case 'cg': return U.cgImg(a.split('|')[0].trim());
     case 'emote': { const [nm, type] = a.split(/\s+/); return U.exprImgs(idOf(nm), type || '!'); }
     case 'paper': { const [st, t] = a.split('|'); return (st || '').trim() === 'photo' ? U.photoImg((t || '').trim()) : null; }
@@ -242,6 +242,10 @@ async function exec(n) {
       const [n, soft] = a.split(/\s+/);
       const { milestone } = await import('./sandbox.js');
       await milestone(+n, soft === 'soft'); refreshHud(); return null;
+    }
+    case 'pickduo': {            // @pickduo 标题：第七章任选一男一女（写进 PM/PF/duo/g_*/LM/LF，见 sandbox.js pickDuo）
+      const { pickDuo } = await import('./sandbox.js');
+      await pickDuo(a); refreshHud(); return null;
     }
     case 'action': {             // @action 1 | 标题：章节里的核心撮合行动（可跳过）
       const [n, title] = a.split('|');

@@ -721,8 +721,15 @@ export function festivalBoost(s) {
 // 「下一对最可能成的」：@toppair 和 @milestone 用同一个答案。
 // 顺序：大招约好的那一对（promise）→ 已经自然够格的 → 分数最高的
 const free2 = (s, p) => p && available(s, p[0]) && available(s, p[1]);
+// 双十一玩家亲手挑的那一对（s.duo）：之后又撮合过他们（见面 / 巧合 / 发消息 / 邀约 / 大招），下一个告白节点就是这一对
+export function duoFollowed(s) {
+  const d = s.duo; if (!d || !free2(s, [d.a, d.b])) return null;
+  const both = e => { const ids = [e.a, e.b, e.from, e.to]; return ids.includes(d.a) && ids.includes(d.b); };
+  return s.log.some(e => e.day > d.day && ['date', 'chance', 'text', 'invite', 'ult'].includes(e.type) && both(e)) ? { a: d.a, b: d.b } : null;
+}
 export function nextPair(s) {
   if (free2(s, s.promise)) { const [a, b] = s.promise; return CAST[a].gender === 'm' ? { a, b } : { a: b, b: a }; }
+  const d = duoFollowed(s); if (d) return d;
   const c = confessionCandidates(s)[0]; if (c) return { a: c.a, b: c.b };
   return topPairs(s, 1)[0] || null;
 }

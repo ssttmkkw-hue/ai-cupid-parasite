@@ -41,23 +41,30 @@ export async function keepTryingAI() {
   listeners.forEach(fn => { try { fn(AI); } catch {} });
 }
 
-async function call(messages, { json = false, tier, temperature = 0.85 } = {}) {
+// retry：上游报错（模型没按格式回、网关偶发 5xx）时再试几次；超时也再试，并换成快的模型。
+// 只有真的连不上（不是超时）才认为服务睡着了、切到离线。
+async function call(messages, { json = false, tier, temperature = 0.85, timeout = 30000, retry = 1 } = {}) {
   if (!AI.online) throw new Error('offline');
-  let r;
-  try {
-    r = await fetch(API_BASE + '/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, json, tier, temperature }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch (e) {
-    // 网络断了 / 服务又睡着了：这一句走离线兜底，后台继续叫，醒了再切回来
-    if (API_BASE) { AI.online = false; AI.waking = true; listeners.forEach(fn => { try { fn(AI); } catch {} }); keepTryingAI(); }
-    throw e;
+  for (let n = 0; ; n++) {
+    let r;
+    try {
+      r = await fetch(API_BASE + '/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages, json, tier, temperature }),
+        signal: AbortSignal.timeout(timeout),
+      });
+    } catch (e) {
+      const slow = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+      if (slow && n < retry) { tier = 'fast'; continue; }
+      // 网络断了 / 服务又睡着了：这一句走离线兜底，后台继续叫，醒了再切回来
+      if (!slow && API_BASE) { AI.online = false; AI.waking = true; listeners.forEach(fn => { try { fn(AI); } catch {} }); keepTryingAI(); }
+      throw e;
+    }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return json ? j.data : j.content;
+    if (r.status >= 500 && n < retry) continue;
+    throw new Error(j.error || r.status);
   }
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || r.status);
-  return json ? j.data : j.content;
 }
 
 const WORLD = `游戏《心动补习班》：轻快的日式恋爱喜剧。30岁母胎单身的男主（玩家）继承了奶奶的婚介所，见习爱神小桃住在他手机里。他们要在明年七夕前促成三对会员双向告白，否则小桃会消失。会员都是成年年轻人，各有夸张的恋爱观。基调：浪漫、好笑、治愈；不谈彩礼房车、不谈婚姻现实、不搞性别对立。内容健全：不写身体部位、贴身衣物和暗示性描写。`;
@@ -171,7 +178,7 @@ ${opts.dm === 2 ? '现在是深夜，你们在发私信，这是今晚的最后�
 再判断这句话的类型 intent：advice（恋爱建议）/question（提问）/relay（转述某位会员对你的感情或评价，about 填那人名字，claim 填 likes 或 dislikes）/flirt（老板自己在撩你、约你，而不是帮你撮合；此时 obstacle_hit 必须填 -1）/smalltalk/insult。
 只输出 JSON：{"reply":"你的回答","mood":"happy|shy|annoyed|surprised|thinking|sad|neutral","obstacle_hit":-1,"advice_quality":0,"trust_delta":0,"memory":"值得记住的一句事实，可为空","intent":"advice","about":"","claim":""}`;
   try {
-    const msgs = [{ role: 'system', content: sys }, ...history.slice(-8).map(h => ({ role: h.from === 'player' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: userText }];
+    const msgs = [{ role: 'system', content: sys }, { role: 'user', content: transcript(id, history.slice(-10), userText) + '\n（只输出 JSON）' }];
     const d = await call(msgs, { json: true });
     return sanitizeConsult(id, d, userText);
   } catch {
@@ -187,34 +194,66 @@ ${opts.dm === 2 ? '现在是深夜，你们在发私信，这是今晚的最后�
     return { reply, mood: j.obstacle_hit >= 0 ? 'thinking' : 'neutral', ...j, memory: '', offline: true, ...it };
   }
 }
+// 把这次聊天的上文写成一段记录（不拆成多轮消息：有的模型多轮之后会丢格式，或者要求第一条必须是用户）
+function transcript(id, history, userText) {
+  const who = h => h.from === 'player' ? '老板' : CAST[id].name;
+  const past = history.map(h => `${who(h)}：${h.text}`).join('\n');
+  return `${past ? '【这次聊天到目前为止】\n' + past + '\n\n' : ''}【老板刚发来】\n${userText}`;
+}
+// 最近发生在这位会员身上的事：聊到了可以自然提起
+function memberFacts(id) {
+  const s = G.sim, N = x => CAST[x]?.name || x, out = [];
+  const cp = s.couples.find(c => c.a === id || c.b === id);
+  if (cp) out.push(`你和${N(cp.a === id ? cp.b : cp.a)}已经在交往了`);
+  for (const e of s.log.filter(e => e.day >= s.day - 21).slice(-40)) {
+    if (e.type === 'date' && (e.a === id || e.b === id)) out.push(`${dateLabel(e.day)}和${N(e.a === id ? e.b : e.a)}在${VENUES[e.venue].name}见过面（${MOOD_TEXT[e.mood]}）`);
+    if (e.type === 'group' && e.ids?.includes(id)) out.push(`${dateLabel(e.day)}参加了婚介所的集体活动（${VENUES[e.venue].name}）`);
+    if (e.type === 'text' && e.from === id) out.push(`${dateLabel(e.day)}给${N(e.to)}发过消息`);
+  }
+  return [...new Set(out)].slice(-4).join('；');
+}
 // 会员联络：手机上的日常闲聊（不是咨询，不判心结）。opts.last＝这次聊天的最后一条，要把话收住
+// 返回 { lines, memory }；failed＝AI 明明在线却没回上来（调用方可以让玩家重发），offline＝用的是写好的兜底句
 export async function memberChat(id, history, userText, opts = {}) {
-  const c = CAST[id], m = G.sim.members[id], X = TEXTING[id];
+  const c = CAST[id], m = G.sim.members[id], X = TEXTING[id], wasOnline = AI.online;
   const recent = [userText, ...history.slice(-2).map(h => h.text)].join(' ');
   const feel = mentioned(id, recent).map(o => {
     const lv = feelingLevel(G.sim, id, o);
     return `如果聊到${CAST[o].name}：你对ta的真实感觉是「${{ high: '很在意', mid: '还不错', low: '没什么感觉' }[lv]}」。表达方式（必须遵守）：${FEEL_STYLE[lv]}。`;
   }).join('\n');
+  const facts = memberFacts(id);
   const sys = `${WORLD}\n${persona(id)}
-你正在用手机和婚介所老板（玩家，${G.playerName}）聊微信。这是日常闲聊，不是恋爱咨询。你对老板的信任度是 ${m.trust}/100（越低越客气、越短）。
+你正在用手机和婚介所老板（玩家，名字叫${G.playerName}）聊微信。这是朋友之间的日常闲聊，不是恋爱咨询。今天是${dateLabel(G.sim.day)}。
+你对老板的信任度是 ${m.trust}/100：低的时候客气一点、话少一点，但一样认真回答；高的时候更放松，会多说一点自己的事。
 你的打字习惯（必须保持）：${X.style}。
-回 1～2 条消息，每条不超过 30 个字，像真的在手机上打字：口语，不写旁白，不写括号里的动作，不用列表。顺着老板的话聊，可以说说自己今天的事、工作、吃的、爱好，偶尔反问老板一句。不要讲大道理，不要自己分析自己的恋爱问题，不要突然告白。
+
+怎么回（最重要，按顺序做到）：
+1. 先正面回答老板这一句。他问什么就答什么——让你推荐，就给出一个具体的（书名、电影名、一道菜、一种做法），再用半句话说为什么适合他；问你的事，就说一件具体的小事，不要笼统。
+2. 一定要接上这次聊天的上文。老板前面说过的喜好、心情、正在做的事，用得上就用上（比如他说过想看悬疑的，就按悬疑来推荐，并且提一下「你说想看悬疑的」）。不要重复自己说过的话，不要答非所问，不要用「都可以」「你说得对」「我按字面理解了」这类话带过。
+3. 用心一点：留意老板的状态，可以顺口关心一句；聊到兴头上可以反问他一句——但不要每条都反问，不讲大道理。
+4. 从你自己的职业、爱好、生活里找话说，让人一看就知道是「你」在回。
+不要做的事：不写旁白和括号里的动作；不分析自己的恋爱问题；不告白、不撩老板；不替别的会员编他们没说过的话、没发生过的事；推荐店的时候不编具体的店名和地址（说哪一类店、点什么就行）。
 ${feel}
-${m.memories.length ? '你之前和老板聊过：' + m.memories.join('；') : ''}
-${opts.last ? '这是这次聊天的最后一条：先用一句话回应老板，再自然地收尾（要去忙了、下次再聊之类）。不要提问，不要开新话题。' : ''}
-只输出 JSON：{"reply":["第一条","第二条（可以没有）"],"memory":"值得记住的一句关于你自己的事实，可为空"}`;
+${facts ? '最近发生在你身上的事（聊到了可以自然提起，不要硬提）：' + facts + '。' : ''}
+${m.memories.length ? '以前和老板聊过、你还记得的事：' + m.memories.join('；') + '。' : ''}
+${opts.last ? '这是这次聊天的最后一条：先认真回应老板这一句，再用一句话自然收尾（要去忙了、下次再聊之类）。不要提问，不要开新话题。' : ''}
+输出格式：直接写你要发的微信，一条一行，1～2 条（确实需要可以 3 条），每条不超过 36 个字。不要写名字、引号、序号。
+如果这一句里有值得以后记住的事（老板说的喜好，或你答应他的事），最后另起一行写「#记：」加一句话（不超过 30 字）；没有就不写这一行。`;
   try {
-    const msgs = [{ role: 'system', content: sys }, ...history.slice(-8).map(h => ({ role: h.from === 'player' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: userText }];
-    const d = await call(msgs, { json: true });
-    const lines = [].concat(d?.reply || []).map(x => clean(String(x)).slice(0, 60)).filter(Boolean).slice(0, 2);
+    const out = await call([{ role: 'system', content: sys }, { role: 'user', content: transcript(id, history.slice(-12), userText) }], { temperature: 0.8, timeout: 25000 });
+    const rows = String(out).split(/\n+/).map(x => x.trim()).filter(Boolean);
+    const memory = clean((rows.find(x => /^#\s*记/.test(x)) || '').replace(/^#\s*记\s*[：:]?\s*/, '')).slice(0, 40);
+    const strip = x => clean(x.replace(/^[-·•\d.、）)\s]+/, '').replace(new RegExp('^(' + c.name + '|我)\\s*[：:]\\s*'), ''));
+    const lines = rows.filter(x => !/^#/.test(x) && !/^【/.test(x)).map(strip).filter(Boolean).slice(0, 3).map(x => x.slice(0, 60));
     if (!lines.length) throw new Error('empty');
-    return { lines, memory: String(d?.memory || '').slice(0, 40) };
-  } catch {
+    return { lines, memory };
+  } catch (e) {
+    console.warn('memberChat 兜底：', e?.message || e);
     const it = offlineIntent(id, userText);
     const asked = it.intent !== 'relay' && /怎么样|觉得|印象|看法|在意/.test(userText) ? mentioned(id, userText)[0] : null;
     const said = new Set(history.map(h => h.text)), fresh = X.talk.filter(x => !said.has(x));       // 离线：同一次聊天里不重复
     const line = it.intent === 'flirt' ? pick(FLIRT_OFF) : asked ? offlineFeel(id, asked) : pick(fresh.length ? fresh : X.talk);
-    return { lines: opts.last ? [line, X.end] : [line], memory: '', offline: true };
+    return { lines: opts.last ? [line, X.end] : [line], memory: '', offline: true, failed: wasOnline };
   }
 }
 const FLIRT_OFF = ['……老板，你是来撮合的，还是来报名的？', '诶？老板你也要登记吗？', '这个……不在服务范围内吧？'];
