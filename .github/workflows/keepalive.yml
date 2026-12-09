@@ -1,0 +1,26 @@
+name: Keep Render awake
+
+# Render 免费实例 15 分钟没人访问就会休眠，下一个玩家要等几十秒冷启动。
+# 每 10 分钟访问一次 /api/status（只返回状态，不调用 AI，不花模型额度）。
+# 不想保温了：在 Actions 页面把这个 workflow 设为 Disable，或删掉本文件。
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Render
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/s.json -w '%{http_code}' -m 60 https://ai-cupid-parasite.onrender.com/api/status || true)
+            echo "try $i: HTTP $code $(cat /tmp/s.json 2>/dev/null)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Render 没有响应（可能正在冷启动或部署中）"
